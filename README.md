@@ -19,6 +19,7 @@ Feito em Godot 4.7 com GDScript, por diversão, devagar e aos poucos.
 | `scripts/` | Código GDScript. |
 | `shaders/` | Efeitos visuais (sprite em pé no mundo, chão). |
 | `ferramentas/` | Programas de apoio (tratamento da arte). |
+| `publicado/` | Última versão do jogo, que o botão Atualizar baixa. |
 | `docs/` | Imagem-guia, paleta, direção de arte e registro de decisões. |
 
 ## Como a arte entra no jogo
@@ -42,16 +43,17 @@ Abrir a pasta do projeto no Godot 4.7 e apertar F5.
 
 ## Jogo pronto para Linux
 
-Baixar o `NewBegins-linux.zip` da última versão em
-https://github.com/Generadevde/New_Begins/releases, extrair numa pasta e rodar
-`NewBegins.x86_64`. Dali em diante o botão **Atualizar** do menu baixa as
-versões novas sozinho.
+Extrair o `NewBegins-linux.zip` numa pasta e rodar `NewBegins.x86_64`. Dali em
+diante o botão **Atualizar** do menu baixa as versões novas sozinho. Também dá
+para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 ## Como publicar uma versão
 
 1. Subir o número em `project.godot` (`config/version`).
-2. Exportar: `godot --headless --path . --export-release "Linux" build/NewBegins.x86_64`.
-3. Criar a Release `vX.Y.Z` no GitHub com `NewBegins-linux.zip` e `NewBegins.pck`.
+2. Rodar `ferramentas/publicar.sh /caminho/do/godot`. Ele exporta o jogo e
+   atualiza `publicado/NewBegins.pck` e `publicado/versao.txt`.
+3. Fazer commit e push. O botão Atualizar de quem já tem o jogo passa a
+   encontrar a versão nova.
 
 ## Como o jogo é montado
 
@@ -62,7 +64,7 @@ versões novas sozinho.
 
 ## Situação
 
-Versão 0.1.1: menu inicial, botão de auto-atualizar e o primeiro campo para andar em primeira pessoa,
+Versão 0.1.2: menu inicial, botão de auto-atualizar e o primeiro campo para andar em primeira pessoa,
 com relevo, caminho de terra, árvores, arbustos, capim e flores.
 
 Próximos passos: HUD, céu com nuvens e ciclo de dia e noite.

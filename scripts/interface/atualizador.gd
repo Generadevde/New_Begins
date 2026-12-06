@@ -1,15 +1,16 @@
 class_name Atualizador
 extends Node
-## Procura a última versão nas Releases do GitHub, baixa o pacote novo do jogo
-## (o arquivo .pck) e troca o pacote instalado. Depois reinicia o jogo.
+## Procura a última versão publicada na pasta `publicado/` do repositório,
+## baixa o pacote novo do jogo (o arquivo .pck) e troca o pacote instalado.
+## Depois reinicia o jogo.
 ## Só funciona no jogo exportado; pelo editor do Godot não há o que trocar.
 
 signal estado(texto: String)  ## texto curto, para mostrar no botão
 signal terminou(atualizou: bool)
 
-const REPOSITORIO := "Generadevde/New_Begins"
+const ORIGEM := "https://raw.githubusercontent.com/Generadevde/New_Begins/main/publicado/"
 const PACOTE := "NewBegins.pck"
-const CABECALHOS: PackedStringArray = ["User-Agent: NewBegins", "Accept: application/vnd.github+json"]
+const CABECALHOS: PackedStringArray = ["User-Agent: NewBegins"]
 
 var _ocupado := false
 var _baixando: HTTPRequest
@@ -45,7 +46,7 @@ func atualizar() -> void:
 	_ocupado = true
 	estado.emit("Procurando...")
 	var pedido := _novo_pedido()
-	var erro := pedido.request("https://api.github.com/repos/%s/releases/latest" % REPOSITORIO, CABECALHOS)
+	var erro := pedido.request(ORIGEM + "versao.txt", CABECALHOS)
 	if erro != OK:
 		pedido.queue_free()
 		_falhar("Sem conexão")
@@ -61,34 +62,26 @@ func atualizar() -> void:
 	if resposta[1] != 200:
 		_falhar("Erro %d do servidor" % resposta[1])
 		return
-	var dados: Variant = JSON.parse_string((resposta[3] as PackedByteArray).get_string_from_utf8())
-	if typeof(dados) != TYPE_DICTIONARY:
+	var nova := (resposta[3] as PackedByteArray).get_string_from_utf8().strip_edges()
+	if nova.is_empty() or nova.length() > 20:
 		_falhar("Resposta inválida")
 		return
-	var nova := str(dados.get("tag_name", ""))
 	if not mais_nova(nova, versao_atual()):
 		_ocupado = false
 		estado.emit("Já está atualizado")
 		terminou.emit(false)
 		return
-	var link := ""
-	for arquivo: Dictionary in dados.get("assets", []):
-		if arquivo.get("name", "") == PACOTE:
-			link = str(arquivo.get("browser_download_url", ""))
-	if link.is_empty():
-		_falhar("Versão sem pacote")
-		return
 
 	var novo := _caminho_do_pacote() + ".novo"
 	_baixando = _novo_pedido()
 	_baixando.download_file = novo
-	erro = _baixando.request(link, ["User-Agent: NewBegins"])
+	erro = _baixando.request(ORIGEM + PACOTE, CABECALHOS)
 	if erro != OK:
 		_baixando.queue_free()
 		_baixando = null
 		_falhar("Sem conexão")
 		return
-	estado.emit("Baixando %s..." % nova)
+	estado.emit("Baixando v%s..." % nova.trim_prefix("v"))
 	resposta = await _baixando.request_completed
 	_baixando.queue_free()
 	_baixando = null

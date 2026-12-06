@@ -4,12 +4,14 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## 6/dez/2026
 
-- Versão 0.1.1: o botão Atualizar funciona no jogo exportado para Linux. Ele
-  consulta a última Release do GitHub, baixa o `NewBegins.pck` novo, troca o
-  pacote instalado e reinicia. O pacote anterior fica guardado como
-  `NewBegins.pck.antigo`. Pelo editor do Godot o botão avisa "Só no jogo instalado".
-- Cada versão publicada leva dois arquivos: `NewBegins-linux.zip` (jogo
-  completo, para instalar) e `NewBegins.pck` (só o conteúdo, para o atualizador).
+- Versão 0.1.2: o botão Atualizar funciona no jogo exportado para Linux. Ele lê
+  `publicado/versao.txt` no repositório, baixa `publicado/NewBegins.pck` se o
+  número for maior, troca o pacote instalado e reinicia. O pacote anterior fica
+  guardado como `NewBegins.pck.antigo`. Pelo editor do Godot o botão avisa
+  "Só no jogo instalado".
+- As versões são publicadas dentro do próprio repositório, na pasta
+  `publicado/`, e não em Releases do GitHub (a sessão do Claude não pode criar
+  Releases). Custo aceito: o repositório cresce uns 3 MB por versão.
 - Versão 0.1.0: menu inicial montado com as peças do ChatGPT e o primeiro campo
   para andar. Novo Mundo entra no campo, Opções tem tela cheia, Sair fecha;
   Carregar Mundo e Atualizar ficam apagados até existirem.

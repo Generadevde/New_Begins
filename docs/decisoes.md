@@ -1,0 +1,30 @@
+# Registro de decisões
+
+Lista curta do que já foi decidido, da mais nova para a mais antiga.
+
+## 6/dez/2026
+
+- A primeira leva de vegetação chegou e foi tratada: capim, flores, arbusto,
+  pinheiro, árvore de outono e dois carvalhos. O `carvalho_02` é a versão mais
+  realista; as árvores podem ser trocadas por versões novas.
+- Os sprites mantêm as cores originais da arte. A paleta da imagem-guia fica
+  como referência para luz, céu e interface.
+- A arte bruta é reduzida 8 vezes para virar sprite.
+- Repositório: `Generadevde/New_Begins`. Fundação aprovada: estrutura de pastas,
+  direção de arte, ferramenta de tratamento.
+- Imagem-guia aprovada como referência oficial (`docs/imagem_guia.png`).
+- Divisão do trabalho: arte pelo ChatGPT, base e código pelo Claude, direção e
+  aprovação pelo dono do projeto.
+- Câmera em primeira pessoa.
+- Começo simples: um mundo, algumas árvores, o jogador andando. Conteúdo entra
+  aos poucos.
+- Personagens em forma humanoide, com traços femininos e masculinos bem definidos.
+- Método: devagar e orgânico. Nada é criado sem consultar o dono do projeto antes.
+- Motor: Godot 4.7 com GDScript.
+
+## Em aberto
+
+- Texturas de chão (grama e terra batida).
+- Mãos e arma na frente da tela.
+- Quantas vistas cada NPC precisa.
+- Nome definitivo do jogo.

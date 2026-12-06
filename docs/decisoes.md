@@ -144,3 +144,12 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Arte de lanterna de poste, tocha e fogueira, para as luzes quentes da noite.
 - Quantas vistas cada NPC precisa.
 - Nome definitivo do jogo.
+
+## Estilo e PixelLab (dez/2026)
+
+- O jogo continua em pixel art. O problema com o ChatGPT era a falta de consistência entre imagens.
+- A régua de estilo é `docs/referencias/regua_de_estilo.png` (a cena 6, "HD quente": pixel pequeno e detalhado, cores quentes, sol dourado, contorno seletivo). Toda arte nova segue ela.
+- A arte passa a ser gerada no PixelLab: o personagem é criado uma vez, e as direções e animações saem dele. A chave da API fica fora do repositório.
+- `ferramentas/tratar_pixellab.py` converte o zip de um personagem do PixelLab para os arquivos do jogo.
+- Porco refeito no PixelLab: 5 vistas paradas e andar nas 5 vistas. Comer e dano ainda repetem a pose parada; correr é o andar mais rápido.
+- Pendente: refazer o esqueleto; animações de comer, dano e morrer do porco; árvore nova (achou baixa); queda das árvores por código.

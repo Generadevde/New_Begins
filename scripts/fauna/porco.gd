@@ -5,16 +5,21 @@ extends Ser
 ## e foge correndo para o lado contrário de quem bateu. Ao morrer, deixa de 2
 ## a 5 linguiças.
 
+const _PARADO := {"lado": "parado_lado", "frente": "parado_frente", "tres_quartos_frente": "parado_tres_quartos_frente", "tres_quartos_costas": "parado_tres_quartos_costas", "costas": "parado_costas"}
+const _ANDAR := {"lado": "andar_lado", "frente": "andar_frente", "tres_quartos_frente": "andar_tres_quartos_frente", "tres_quartos_costas": "andar_tres_quartos_costas", "costas": "andar_costas"}
+
+## Arte do PixelLab (ver ferramentas/tratar_pixellab.py). Comer e dano ainda
+## repetem a pose parada; correr é o andar mais rápido.
 const APARENCIA := {
 	"pasta": "res://arte/seres/porco/",
-	"pixels_por_metro": 64.0 / 0.95,  # 64 px de altura (ver tratar_seres.py) = 0,95 m
+	"pixels_por_metro": 70.0 / 0.95,  # o porco de lado tem 70 px de altura = 0,95 m
 	"animacoes": {
-		"parado": {"vistas": {"lado": "andar", "frente": "frente", "tres_quartos_frente": "tres_quartos_frente", "tres_quartos_costas": "tres_quartos_costas", "costas": "costas"}, "quadro": 0},
-		"andar": {"vistas": {"lado": "andar", "frente": "frente", "tres_quartos_frente": "tres_quartos_frente", "tres_quartos_costas": "tres_quartos_costas", "costas": "costas"}, "fps": 9.0, "pulo": 0.03},
-		"correr": {"vistas": {"lado": "correr", "frente": "frente", "tres_quartos_frente": "tres_quartos_frente", "tres_quartos_costas": "tres_quartos_costas", "costas": "costas"}, "fps": 20.0, "pulo": 0.09},
-		"comer": {"vistas": {"lado": "comer", "frente": "frente", "tres_quartos_frente": "tres_quartos_frente", "tres_quartos_costas": "tres_quartos_costas", "costas": "costas"}, "fps": 5.0, "repete": false},
-		"dano": {"vistas": {"lado": "dano", "frente": "frente", "tres_quartos_frente": "tres_quartos_frente", "tres_quartos_costas": "tres_quartos_costas", "costas": "costas"}, "fps": 14.0, "repete": false},
-		"morto": {"vistas": {"lado": "andar", "frente": "frente", "tres_quartos_frente": "tres_quartos_frente", "tres_quartos_costas": "tres_quartos_costas", "costas": "costas"}, "quadro": 0},
+		"parado": {"vistas": _PARADO, "quadro": 0},
+		"andar": {"vistas": _ANDAR, "fps": 9.0},
+		"correr": {"vistas": _ANDAR, "fps": 20.0},
+		"comer": {"vistas": {"lado": "comer_lado", "frente": "parado_frente", "tres_quartos_frente": "parado_tres_quartos_frente", "tres_quartos_costas": "parado_tres_quartos_costas", "costas": "parado_costas"}, "fps": 5.0, "repete": false},
+		"dano": {"vistas": {"lado": "dano_lado", "frente": "parado_frente", "tres_quartos_frente": "parado_tres_quartos_frente", "tres_quartos_costas": "parado_tres_quartos_costas", "costas": "parado_costas"}, "fps": 14.0, "repete": false},
+		"morto": {"vistas": _PARADO, "quadro": 0},
 	},
 }
 

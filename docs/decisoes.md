@@ -4,6 +4,23 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## 6/dez/2026
 
+- Versão 0.3.0: primeiros bichos e itens. Detalhes em `docs/fauna.md`.
+- As árvores pararam de balançar. Capim, flores e arbustos continuam.
+- Porco: vida 25, fome, come capim e flores, procura comida, perde vida de
+  fome, foge quando apanha, deixa 2 a 5 linguiças ao morrer.
+- Esqueleto: nasce à noite em bandos de 2 a 4, vida 30, golpe 5, persegue o
+  jogador a menos de 20 m e caça porcos. Escolha do Claude: ao nascer o sol ele
+  desmorona, para a noite ter fim.
+- Linguiça: primeiro item. Vai para a barra ao encostar, cura 10, some do chão
+  em 5 minutos. O botão esquerdo come quando ela está na mão.
+- Jogador com vida de verdade (100). Escolha do Claude: ao morrer, desmaia e
+  acorda no ponto de partida com os mesmos itens.
+- A mão esquerda mostra o item do espaço escolhido. A roda do mouse também
+  troca o espaço.
+- Só o desenho de lado tem animação; as outras vistas são paradas e dão um
+  pulinho ao andar. As vistas do porco de frente e de costas vieram da arte
+  parada; o esqueleto usa a folha dele (que tem frente, lado e costas).
+- Modo dev: B faz nascer um porco e N um bando de esqueletos à frente.
 - Versão 0.2.1: soco. Botão esquerdo do mouse, só com as mãos vazias (ainda não
   há itens, então por enquanto sempre). Animação de 8 quadros na mão esquerda,
   da folha `arte_bruta/golpes/soco_01.png`.
@@ -114,7 +131,9 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 - Barra azul: confirmar se é fôlego ou mana.
 - Vegetação própria para deserto, praia, neve e montanha (hoje só o chão).
-- Fauna por bioma.
+- Mais bichos por bioma.
+- Animação de comer na mão (hoje a linguiça some sem animação).
+- Animações dos bichos nas vistas de frente e de costas.
 - Soco com a mão direita (hoje só a esquerda soca).
 - Umidade influenciada por oceanos, relevo e circulação do clima.
 - Arma na mão.

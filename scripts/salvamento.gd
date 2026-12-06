@@ -1,8 +1,9 @@
 class_name Salvamento
 extends RefCounted
 ## Guarda o mundo em disco. O terreno não é salvo: ele sai inteiro da semente
-## e da versão do gerador. Ficam guardados só a semente, onde o jogador está,
-## a hora do mundo e as modificações feitas pelo jogador (ainda nenhuma).
+## e da versão do gerador. Ficam guardados a semente, onde o jogador está, a
+## vida e os itens dele, a hora do mundo e as plantas comidas (com o tempo que
+## falta para rebrotar). Os bichos não são salvos: nascem de novo em volta.
 
 const CAMINHO := "user://mundo.json"
 
@@ -20,7 +21,9 @@ static func salvar(mundo: Node) -> void:
 		"posicao": [jogador.global_position.x, jogador.global_position.y, jogador.global_position.z],
 		"frente": [jogador.frente.x, jogador.frente.y, jogador.frente.z],
 		"hora": mundo.ceu.hora,
-		"modificacoes": {},
+		"vida": jogador.vida if jogador.vivo else jogador.vida_max,
+		"inventario": jogador.inventario.para_salvar(),
+		"comidas": mundo.planeta.comidas,
 	}
 	var arquivo := FileAccess.open(CAMINHO, FileAccess.WRITE)
 	if arquivo != null:

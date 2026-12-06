@@ -2,7 +2,8 @@ class_name Jogador
 extends Node3D
 ## Jogador em primeira pessoa, andando sobre o planeta.
 ## WASD ou setas andam, Shift corre (gasta fôlego), Espaço pula, o mouse olha.
-## Botão esquerdo do mouse dá um soco, quando as mãos estão vazias.
+## Botão esquerdo do mouse: com a mão vazia dá um soco; segurando comida, come.
+## A mão segura o item do espaço escolhido na barra (teclas 1 a 0 ou a roda).
 ##
 ## "Para baixo" é sempre o centro do planeta. O jogador guarda para onde está
 ## virado (`frente`) e a cada passo reajusta esse rumo à curvatura do chão.
@@ -27,9 +28,13 @@ var folego_max := 100.0
 var frente := Vector3.FORWARD  ## para onde o corpo está virado, rente ao chão
 var nadando := false
 var no_chao := true
-## O que está na mão. Ainda não existem itens, então fica sempre vazio;
-## quando existirem, o soco só sai com a mão vazia.
-var item_na_mao: Variant = null
+signal ferido(dano: float)
+signal morreu
+
+var vivo := true
+var inventario := Inventario.new()
+var espaco := 0  ## espaço da barra escolhido: o item dele está na mão
+var fauna: Fauna
 var golpe: Golpe
 var pressa := 1.0  ## multiplica a velocidade (ferramenta do modo dev para cruzar o planeta)
 
@@ -68,10 +73,48 @@ func colocar(direcao: Vector3, rumo := Vector3.ZERO) -> void:
 	_orientar(cima_aqui * altura)
 
 
-## Botão esquerdo: soco, se as mãos estiverem vazias.
+## O id do item na mão, ou "" com a mão vazia.
+func item_na_mao() -> String:
+	return inventario.item(espaco)
+
+
+## Botão esquerdo: soco com a mão vazia; com comida na mão, come.
 func golpear() -> void:
-	if item_na_mao == null:
+	if not vivo:
+		return
+	var id := item_na_mao()
+	if id.is_empty():
 		golpe.comecar("soco")
+		return
+	var cura: float = Itens.dados(id).get("cura", 0.0)
+	if cura > 0.0 and vida < vida_max:
+		vida = minf(vida + cura, vida_max)
+		inventario.gastar(espaco)
+
+
+## Dano vindo de monstros, quedas etc.
+func receber_dano(dano: float, de_onde: Vector3) -> void:
+	if not vivo:
+		return
+	vida = maxf(vida - dano, 0.0)
+	tremer(1.4)
+	# o golpe empurra um pouco para trás
+	var fora := global_position - de_onde
+	fora -= cima() * fora.dot(cima())
+	if fora.length_squared() > 0.0001:
+		_velocidade += fora.normalized() * 4.0
+	ferido.emit(dano)
+	if vida <= 0.0:
+		vivo = false
+		morreu.emit()
+
+
+## Volta à vida, com a vida cheia, no ponto dado.
+func renascer(direcao: Vector3) -> void:
+	vida = vida_max
+	folego = folego_max
+	vivo = true
+	colocar(direcao)
 
 
 ## Sacode a câmera de leve (impacto de golpe). 1 = tranco normal.
@@ -103,7 +146,7 @@ func altitude() -> float:
 
 
 func _physics_process(delta: float) -> void:
-	if planeta == null:
+	if planeta == null or not vivo:
 		return
 	var cima_aqui := cima()
 	frente = (frente - cima_aqui * frente.dot(cima_aqui)).normalized()
@@ -134,6 +177,17 @@ func _physics_process(delta: float) -> void:
 		var folga: float = tronco[1] + 0.35 - afastamento.length()
 		if folga > 0.0 and afastamento.length() > 0.001:
 			destino += afastamento.normalized() * folga
+
+	# e os bichos também
+	if fauna != null:
+		for ser in fauna.seres:
+			if not ser.vivo:
+				continue
+			var longe := destino - ser.global_position
+			longe -= cima_aqui * longe.dot(cima_aqui)
+			var sobra := ser.raio_do_corpo + 0.3 - longe.length()
+			if sobra > 0.0 and longe.length() > 0.001:
+				destino += longe.normalized() * sobra
 
 	var nova_cima := destino.normalized()
 	var chao_do_destino := planeta.gerador.altitude(nova_cima)

@@ -1,5 +1,5 @@
 extends Node3D
-## Monta o mundo: céu com dia e noite, o planeta e o jogador.
+## Monta o mundo: céu com dia e noite, o planeta, o jogador e a fauna.
 
 signal pronto  ## o chão em volta do jogador já carregou e dá para jogar
 
@@ -7,6 +7,8 @@ var jogador: Jogador
 var ceu: Ceu
 var planeta: Planeta
 var mapa_local: MapaLocal
+var fauna: Fauna
+var ponto_inicial := Vector3.RIGHT  ## onde o jogador começa e renasce
 var carregando := true
 
 
@@ -31,13 +33,27 @@ func _ready() -> void:
 	jogador.planeta = planeta
 	add_child(jogador)
 
+	fauna = Fauna.new()
+	fauna.name = "Fauna"
+	add_child(fauna)
+	fauna.preparar(planeta, jogador, ceu)
+	jogador.fauna = fauna
+
+	ponto_inicial = _ponto_de_partida()
+	if salvo.has("vida"):
+		jogador.vida = float(salvo["vida"])
+	if salvo.has("inventario"):
+		jogador.inventario.carregar(salvo["inventario"])
+	if salvo.has("comidas"):
+		for chave: String in salvo["comidas"]:
+			planeta.comidas[chave] = float(salvo["comidas"][chave])
 	if salvo.has("posicao"):
 		var p: Array = salvo["posicao"]
 		var f: Array = salvo.get("frente", [0, 0, -1])
 		jogador.colocar(Vector3(p[0], p[1], p[2]), Vector3(f[0], f[1], f[2]))
 		ceu.ir_para(float(salvo.get("hora", 8.0)))
 	else:
-		jogador.colocar(_ponto_de_partida())
+		jogador.colocar(ponto_inicial)
 	jogador.set_physics_process(false)
 	planeta.foco = jogador.global_position
 

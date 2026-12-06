@@ -38,6 +38,7 @@ func _ready() -> void:
 	_mundo = MUNDO.instantiate()
 	tela.add_child(_mundo)
 	_mundo.pronto.connect(_ao_ficar_pronto)
+	_mundo.jogador.morreu.connect(_ao_morrer)
 
 	_hud = Hud.new()
 	_hud.name = "Hud"
@@ -72,6 +73,16 @@ func _ao_ficar_pronto() -> void:
 	_hud.visible = true
 
 
+## O jogador desmaiou: a tela avisa e, depois de um tempo, ele acorda no
+## ponto de partida do mundo, com a vida cheia e os itens que tinha.
+func _ao_morrer() -> void:
+	_aviso.text = "Você desmaiou..."
+	_aviso.visible = true
+	await get_tree().create_timer(3.0).timeout
+	_mundo.jogador.renascer(_mundo.ponto_inicial)
+	_aviso.visible = false
+
+
 func _process(delta: float) -> void:
 	var atmosfera: PeriodoDoDia = _mundo.ceu.atual
 	_gradacao.set_shader_parameter("tinta", atmosfera.tinta)
@@ -96,6 +107,9 @@ func _input(evento: InputEvent) -> void:
 		_mundo.jogador.olhar(evento.relative)
 	elif evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT and preso and not _mundo.carregando:
 		_mundo.jogador.golpear()
+	elif evento is InputEventMouseButton and evento.pressed and preso and evento.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var passo := 1 if evento.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+		_mundo.jogador.espaco = posmod(_mundo.jogador.espaco + passo, Inventario.ESPACOS)
 	elif evento.is_action_pressed("ui_cancel"):
 		if not _mundo.carregando:
 			Salvamento.salvar(_mundo)

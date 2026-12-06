@@ -3,6 +3,7 @@ extends Control
 ## Painel de depuração do planeta (modo dev, tecla F10).
 ## A tecla V liga e desliga a pressa: o jogador anda 25 vezes mais rápido,
 ## para cruzar o planeta e conferir as emendas sem levar horas.
+## B faz nascer um porco e N um bando de esqueletos, 6 m à frente.
 ## Mostra a semente, onde o jogador está, os pedaços carregados por nível de
 ## detalhe, o tempo de geração, a memória e o desempenho, e os mapas do
 ## planeta inteiro: relevo, temperatura, umidade e biomas.
@@ -68,7 +69,14 @@ func preparar(o_mundo: Node) -> void:
 
 
 func _unhandled_key_input(evento: InputEvent) -> void:
-	if evento.pressed and not evento.echo and evento.physical_keycode == KEY_V:
+	if evento.pressed and not evento.echo and evento.physical_keycode in [KEY_B, KEY_N]:
+		var jogador: Jogador = mundo.jogador
+		var quantos := 1 if evento.physical_keycode == KEY_B else randi_range(2, 4)
+		for i in quantos:
+			var lado := jogador.frente.cross(jogador.cima()) * (i - quantos / 2.0) * 1.5
+			var onde := (jogador.global_position + jogador.frente * 6.0 + lado).normalized()
+			mundo.fauna.nascer(Porco if evento.physical_keycode == KEY_B else Esqueleto, onde)
+	elif evento.pressed and not evento.echo and evento.physical_keycode == KEY_V:
 		mundo.jogador.pressa = PRESSA if mundo.jogador.pressa <= 1.0 else 1.0
 	elif evento.pressed and not evento.echo and evento.physical_keycode == KEY_F10:
 		aberto = not aberto
@@ -135,7 +143,8 @@ func texto_de_estado() -> String:
 		"FPS: %d   CPU: %.1f ms de processo, %.1f ms de física" % [Performance.get_monitor(Performance.TIME_FPS), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0],
 		"GPU: %d desenhos, %d mil triângulos, %.0f MB de vídeo" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0],
 		"Memória: %.0f MB" % (Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0),
-		"V: pressa %s   F10: fechar" % ("LIGADA" if jogador.pressa > 1.0 else "desligada"),
+		"Seres em volta: %d   vida do jogador: %d" % [mundo.fauna.seres.size(), jogador.vida],
+		"V: pressa %s   B: porco   N: esqueletos   F10: fechar" % ("LIGADA" if jogador.pressa > 1.0 else "desligada"),
 	]
 	return "\n".join(linhas)
 

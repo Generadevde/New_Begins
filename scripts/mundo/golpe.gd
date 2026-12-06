@@ -5,9 +5,11 @@ extends Node
 ## quanto fôlego gasta. Aqui fica só a lógica (quando pega e em quê); quem
 ## desenha a mão é o HUD, que lê `quadro` e `avanco()`.
 ##
-## Para algo poder levar golpe (bicho, pessoa, objeto), basta ter um corpo de
-## colisão, estar no grupo "atingivel" e ter a função
-## `receber_golpe(dano: float, de_onde: Vector3)`.
+## Para algo poder levar golpe (bicho, pessoa, objeto), basta ser um Node3D no
+## grupo "atingivel", com `raio_do_corpo` e a função
+## `receber_golpe(dano: float, de_onde: Vector3)`. O golpe acerta o que estiver
+## à frente do jogador, num leque de ANGULO_DO_GOLPE graus, sem precisar mirar
+## para baixo nos bichos baixos.
 
 signal acertou(o_que: String, ponto: Vector3)
 
@@ -26,6 +28,7 @@ const GOLPES := {
 		"avanco": [0.0, 0.05, 0.15, 0.3, 0.7, 1.0, 0.55, 0.15],
 	},
 }
+const ANGULO_DO_GOLPE := 50.0
 const PARADA_NO_IMPACTO := 0.06  ## segundos que a mão "segura" quando acerta algo
 
 var jogador: Jogador
@@ -105,7 +108,26 @@ func _acertar(dados: Dictionary) -> bool:
 	var alcance := float(dados["alcance"])
 	var dano := float(dados["dano"]) * (0.5 if cansado else 1.0)
 
-	# primeiro os corpos com colisão: seres que podem levar golpe, depois o chão
+	# primeiro os seres: o mais perto dentro do leque à frente do jogador
+	var cima := jogador.cima()
+	var rumo := frente - cima * frente.dot(cima)
+	rumo = rumo.normalized() if rumo.length_squared() > 0.0001 else jogador.frente
+	var melhor: Node3D = null
+	var mais_perto := INF
+	for ser: Node3D in jogador.get_tree().get_nodes_in_group("atingivel"):
+		var fora := ser.global_position - jogador.global_position
+		fora -= cima * fora.dot(cima)
+		var d := fora.length() - float(ser.get("raio_do_corpo"))
+		if d < alcance and d < mais_perto and rad_to_deg(rumo.angle_to(fora)) < ANGULO_DO_GOLPE:
+			mais_perto = d
+			melhor = ser
+	if melhor != null:
+		melhor.receber_golpe(dano, jogador.global_position)
+		jogador.tremer(1.0)
+		acertou.emit("ser", melhor.global_position)
+		return true
+
+	# depois o chão, pelo corpo de colisão do terreno
 	var pergunta := PhysicsRayQueryParameters3D.create(origem, origem + frente * alcance)
 	var achou := jogador.get_world_3d().direct_space_state.intersect_ray(pergunta)
 	var distancia := alcance
@@ -114,15 +136,9 @@ func _acertar(dados: Dictionary) -> bool:
 	if not achou.is_empty():
 		distancia = origem.distance_to(achou["position"])
 		ponto = achou["position"]
-		var corpo: Object = achou["collider"]
-		if corpo is Node and (corpo as Node).is_in_group("atingivel") and corpo.has_method("receber_golpe"):
-			corpo.receber_golpe(dano, origem)
-			o_que = "ser"
-		else:
-			o_que = "chao"
+		o_que = "chao"
 
 	# as árvores não têm corpo de colisão: o tronco é conferido pela conta
-	var cima := jogador.cima()
 	for tronco: Array in jogador.planeta.troncos_perto(origem):
 		var base: Vector3 = tronco[0]
 		var raio: float = tronco[1] + 0.15

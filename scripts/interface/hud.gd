@@ -1,7 +1,8 @@
 class_name Hud
 extends Control
-## O que fica na frente da tela durante o jogo: as duas mãos, a barra de vida,
-## a barra de fôlego, os dez espaços de itens e o minimapa.
+## O que fica na frente da tela durante o jogo: as duas mãos (e o item que a
+## mão esquerda segura), a barra de vida, a barra de fôlego, os dez espaços de
+## itens, o minimapa e o clarão vermelho quando o jogador apanha.
 ## As peças vêm de arte/hud/; os números abaixo são medidas dessas imagens.
 
 const PASTA := "res://arte/hud/"
@@ -16,9 +17,9 @@ const ESPACO := Rect2(0, 22, 34, 36)  ## tamanho de um espaço (o x vem da lista
 const MIOLO_MINIMAPA := Rect2(16, 13, 119, 119)
 const ALCANCE_MINIMAPA := 80.0  ## metros de mundo que cabem no minimapa
 const CAMINHO_DO_GOLPE := Vector2(190, -45)  ## para onde a mão anda no golpe, em pixels da tela
+const PALMA := Vector2(150, 150)  ## onde fica o item segurado, a partir do canto da mão esquerda
 
 var jogador: Jogador
-var espaco_escolhido := 0
 
 var _mao_esquerda: TextureRect
 var _mao_direita: TextureRect
@@ -30,6 +31,10 @@ var _material_mapa: ShaderMaterial
 var _mapa: MapaLocal
 var _textura_parada: Texture2D
 var _material_maos := ShaderMaterial.new()
+var _icones: Array[TextureRect] = []
+var _contas: Array[Label] = []
+var _na_mao: TextureRect
+var _clarao: ColorRect
 
 
 ## Liga o HUD ao jogador e ao mapa do terreno em volta dele.
@@ -41,11 +46,22 @@ func preparar(o_jogador: Jogador, mapa: MapaLocal) -> void:
 	_criar_maos()
 	_criar_barras()
 	_criar_minimapa(mapa)
+	_clarao = ColorRect.new()
+	_clarao.name = "Clarao"
+	_clarao.color = Color(0.75, 0.02, 0.02, 0.0)
+	_clarao.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_clarao.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_clarao)
+	jogador.inventario.mudou.connect(_mostrar_itens)
+	jogador.ferido.connect(func(_dano: float) -> void: _clarao.color.a = 0.35)
+	_mostrar_itens()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if jogador == null:
 		return
+	_clarao.color.a = move_toward(_clarao.color.a, 0.0, delta * 0.8)
+	_marca.position.x = ESPACOS_X[jogador.espaco] - 1
 	# as mãos balançam com o passo
 	var balanco := jogador.balanco()
 	var golpe := jogador.golpe
@@ -58,6 +74,12 @@ func _process(_delta: float) -> void:
 	else:
 		_trocar_textura(_mao_esquerda, _textura_parada)
 		_mao_esquerda.position = _base_mao(_mao_esquerda, true) + Vector2(balanco.x, balanco.y) * 9.0
+	# o item do espaço escolhido aparece na palma da mão esquerda
+	var id := jogador.item_na_mao()
+	_na_mao.visible = not id.is_empty() and not golpe.ativo
+	if _na_mao.visible:
+		_trocar_textura(_na_mao, Itens.icone(id))
+		_na_mao.position = _mao_esquerda.position + PALMA - _na_mao.size / 2.0
 	_mao_direita.position = _base_mao(_mao_direita, false) + Vector2(-balanco.x, balanco.y) * 9.0
 
 	_vida.size.x = MIOLO_VIDA.size.x * clampf(jogador.vida / jogador.vida_max, 0.0, 1.0)
@@ -73,14 +95,28 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 	# teclas 1 a 9 e 0 escolhem o espaço de itens
 	if evento.pressed and not evento.echo and evento.physical_keycode >= KEY_0 and evento.physical_keycode <= KEY_9:
 		var numero: int = evento.physical_keycode - KEY_0
-		espaco_escolhido = 9 if numero == 0 else numero - 1
-		_marca.position.x = ESPACOS_X[espaco_escolhido] - 1
+		jogador.espaco = 9 if numero == 0 else numero - 1
+
+
+## Põe na barra o ícone e a quantidade de cada espaço.
+func _mostrar_itens() -> void:
+	for i in _icones.size():
+		var id := jogador.inventario.item(i)
+		_icones[i].texture = null if id.is_empty() else Itens.icone(id)
+		var n := jogador.inventario.quantidade(i)
+		_contas[i].text = str(n) if n > 1 else ""
 
 
 func _criar_maos() -> void:
 	_mao_esquerda = _figura(self, "mao_esquerda", ESCALA_MAOS)
 	_mao_direita = _figura(self, "mao_direita", ESCALA_MAOS)
 	_textura_parada = _mao_esquerda.texture
+	_na_mao = TextureRect.new()
+	_na_mao.name = "NaMao"
+	_na_mao.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_na_mao.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_na_mao.material = _material_maos
+	add_child(_na_mao)
 	# as mãos fazem parte do mundo: recebem a luz e a gradação do período do dia
 	_material_maos.shader = SHADER_ATMOSFERA
 	_mao_esquerda.material = _material_maos
@@ -129,6 +165,25 @@ func _criar_barras() -> void:
 		numero.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 		numero.position = Vector2(ESPACOS_X[i] + 3, ESPACO.position.y + 17)
 		itens.add_child(numero)
+	for i in ESPACOS_X.size():
+		var icone := TextureRect.new()
+		icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icone.position = Vector2(ESPACOS_X[i] + 2, ESPACO.position.y + 3)
+		icone.size = ESPACO.size - Vector2(4, 6)
+		icone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		itens.add_child(icone)
+		_icones.append(icone)
+		var conta := Label.new()
+		conta.add_theme_font_override("font", FONTE)
+		conta.add_theme_font_size_override("font_size", 13)
+		conta.add_theme_color_override("font_color", Color.WHITE)
+		conta.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 1))
+		conta.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		conta.position = Vector2(ESPACOS_X[i], ESPACO.position.y + 18)
+		conta.size = Vector2(ESPACO.size.x - 2, 18)
+		itens.add_child(conta)
+		_contas.append(conta)
 	_marca = Panel.new()
 	var borda := StyleBoxFlat.new()
 	borda.bg_color = Color(1, 0.85, 0.4, 0.08)

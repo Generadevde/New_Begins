@@ -1,0 +1,161 @@
+class_name Fauna
+extends Node3D
+## Cuida dos seres vivos em volta do jogador: faz nascer porcos nos campos e
+## esqueletos à noite, tira do mundo quem ficou longe, empurra um ser para
+## fora do outro e larga os itens que eles deixam.
+##
+## Os seres só existem perto do jogador (onde o chão e as plantas estão
+## carregados); longe dele não são simulados nem salvos.
+
+const PORCOS_MAXIMO := 7
+const PORCOS_DISTANCIA := Vector2(35.0, 75.0)  ## de quão perto a quão longe nascem
+const BIOMAS_DE_PORCO := [GeradorDoPlaneta.Bioma.CAMPO, GeradorDoPlaneta.Bioma.FLORESTA, GeradorDoPlaneta.Bioma.SAVANA]
+const ESQUELETOS_MAXIMO := 8
+const ESQUELETOS_DISTANCIA := Vector2(25.0, 40.0)
+const BANDO_DE_ESQUELETOS := Vector2i(2, 4)
+const INTERVALO_DE_ESQUELETOS := Vector2(25.0, 45.0)  ## segundos entre um bando e outro
+const DISTANCIA_DE_SUMIR := 140.0
+
+var planeta: Planeta
+var jogador: Jogador
+var ceu: Ceu
+var seres: Array[Ser] = []
+var ligada := true  ## o modo dev pode desligar o nascimento
+
+var _conta := 0.0
+var _proximo_bando := 8.0
+var _itens: Node3D
+
+
+func preparar(o_planeta: Planeta, o_jogador: Jogador, o_ceu: Ceu) -> void:
+	planeta = o_planeta
+	jogador = o_jogador
+	ceu = o_ceu
+	_itens = Node3D.new()
+	_itens.name = "ItensNoChao"
+	add_child(_itens)
+
+
+## Noite para os esqueletos: das 19h30 às 5h.
+func noite() -> bool:
+	return ceu.hora >= 19.5 or ceu.hora < 5.0
+
+
+func _physics_process(delta: float) -> void:
+	_empurrar()
+	_conta -= delta
+	if _conta > 0.0:
+		return
+	_conta = 2.0
+	_tirar_os_longe()
+	if not ligada:
+		return
+	if _contar(Porco) < PORCOS_MAXIMO and randf() < 0.35:
+		_nascer_porcos()
+	if noite():
+		_proximo_bando -= 2.0
+		if _proximo_bando <= 0.0 and _contar(Esqueleto) < ESQUELETOS_MAXIMO:
+			_proximo_bando = randf_range(INTERVALO_DE_ESQUELETOS.x, INTERVALO_DE_ESQUELETOS.y)
+			_nascer_esqueletos()
+	else:
+		_proximo_bando = minf(_proximo_bando, 8.0)
+		for ser in seres:
+			if ser is Esqueleto:
+				(ser as Esqueleto).desmoronar()
+
+
+## Faz nascer um ser de uma espécie num ponto (usado também pelo modo dev).
+func nascer(especie: GDScript, direcao: Vector3) -> Ser:
+	var ser: Ser = especie.new()
+	ser.planeta = planeta
+	ser.fauna = self
+	add_child(ser)
+	ser.colocar(direcao, Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)))
+	seres.append(ser)
+	ser.tree_exited.connect(func() -> void: seres.erase(ser))
+	return ser
+
+
+## Larga um item no chão, jogado para um lado qualquer.
+func soltar_item(id: String, ponto: Vector3, quantidade := 1) -> void:
+	var item := ItemNoChao.new()
+	item.id = id
+	item.quantidade = quantidade
+	item.jogador = jogador
+	item.planeta = planeta
+	_itens.add_child(item)
+	item.global_position = ponto
+	var cima := ponto.normalized()
+	var lado := Planeta.base_local(cima).x.rotated(cima, randf() * TAU) * randf_range(0.6, 1.8)
+	item.lancar(lado)
+
+
+func _contar(especie: GDScript) -> int:
+	var n := 0
+	for ser in seres:
+		if ser.vivo and ser.get_script() == especie:
+			n += 1
+	return n
+
+
+func _nascer_porcos() -> void:
+	var centro := _ponto_em_volta(PORCOS_DISTANCIA, false)
+	if centro == Vector3.ZERO:
+		return
+	var gerador := planeta.gerador
+	var alt := gerador.altitude(centro)
+	if not gerador.bioma(alt, gerador.temperatura(centro, alt), gerador.umidade(centro)) in BIOMAS_DE_PORCO:
+		return
+	for i in randi_range(1, 3):
+		var base := Planeta.base_local(centro)
+		var perto := (centro * planeta.raio + base.x * randf_range(-3, 3) + base.z * randf_range(-3, 3)).normalized()
+		if gerador.altitude(perto) > 1.0:
+			nascer(Porco, perto)
+
+
+func _nascer_esqueletos() -> void:
+	var centro := _ponto_em_volta(ESQUELETOS_DISTANCIA, true)
+	if centro == Vector3.ZERO:
+		return
+	for i in randi_range(BANDO_DE_ESQUELETOS.x, BANDO_DE_ESQUELETOS.y):
+		var base := Planeta.base_local(centro)
+		var perto := (centro * planeta.raio + base.x * randf_range(-3, 3) + base.z * randf_range(-3, 3)).normalized()
+		if planeta.gerador.altitude(perto) > 0.5:
+			nascer(Esqueleto, perto)
+
+
+## Sorteia um ponto em terra firme a uma distância do jogador. Com `atras`,
+## prefere fora da vista dele. Devolve Vector3.ZERO se não achar.
+func _ponto_em_volta(distancia: Vector2, atras: bool) -> Vector3:
+	var cima := jogador.cima()
+	for tentativa in 12:
+		var rumo := jogador.frente.rotated(cima, randf_range(PI * 0.6, PI * 1.4) if atras else randf() * TAU)
+		var ponto := (jogador.global_position + rumo * randf_range(distancia.x, distancia.y)).normalized()
+		if planeta.gerador.altitude(ponto) > 1.0:
+			return ponto
+	return Vector3.ZERO
+
+
+func _tirar_os_longe() -> void:
+	for ser in seres.duplicate():
+		if ser.global_position.distance_to(jogador.global_position) > DISTANCIA_DE_SUMIR:
+			ser.queue_free()
+
+
+## Um ser não entra no outro, e o jogador não atravessa os bichos.
+func _empurrar() -> void:
+	for i in seres.size():
+		var a := seres[i]
+		if not a.vivo:
+			continue
+		for j in range(i + 1, seres.size()):
+			var b := seres[j]
+			if not b.vivo:
+				continue
+			var fora := a.global_position - b.global_position
+			var folga := a.raio_do_corpo + b.raio_do_corpo - fora.length()
+			if folga > 0.0 and fora.length() > 0.001:
+				var cima := a.cima()
+				fora = (fora - cima * fora.dot(cima)).normalized() * folga * 0.5
+				a.global_position += fora
+				b.global_position -= fora

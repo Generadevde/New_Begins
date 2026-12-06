@@ -39,9 +39,14 @@ var pedido := false  ## a malha já foi encomendada
 var ultimo_uso := 0.0
 var troncos := PackedVector3Array()  ## posição de cada árvore que bloqueia
 var raios_dos_troncos := PackedFloat32Array()
+## Plantas que os bichos comem: chave -> [tipo, índice no conjunto, ponto no mundo]
+var comiveis := {}
+var chave := ""  ## endereço do pedaço: face/ix/iy
 
 var _malha: MeshInstance3D
 var _colisao: StaticBody3D
+var _conjuntos := {}  ## tipo de planta -> MultiMesh
+var _lugares := {}  ## tipo de planta -> lugares originais
 
 
 static func criar(a_face: int, o_nivel: int, o_ix: int, o_iy: int, gerador: GeradorDoPlaneta) -> Pedaco:
@@ -56,6 +61,7 @@ static func criar(a_face: int, o_nivel: int, o_ix: int, o_iy: int, gerador: Gera
 	p.centro = direcao * (gerador.raio + maxf(gerador.altitude(direcao), 0.0))
 	p.tamanho = gerador.raio * LADO_DA_FACE_RAD / float(1 << o_nivel)
 	p.position = p.centro
+	p.chave = "%d/%d/%d" % [a_face, o_ix, o_iy]
 	return p
 
 
@@ -245,6 +251,11 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 		conjunto.instance_count = lugares.size()
 		for i in lugares.size():
 			conjunto.set_instance_transform(i, lugares[i])
+		_conjuntos[tipo] = conjunto
+		_lugares[tipo] = lugares
+		if tipo in Flora.COMESTIVEIS:
+			for i in lugares.size():
+				comiveis["%s/%s/%d" % [chave, tipo, i]] = [tipo, i, centro + (lugares[i] as Transform3D).origin]
 		var visual := MultiMeshInstance3D.new()
 		visual.name = tipo.capitalize()
 		visual.multimesh = conjunto
@@ -252,6 +263,16 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 		visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Flora.TIPOS[tipo]["tronco"] > 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_malha.add_child(visual)
 	pronto = true
+
+
+## Esconde (comida) ou mostra de novo (rebrotou) uma planta do pedaço.
+func mostrar_planta(tipo: String, indice: int, sim: bool) -> void:
+	if not _conjuntos.has(tipo):
+		return
+	var lugar: Transform3D = _lugares[tipo][indice]
+	if not sim:
+		lugar.basis = lugar.basis.scaled(Vector3.ONE * 0.0001)
+	(_conjuntos[tipo] as MultiMesh).set_instance_transform(indice, lugar)
 
 
 func mostrar(sim: bool) -> void:

@@ -15,6 +15,7 @@ const MALHAS_POR_QUADRO := 3  ## quantas malhas prontas entram por quadro, para 
 const TEMPO_DE_GUARDA := 12.0  ## segundos que um pedaço fora de uso fica guardado antes de sair da memória
 const MAXIMO_NA_MEMORIA := 700  ## acima disso os pedaços fora de uso saem mais depressa
 const ALCANCE_DA_COLISAO := 90.0
+const REBROTA := 600.0  ## segundos para uma planta comida nascer de novo
 const TEXTURAS := ["grama_01", "chao_floresta_01", "areia_01", "neve_01", "rocha_01", "grama_seca_01", "terra_01"]
 
 var gerador: GeradorDoPlaneta
@@ -30,6 +31,9 @@ var malhas_geradas := 0
 var tempo_medio_ms := 0.0
 var na_fila := 0
 
+## Plantas comidas: chave -> segundos até rebrotar. Vai para o salvamento.
+var comidas := {}
+
 var _raizes: Array[Pedaco] = []
 var _material: ShaderMaterial
 var _fila: Array[Pedaco] = []
@@ -42,6 +46,9 @@ var _limpeza := 0.0
 var _perto: Array[Pedaco] = []  ## pedaços finos perto do jogador
 var _cores_de_nivel: Array[StandardMaterial3D] = []
 var _mostrando_niveis := false
+var _reservadas := {}  ## plantas que algum bicho já escolheu para comer
+var _finos := {}  ## pedaços do nível mais fino carregados, pela chave
+var _rebrota := 0.0
 
 
 func preparar(semente: int) -> void:
@@ -68,6 +75,10 @@ func _process(delta: float) -> void:
 			_percorrer(raiz)
 		# os mais próximos do jogador ficam no fim da fila, que é de onde ela anda
 		_fila.sort_custom(func(a: Pedaco, b: Pedaco) -> bool: return a.centro.distance_squared_to(foco) > b.centro.distance_squared_to(foco))
+	_rebrota -= delta
+	if _rebrota <= 0.0:
+		_rebrota = 1.0
+		_fazer_rebrotar(1.0)
 	_limpeza -= delta
 	if _limpeza <= 0.0:
 		_limpeza = 2.0
@@ -85,6 +96,58 @@ func _exit_tree() -> void:
 		_resultados.clear()
 		_trava.unlock()
 		OS.delay_msec(1)
+
+
+## A planta comestível mais perto do ponto que ninguém comeu nem escolheu.
+## Só procura nos pedaços carregados. Devolve {"chave", "ponto"} ou {}.
+func comida_mais_perto(ponto: Vector3, alcance: float) -> Dictionary:
+	var melhor := alcance * alcance
+	var achou := {}
+	for p in _perto:
+		if p.centro.distance_squared_to(ponto) > (alcance + p.tamanho) * (alcance + p.tamanho):
+			continue
+		for chave: String in p.comiveis:
+			if comidas.has(chave) or _reservadas.has(chave):
+				continue
+			var onde: Vector3 = p.comiveis[chave][2]
+			var d := onde.distance_squared_to(ponto)
+			if d < melhor:
+				melhor = d
+				achou = {"chave": chave, "ponto": onde}
+	return achou
+
+
+func comida_existe(chave: String) -> bool:
+	return not comidas.has(chave)
+
+
+func reservar(chave: String, sim: bool) -> void:
+	if sim:
+		_reservadas[chave] = true
+	else:
+		_reservadas.erase(chave)
+
+
+## Um bicho comeu a planta: ela some e volta a nascer depois de REBROTA segundos.
+func comer(chave: String) -> void:
+	_reservadas.erase(chave)
+	comidas[chave] = REBROTA
+	_mostrar_planta(chave, false)
+
+
+func _fazer_rebrotar(passou: float) -> void:
+	for chave: String in comidas.keys():
+		comidas[chave] -= passou
+		if comidas[chave] <= 0.0:
+			comidas.erase(chave)
+			_mostrar_planta(chave, true)
+
+
+func _mostrar_planta(chave: String, sim: bool) -> void:
+	var partes := chave.split("/")
+	var p: Pedaco = _finos.get("%s/%s/%s" % [partes[0], partes[1], partes[2]])
+	if p != null and is_instance_valid(p):
+		p.mostrar_planta(partes[3], int(partes[4]), sim)
 
 
 ## Altitude do chão (em metros acima do mar) embaixo do ponto dado.
@@ -229,6 +292,12 @@ func _receber_malhas() -> void:
 		if p == null:
 			continue  # o pedaço saiu da memória enquanto a conta rodava
 		p.aplicar(resultado[1], _material)
+		if p.nivel == Pedaco.NIVEL_MAXIMO:
+			_finos[p.chave] = p
+			# plantas já comidas continuam comidas quando o pedaço volta
+			for chave: String in p.comiveis:
+				if comidas.has(chave):
+					p.mostrar_planta(p.comiveis[chave][0], p.comiveis[chave][1], false)
 		if _mostrando_niveis:
 			_pintar(p)
 		malhas_geradas += 1
@@ -246,6 +315,7 @@ func _limpar(p: Pedaco) -> bool:
 	if filhos_parados and not p.filhos.is_empty():
 		for filho in p.filhos:
 			_fila.erase(filho)
+			_finos.erase(filho.chave)
 			filho.queue_free()
 		pedacos_na_memoria -= p.filhos.size()
 		p.filhos.clear()

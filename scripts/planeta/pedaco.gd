@@ -1,0 +1,280 @@
+class_name Pedaco
+extends Node3D
+## Um pedaço (chunk) da superfície do planeta.
+##
+## O planeta é um cubo inflado em esfera: seis faces, cada uma dividida em
+## quatro, e cada quarto em quatro de novo, até o nível mais fino (pedaços de
+## uns 61 metros). Cada pedaço sabe a sua face, o seu nível e a sua posição
+## na grade daquele nível.
+##
+## A conta pesada (`calcular`) não mexe em nó nenhum e por isso roda fora da
+## linha principal do jogo. Depois `aplicar` só transforma o resultado em malha.
+
+const NIVEL_MAXIMO := 7
+const LADO_DA_FACE_RAD := PI / 2.0
+const MATERIAIS := 7  # grama, chão de floresta, areia, neve, rocha, grama seca, terra
+
+## Para cada face: a direção para fora e os dois eixos que varrem a face.
+const FACES := [
+	[Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)],
+	[Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)],
+	[Vector3(0, 1, 0), Vector3(1, 0, 0), Vector3(0, 0, -1)],
+	[Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)],
+	[Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)],
+	[Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0)],
+]
+
+## Qual material de chão cada bioma usa (índice em MATERIAIS).
+const MATERIAL_DO_BIOMA := [2, 2, 0, 1, 0, 5, 2, 3, 4]
+
+var face := 0
+var nivel := 0
+var ix := 0
+var iy := 0
+var centro := Vector3.ZERO  ## ponto do meio do pedaço, na superfície
+var tamanho := 0.0  ## lado do pedaço em metros
+var filhos: Array[Pedaco] = []
+var pronto := false  ## já tem malha
+var pedido := false  ## a malha já foi encomendada
+var ultimo_uso := 0.0
+var troncos := PackedVector3Array()  ## posição de cada árvore que bloqueia
+var raios_dos_troncos := PackedFloat32Array()
+
+var _malha: MeshInstance3D
+var _colisao: StaticBody3D
+
+
+static func criar(a_face: int, o_nivel: int, o_ix: int, o_iy: int, gerador: GeradorDoPlaneta) -> Pedaco:
+	var p := Pedaco.new()
+	p.face = a_face
+	p.nivel = o_nivel
+	p.ix = o_ix
+	p.iy = o_iy
+	p.name = "F%dN%d_%d_%d" % [a_face, o_nivel, o_ix, o_iy]
+	var lado := 2.0 / float(1 << o_nivel)
+	var direcao := direcao_na_face(a_face, -1.0 + (o_ix + 0.5) * lado, -1.0 + (o_iy + 0.5) * lado)
+	p.centro = direcao * (gerador.raio + maxf(gerador.altitude(direcao), 0.0))
+	p.tamanho = gerador.raio * LADO_DA_FACE_RAD / float(1 << o_nivel)
+	p.position = p.centro
+	return p
+
+
+## Direção (do centro do planeta para fora) do ponto (a, b) da face, com a e b
+## de -1 a 1. A tangente deixa os pedaços quase do mesmo tamanho na face inteira.
+static func direcao_na_face(a_face: int, a: float, b: float) -> Vector3:
+	var eixos: Array = FACES[a_face]
+	return (eixos[0] + eixos[1] * tan(a * PI / 4.0) + eixos[2] * tan(b * PI / 4.0)).normalized()
+
+
+## Quantos quadrados por lado a malha de um pedaço tem: mais fina perto do jogador.
+static func quadros_do_nivel(o_nivel: int) -> int:
+	return 32 if o_nivel >= NIVEL_MAXIMO - 1 else 16
+
+
+## Faz toda a conta do pedaço: pontos, normais, materiais e vegetação.
+## Pode rodar fora da linha principal: só lê o gerador e devolve dados.
+static func calcular(gerador: GeradorDoPlaneta, a_face: int, o_nivel: int, o_ix: int, o_iy: int, o_centro: Vector3) -> Dictionary:
+	var inicio := Time.get_ticks_usec()
+	var n := quadros_do_nivel(o_nivel)
+	var lado := 2.0 / float(1 << o_nivel)
+	var a0 := -1.0 + o_ix * lado
+	var b0 := -1.0 + o_iy * lado
+	var passo := lado / n
+
+	# Grade com uma volta a mais em cada borda, para as normais das beiradas
+	# saírem iguais às do pedaço vizinho.
+	var m := n + 3
+	var direcoes := PackedVector3Array()
+	var pontos_largos := PackedVector3Array()
+	var altitudes := PackedFloat32Array()
+	direcoes.resize(m * m)
+	pontos_largos.resize(m * m)
+	altitudes.resize(m * m)
+	for j in m:
+		for i in m:
+			var direcao := direcao_na_face(a_face, a0 + (i - 1) * passo, b0 + (j - 1) * passo)
+			var alt := gerador.altitude(direcao)
+			direcoes[j * m + i] = direcao
+			altitudes[j * m + i] = alt
+			pontos_largos[j * m + i] = direcao * (gerador.raio + alt)
+
+	var lado_v := n + 1
+	var total := lado_v * lado_v
+	var saia := 4 * lado_v
+	var pontos := PackedVector3Array()
+	var normais := PackedVector3Array()
+	var cores := PackedColorArray()
+	var pesos_b := PackedVector2Array()
+	var pesos_c := PackedVector2Array()
+	pontos.resize(total + saia)
+	normais.resize(total + saia)
+	cores.resize(total + saia)
+	pesos_b.resize(total + saia)
+	pesos_c.resize(total + saia)
+	for j in lado_v:
+		for i in lado_v:
+			var k := (j + 1) * m + (i + 1)
+			var direcao := direcoes[k]
+			var alt := altitudes[k]
+			var normal := (pontos_largos[k + 1] - pontos_largos[k - 1]).cross(pontos_largos[k + m] - pontos_largos[k - m]).normalized()
+			var material: int = MATERIAL_DO_BIOMA[gerador.bioma(alt, gerador.temperatura(direcao, alt), gerador.umidade(direcao))]
+			if normal.dot(direcao) < 0.8 and alt > 1.0:
+				material = 4  # ladeira muito inclinada vira rocha
+			var v := j * lado_v + i
+			pontos[v] = pontos_largos[k] - o_centro
+			normais[v] = normal
+			cores[v] = Color(float(material == 0), float(material == 1), float(material == 2), float(material == 3))
+			pesos_b[v] = Vector2(float(material == 4), float(material == 5))
+			pesos_c[v] = Vector2(float(material == 6), 0.0)
+
+	# Saia: uma aba para baixo em toda a borda. Se o vizinho estiver em outro
+	# nível de detalhe, a aba tapa a fresta.
+	var descida := gerador.raio * LADO_DA_FACE_RAD / float(1 << o_nivel) * 0.04 + 1.5
+	var indices := PackedInt32Array()
+	for j in n:
+		for i in n:
+			var a := j * lado_v + i
+			var b := a + 1
+			var c := a + lado_v
+			var d := c + 1
+			indices.append_array([a, c, b, b, c, d])
+	var bordas := [[], [], [], []]
+	for i in lado_v:
+		bordas[0].append(i)  # embaixo
+		bordas[1].append(n * lado_v + i)  # em cima
+		bordas[2].append(i * lado_v)  # esquerda
+		bordas[3].append(i * lado_v + n)  # direita
+	var proximo := total
+	for borda: Array in bordas:
+		for i in lado_v:
+			var origem: int = borda[i]
+			var direcao := direcoes[(origem / lado_v + 1) * m + (origem % lado_v + 1)]
+			pontos[proximo + i] = pontos[origem] - direcao * descida
+			normais[proximo + i] = normais[origem]
+			cores[proximo + i] = cores[origem]
+			pesos_b[proximo + i] = pesos_b[origem]
+			pesos_c[proximo + i] = pesos_c[origem]
+		for i in n:
+			var a: int = borda[i]
+			var b: int = borda[i + 1]
+			indices.append_array([a, b, proximo + i, b, proximo + i + 1, proximo + i])
+		proximo += lado_v
+
+	var resultado := {
+		"pontos": pontos, "normais": normais, "cores": cores, "pesos_b": pesos_b, "pesos_c": pesos_c,
+		"indices": indices, "plantas": {}, "troncos": PackedVector3Array(), "raios": PackedFloat32Array(),
+	}
+	if o_nivel == NIVEL_MAXIMO:
+		_plantar(gerador, a_face, o_ix, o_iy, a0, b0, lado, o_centro, resultado)
+	resultado["tempo_ms"] = (Time.get_ticks_usec() - inicio) / 1000.0
+	return resultado
+
+
+## Sorteia as plantas do pedaço. O sorteio depende só da semente do mundo e do
+## endereço do pedaço, então o mesmo lugar tem sempre as mesmas plantas.
+static func _plantar(gerador: GeradorDoPlaneta, a_face: int, o_ix: int, o_iy: int, a0: float, b0: float, lado: float, o_centro: Vector3, resultado: Dictionary) -> void:
+	var acaso := RandomNumberGenerator.new()
+	acaso.seed = hash([gerador.semente, a_face, o_ix, o_iy])
+	var plantas: Dictionary = resultado["plantas"]
+	var troncos: PackedVector3Array = resultado["troncos"]
+	var raios: PackedFloat32Array = resultado["raios"]
+	for _i in Flora.PONTOS_POR_PEDACO:
+		var direcao := direcao_na_face(a_face, a0 + acaso.randf() * lado, b0 + acaso.randf() * lado)
+		var sorte := acaso.randf()
+		var escala := acaso.randf_range(0.8, 1.25)
+		var alt := gerador.altitude(direcao)
+		if alt < 0.8:
+			continue
+		var chances: Dictionary = Flora.POR_BIOMA.get(gerador.bioma(alt, gerador.temperatura(direcao, alt), gerador.umidade(direcao)), {})
+		var tipo := ""
+		for nome: String in chances:
+			sorte -= float(chances[nome])
+			if sorte < 0.0:
+				tipo = nome
+				break
+		if tipo.is_empty():
+			continue
+		var raio_do_tronco: float = Flora.TIPOS[tipo]["tronco"] * escala
+		var ponto := direcao * (gerador.raio + alt)
+		if raio_do_tronco > 0.0:
+			# árvores não nascem coladas umas nas outras
+			var perto := false
+			for outra in troncos:
+				if outra.distance_squared_to(ponto) < 25.0:
+					perto = true
+					break
+			if perto:
+				continue
+			troncos.append(ponto)
+			raios.append(raio_do_tronco)
+		var lado_x := direcao.cross(Vector3.UP if absf(direcao.y) < 0.9 else Vector3.RIGHT).normalized()
+		var base := Basis(lado_x, direcao, lado_x.cross(direcao)).scaled(Vector3.ONE * escala)
+		if not plantas.has(tipo):
+			plantas[tipo] = []
+		plantas[tipo].append(Transform3D(base, ponto - o_centro))
+	resultado["troncos"] = troncos
+	resultado["raios"] = raios
+
+
+## Transforma o resultado de `calcular` em malha e vegetação. Linha principal.
+func aplicar(dados: Dictionary, material: Material) -> void:
+	var matriz := []
+	matriz.resize(Mesh.ARRAY_MAX)
+	matriz[Mesh.ARRAY_VERTEX] = dados["pontos"]
+	matriz[Mesh.ARRAY_NORMAL] = dados["normais"]
+	matriz[Mesh.ARRAY_COLOR] = dados["cores"]
+	matriz[Mesh.ARRAY_TEX_UV] = dados["pesos_b"]
+	matriz[Mesh.ARRAY_TEX_UV2] = dados["pesos_c"]
+	matriz[Mesh.ARRAY_INDEX] = dados["indices"]
+	var malha := ArrayMesh.new()
+	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, matriz)
+	malha.surface_set_material(0, material)
+	_malha = MeshInstance3D.new()
+	_malha.name = "Malha"
+	_malha.mesh = malha
+	_malha.visible = false
+	add_child(_malha)
+	troncos = dados["troncos"]
+	raios_dos_troncos = dados["raios"]
+	var plantas: Dictionary = dados["plantas"]
+	for tipo: String in plantas:
+		var lugares: Array = plantas[tipo]
+		var conjunto := MultiMesh.new()
+		conjunto.transform_format = MultiMesh.TRANSFORM_3D
+		conjunto.mesh = Flora.malha(tipo)
+		conjunto.instance_count = lugares.size()
+		for i in lugares.size():
+			conjunto.set_instance_transform(i, lugares[i])
+		var visual := MultiMeshInstance3D.new()
+		visual.name = tipo.capitalize()
+		visual.multimesh = conjunto
+		visual.extra_cull_margin = 8.0
+		visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Flora.TIPOS[tipo]["tronco"] > 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_malha.add_child(visual)
+	pronto = true
+
+
+func mostrar(sim: bool) -> void:
+	if _malha != null and _malha.visible != sim:
+		_malha.visible = sim
+
+
+func visivel() -> bool:
+	return _malha != null and _malha.visible
+
+
+## Cria o corpo de colisão detalhado. Só é chamado para os pedaços mais finos
+## que estão perto do jogador.
+func garantir_colisao() -> void:
+	if _colisao != null or _malha == null:
+		return
+	_colisao = StaticBody3D.new()
+	_colisao.name = "Colisao"
+	var forma := CollisionShape3D.new()
+	forma.shape = _malha.mesh.create_trimesh_shape()
+	_colisao.add_child(forma)
+	add_child(_colisao)
+
+
+func tem_colisao() -> bool:
+	return _colisao != null

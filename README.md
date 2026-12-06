@@ -27,7 +27,7 @@ Feito em Godot 4.7 com GDScript, por diversão, devagar e aos poucos.
 
 1. Pedir a imagem ao ChatGPT usando o texto de estilo de `docs/direcao_de_arte.md`.
 2. Salvar o arquivo em `arte_bruta/<tipo>/nome_01.png`.
-3. Rodar `python3 ferramentas/tratar_arte.py` (precisa de Python com Pillow e NumPy).
+3. Rodar a ferramenta da pasta: `tratar_arte.py` para árvores, vegetação e chão; `tratar_hud.py`, `separar_menu.py` e `separar_ceu.py` para as outras (precisam de Python com Pillow e NumPy).
 4. O sprite pronto aparece em `arte/<tipo>/nome_01.png`.
 
 ## Como jogar
@@ -55,6 +55,8 @@ ligado funcionam as ferramentas de depuração:
 | P | Parar ou soltar o relógio |
 | T (segurar) | Acelerar o tempo |
 | F9 | Painel com o controle deslizante da hora |
+| F10 | Painel do planeta: semente, pedaços, desempenho e mapas |
+| V | Pressa: andar 25 vezes mais rápido |
 
 ## Jogo pronto para Linux
 
@@ -74,15 +76,17 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 - `cenas/menu.tscn` é a primeira tela. O menu é montado pelo código em `scripts/interface/menu.gd`.
 - `cenas/jogo.tscn` desenha o mundo 3D numa tela de metade da resolução e amplia sem borrar. É isso que dá o pixel grande em tudo e deixa o jogo leve. A interface fica por cima, em resolução cheia.
-- `cenas/mundo.tscn` monta o campo: `terreno.gd` (relevo, grama e caminho), `vegetacao.gd` (árvores e plantas em sprite), `ceu.gd` (dia e noite, sol, lua, nuvens) e `jogador.gd` (primeira pessoa).
+- `cenas/mundo.tscn` junta o céu (`ceu.gd`), o planeta e o jogador (`jogador.gd`).
+- `scripts/planeta/` é o planeta: `gerador.gd` (os três ruídos e os biomas), `pedaco.gd` (a malha de um pedaço), `planeta.gd` (o que carrega e em que detalhe), `flora.gd` (plantas por bioma) e `mapa_local.gd` (minimapa). Explicação em `docs/planeta.md`.
 - `scripts/mundo/periodo_do_dia.gd` descreve a cara de um período; `shaders/atmosfera.gdshader` aplica a gradação de cor na imagem do mundo.
 - `scripts/interface/hud.gd` põe na tela as mãos, as barras, os espaços de itens e o minimapa.
-- `shaders/sprite_mundo.gdshader` deixa cada sprite em pé e de frente para a câmera.
+- `scripts/salvamento.gd` guarda o mundo em disco.
 
 ## Situação
 
-Versão 0.1.6: menu inicial, botão de auto-atualizar, HUD, atmosfera por período do dia e o
-primeiro campo para andar em primeira pessoa, com relevo, caminho de terra,
-árvores, arbustos, capim e flores.
+Versão 0.2.0: planeta esférico gerado por semente, com nove biomas, vegetação
+por bioma, mar, ciclo de dia e noite com atmosfera por período, HUD, menu,
+salvamento e botão de auto-atualizar.
 
-Próximos passos: mundo procedural que dá a volta, com biomas.
+Próximos passos: validar o planeta jogando, vegetação e fauna dos biomas que
+ainda só têm chão, e os primeiros lugares (vilas, cavernas).

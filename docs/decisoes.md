@@ -4,6 +4,25 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## 6/dez/2026
 
+- Versão 0.2.0: o planeta. O campo fixo saiu; Novo Mundo gera um planeta
+  esférico de verdade, com raio de 5.000 m, que dá para rodear a pé.
+- Estrutura: cubo inflado em esfera (seis faces), dividido em pedaços de cerca
+  de 61 m no nível mais fino, com oito níveis de detalhe. A gravidade aponta
+  para o centro e o jogador, a câmera, as plantas e o céu acompanham a curvatura.
+- Geração: três ruídos tridimensionais (relevo, temperatura e umidade) saídos
+  de uma semente só. A temperatura cai com a latitude e com a altitude. Os
+  biomas saem da combinação dos três: oceano, praia, campo, floresta,
+  pinheiral, savana, deserto, neve e montanha.
+- Uma hora só para o planeta inteiro (não há fuso por região).
+- No mar o jogador nada por cima da água, sem afundar.
+- Semente: digitada na tela de Novo Mundo; vazio sorteia; texto também serve.
+- Salvamento: `user://mundo.json` guarda semente, versão do gerador, posição,
+  rumo e hora. O terreno não é salvo. Salva ao sair para o menu e a cada minuto.
+  Carregar Mundo passa a funcionar.
+- Modo dev: F10 abre o painel do planeta (semente, lugar, pedaços por nível,
+  tempo de geração, memória, CPU e GPU, e os quatro mapas) e V liga a pressa
+  (25 vezes mais rápido) para cruzar o planeta.
+- Detalhes da arquitetura em `docs/planeta.md`.
 - Versão 0.1.6: modo dev. Ao clicar em Novo Mundo aparece a escolha "Modo dev:
   sim/não" antes de Começar. As ferramentas de depuração (F1 a F4, [ ], P, T,
   F9) só existem com o modo dev ligado; no jogo aparece o selo "MODO DEV" no
@@ -28,10 +47,6 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
   volta a correr depois de recuperar um quarto. Foi escolha do Claude enquanto
   o dono do projeto não decide entre fôlego e mana.
 - Ainda nada tira vida do jogador; a barra vermelha fica cheia.
-- Mundo procedural (decidido, ainda não feito): finito e dando a volta
-  (norte sai no sul, leste sai no oeste), gerado por três ruídos (relevo,
-  temperatura e umidade), com biomas que têm vegetação e fauna próprias,
-  feitos aos poucos. Lugares especiais entram depois.
 - Versão 0.1.3: ciclo de dia e noite com sol, lua, nuvens e estrelas. O dia
   inteiro dura 15 minutos de verdade; o sol nasce às 6h e se põe às 18h. A luz,
   a cor do céu e a neblina mudam com a hora. Segurar T acelera o tempo.
@@ -85,7 +100,9 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 ## Em aberto
 
 - Barra azul: confirmar se é fôlego ou mana.
-- Mundo procedural: tamanho do mundo e se a temperatura segue faixas (frio nos extremos).
+- Vegetação própria para deserto, praia, neve e montanha (hoje só o chão).
+- Fauna por bioma.
+- Umidade influenciada por oceanos, relevo e circulação do clima.
 - Arma na mão.
 - Arte de lanterna de poste, tocha e fogueira, para as luzes quentes da noite.
 - Quantas vistas cada NPC precisa.

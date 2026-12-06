@@ -5,12 +5,17 @@ extends Control
 
 const MUNDO := preload("res://cenas/mundo.tscn")
 const SHADER_ATMOSFERA := preload("res://shaders/atmosfera.gdshader")
+const FONTE := preload("res://arte/fontes/Almendra-Bold.ttf")
 const REDUCAO := 2  ## 1280x720 de janela = 640x360 de mundo
+const SALVAR_A_CADA := 60.0  ## segundos
 
 var _mundo: Node3D
 var _hud: Hud
 var _depurador: DepuradorDeAtmosfera
+var _depurador_do_planeta: DepuradorDoPlaneta
 var _gradacao := ShaderMaterial.new()
+var _aviso: Label
+var _ate_salvar := SALVAR_A_CADA
 
 
 func _ready() -> void:
@@ -32,34 +37,69 @@ func _ready() -> void:
 	moldura.add_child(tela)
 	_mundo = MUNDO.instantiate()
 	tela.add_child(_mundo)
+	_mundo.pronto.connect(_ao_ficar_pronto)
+
 	_hud = Hud.new()
 	_hud.name = "Hud"
+	_hud.visible = false
 	add_child(_hud)
-	_hud.preparar(_mundo.jogador, _mundo.criar_mapa())
+	_hud.preparar(_mundo.jogador, _mundo.mapa_local)
 	# as ferramentas de depuração só existem no modo dev, escolhido no menu
 	if Sessao.modo_dev:
 		_depurador = DepuradorDeAtmosfera.new()
 		_depurador.name = "DepuradorDeAtmosfera"
 		add_child(_depurador)
 		_depurador.preparar(_mundo.ceu)
+		_depurador_do_planeta = DepuradorDoPlaneta.new()
+		_depurador_do_planeta.name = "DepuradorDoPlaneta"
+		add_child(_depurador_do_planeta)
+		_depurador_do_planeta.preparar(_mundo)
+
+	_aviso = Label.new()
+	_aviso.text = "Gerando o mundo..."
+	_aviso.add_theme_font_override("font", FONTE)
+	_aviso.add_theme_font_size_override("font_size", 34)
+	_aviso.add_theme_color_override("font_color", Color("f3e3bd"))
+	_aviso.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	_aviso.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_aviso.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	add_child(_aviso)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-func _process(_delta: float) -> void:
+func _ao_ficar_pronto() -> void:
+	_aviso.visible = false
+	_hud.visible = true
+
+
+func _process(delta: float) -> void:
 	var atmosfera: PeriodoDoDia = _mundo.ceu.atual
 	_gradacao.set_shader_parameter("tinta", atmosfera.tinta)
 	_gradacao.set_shader_parameter("saturacao", atmosfera.saturacao)
 	_gradacao.set_shader_parameter("contraste", atmosfera.contraste)
 	_gradacao.set_shader_parameter("brilho", atmosfera.brilho)
 	_hud.aplicar_atmosfera(atmosfera)
+	# com algum painel de depuração aberto, o mouse fica solto para clicar nele
+	var solto := _painel_aberto()
+	if solto != (Input.mouse_mode == Input.MOUSE_MODE_VISIBLE):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if solto else Input.MOUSE_MODE_CAPTURED
+	if not _mundo.carregando:
+		_ate_salvar -= delta
+		if _ate_salvar <= 0.0:
+			_ate_salvar = SALVAR_A_CADA
+			Salvamento.salvar(_mundo)
 
 
 func _input(evento: InputEvent) -> void:
 	var preso := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	if evento is InputEventMouseMotion and preso:
+	if evento is InputEventMouseMotion and preso and not _mundo.carregando:
 		_mundo.jogador.olhar(evento.relative)
-	elif evento is InputEventMouseButton and evento.pressed and not preso and not (_depurador != null and _depurador.aberto):
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif evento.is_action_pressed("ui_cancel"):
+		if not _mundo.carregando:
+			Salvamento.salvar(_mundo)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_tree().change_scene_to_file("res://cenas/menu.tscn")
+
+
+func _painel_aberto() -> bool:
+	return (_depurador != null and _depurador.aberto) or (_depurador_do_planeta != null and _depurador_do_planeta.aberto)

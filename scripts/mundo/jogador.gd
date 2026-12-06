@@ -1,81 +1,150 @@
 class_name Jogador
-extends CharacterBody3D
-## Jogador em primeira pessoa.
-## WASD ou setas andam, Shift corre (gasta fôlego), Espaço pula, o mouse olha em volta.
+extends Node3D
+## Jogador em primeira pessoa, andando sobre o planeta.
+## WASD ou setas andam, Shift corre (gasta fôlego), Espaço pula, o mouse olha.
+##
+## "Para baixo" é sempre o centro do planeta. O jogador guarda para onde está
+## virado (`frente`) e a cada passo reajusta esse rumo à curvatura do chão.
+## O chão vem direto do gerador do planeta, então o jogador nunca cai por um
+## pedaço de terreno que ainda não carregou.
 
 const VEL_ANDAR := 4.0
 const VEL_CORRER := 7.5
+const VEL_NADAR := 2.6
 const PULO := 6.0
 const GRAVIDADE := 18.0
 const SENSIBILIDADE := 0.0025
 const ALTURA_DOS_OLHOS := 1.62
+const CORPO_NA_AGUA := 1.3  ## quanto do corpo fica abaixo da água ao nadar
+const DEGRAU := 0.9  ## subida máxima, em metros por metro andado, antes de virar parede
 
+var planeta: Planeta
 var vida := 100.0
 var vida_max := 100.0
 var folego := 100.0
 var folego_max := 100.0
-var limite := 115.0  ## até onde o jogador pode ir, em metros do centro
+var frente := Vector3.FORWARD  ## para onde o corpo está virado, rente ao chão
+var nadando := false
+var no_chao := true
+var pressa := 1.0  ## multiplica a velocidade (ferramenta do modo dev para cruzar o planeta)
+
 var _camera: Camera3D
 var _olhar := 0.0
 var _passo := 0.0
 var _cansado := false
+var _velocidade := Vector3.ZERO  ## velocidade rente ao chão
+var _queda := 0.0  ## velocidade para cima (positiva) ou para baixo
 
 
 func _ready() -> void:
-	var capsula := CapsuleShape3D.new()
-	capsula.radius = 0.35
-	capsula.height = 1.75
-	var colisao := CollisionShape3D.new()
-	colisao.shape = capsula
-	colisao.position.y = 0.875
-	add_child(colisao)
 	_camera = Camera3D.new()
 	_camera.position.y = ALTURA_DOS_OLHOS
 	_camera.fov = 75.0
 	_camera.near = 0.1
-	_camera.far = 600.0
+	_camera.far = 6000.0
 	add_child(_camera)
 	_camera.current = true
-	floor_snap_length = 0.4
+
+
+## Põe o jogador de pé num ponto do planeta. `direcao` aponta do centro para lá.
+func colocar(direcao: Vector3, rumo := Vector3.ZERO) -> void:
+	var cima_aqui := direcao.normalized()
+	if rumo.length_squared() < 0.001:
+		rumo = Planeta.base_local(cima_aqui).z * -1.0  # olhando para o norte
+	frente = (rumo - cima_aqui * rumo.dot(cima_aqui)).normalized()
+	var altura := planeta.raio + maxf(planeta.gerador.altitude(cima_aqui), -CORPO_NA_AGUA)
+	_velocidade = Vector3.ZERO
+	_queda = 0.0
+	_orientar(cima_aqui * altura)
+
+
+## Para onde é "para cima" onde o jogador está.
+func cima() -> Vector3:
+	return global_position.normalized()
 
 
 ## Gira o olhar. Recebe o movimento do mouse em pixels.
 func olhar(relativo: Vector2) -> void:
-	rotate_y(-relativo.x * SENSIBILIDADE)
+	frente = frente.rotated(cima(), -relativo.x * SENSIBILIDADE).normalized()
 	_olhar = clampf(_olhar - relativo.y * SENSIBILIDADE, -1.4, 1.4)
 	_camera.rotation.x = _olhar
 
 
+## Rumo do jogador em radianos: 0 = norte, crescendo no sentido do relógio.
+func rumo() -> float:
+	var base := Planeta.base_local(cima())
+	return atan2(frente.dot(base.x), frente.dot(-base.z))
+
+
+## Altitude dos pés do jogador em relação ao mar.
+func altitude() -> float:
+	return global_position.length() - planeta.raio
+
+
 func _physics_process(delta: float) -> void:
-	var lado := _tecla(KEY_D, KEY_RIGHT) - _tecla(KEY_A, KEY_LEFT)
-	var frente := _tecla(KEY_S, KEY_DOWN) - _tecla(KEY_W, KEY_UP)
-	var direcao := (global_transform.basis * Vector3(lado, 0.0, frente))
-	direcao.y = 0.0
-	direcao = direcao.normalized()
+	if planeta == null:
+		return
+	var cima_aqui := cima()
+	frente = (frente - cima_aqui * frente.dot(cima_aqui)).normalized()
+	var direita := frente.cross(cima_aqui)
+	var direcao := direita * (_tecla(KEY_D, KEY_RIGHT) - _tecla(KEY_A, KEY_LEFT)) + frente * (_tecla(KEY_W, KEY_UP) - _tecla(KEY_S, KEY_DOWN))
+	if direcao != Vector3.ZERO:
+		direcao = direcao.normalized()
+
 	# correr gasta fôlego; sem fôlego, só volta a correr depois de recuperar um pouco
 	if _cansado and folego > folego_max * 0.25:
 		_cansado = false
-	var correndo := Input.is_physical_key_pressed(KEY_SHIFT) and direcao != Vector3.ZERO and not _cansado
+	var correndo := Input.is_physical_key_pressed(KEY_SHIFT) and direcao != Vector3.ZERO and not _cansado and not nadando
 	if correndo:
 		folego = maxf(folego - 20.0 * delta, 0.0)
 		_cansado = folego <= 0.0
 	else:
 		folego = minf(folego + 14.0 * delta, folego_max)
-	var velocidade := VEL_CORRER if correndo else VEL_ANDAR
-	velocity.x = move_toward(velocity.x, direcao.x * velocidade, 40.0 * delta)
-	velocity.z = move_toward(velocity.z, direcao.z * velocidade, 40.0 * delta)
-	if is_on_floor():
-		if Input.is_physical_key_pressed(KEY_SPACE):
-			velocity.y = PULO
+	var rapidez := (VEL_NADAR if nadando else (VEL_CORRER if correndo else VEL_ANDAR)) * pressa
+	_velocidade = _velocidade - cima_aqui * _velocidade.dot(cima_aqui)
+	_velocidade = _velocidade.move_toward(direcao * rapidez, 40.0 * pressa * delta)
+
+	var antes := global_position
+	var destino := antes + _velocidade * delta
+	# troncos das árvores empurram o jogador para fora
+	for tronco: Array in planeta.troncos_perto(destino):
+		var afastamento: Vector3 = destino - tronco[0]
+		afastamento -= cima_aqui * afastamento.dot(cima_aqui)
+		var folga: float = tronco[1] + 0.35 - afastamento.length()
+		if folga > 0.0 and afastamento.length() > 0.001:
+			destino += afastamento.normalized() * folga
+
+	var nova_cima := destino.normalized()
+	var chao_do_destino := planeta.gerador.altitude(nova_cima)
+	var altura_dos_pes := antes.length() - planeta.raio
+	# ladeira íngreme demais funciona como parede
+	var andado := (destino - antes).length()
+	if pressa <= 1.0 and andado > 0.0001 and chao_do_destino - altura_dos_pes > DEGRAU * andado + 0.35:
+		nova_cima = cima_aqui
+		chao_do_destino = planeta.gerador.altitude(nova_cima)
+		_velocidade = Vector3.ZERO
+
+	nadando = chao_do_destino < -CORPO_NA_AGUA + 0.2
+	var piso := maxf(chao_do_destino, -CORPO_NA_AGUA)
+	_queda -= GRAVIDADE * delta
+	var altura := altura_dos_pes + _queda * delta
+	# descendo uma ladeira, os pés acompanham o chão em vez de "voar"
+	if no_chao and _queda <= 0.0 and (altura - piso < 0.6 or pressa > 1.0):
+		altura = piso
+	if altura <= piso:
+		altura = piso
+		_queda = 0.0
+		no_chao = true
+		if Input.is_physical_key_pressed(KEY_SPACE) and not nadando:
+			_queda = PULO
+			no_chao = false
 	else:
-		velocity.y -= GRAVIDADE * delta
-	move_and_slide()
-	position.x = clampf(position.x, -limite, limite)
-	position.z = clampf(position.z, -limite, limite)
+		no_chao = false
+	_orientar(nova_cima * (planeta.raio + altura))
 
 	# balanço leve da cabeça ao andar
-	var andando := Vector2(velocity.x, velocity.z).length()
-	if is_on_floor() and andando > 0.5:
+	var andando := _velocidade.length()
+	if no_chao and andando > 0.5:
 		_passo += delta * andando * 1.9
 	_camera.position.y = ALTURA_DOS_OLHOS + sin(_passo) * 0.035 * minf(andando / VEL_ANDAR, 1.5)
 
@@ -83,10 +152,17 @@ func _physics_process(delta: float) -> void:
 ## Quanto as mãos devem balançar agora: x de um lado para o outro, y para baixo.
 ## Vai de -1 a 1 andando e fica em zero parado.
 func balanco() -> Vector2:
-	var andando := minf(Vector2(velocity.x, velocity.z).length() / VEL_ANDAR, 1.5)
-	if not is_on_floor():
+	var andando := minf(_velocidade.length() / VEL_ANDAR, 1.5)
+	if not no_chao:
 		andando = 0.0
 	return Vector2(cos(_passo * 0.5), absf(sin(_passo * 0.5))) * andando
+
+
+## Põe o jogador no ponto dado, de pé em relação ao centro do planeta.
+func _orientar(ponto: Vector3) -> void:
+	var cima_aqui := ponto.normalized()
+	frente = (frente - cima_aqui * frente.dot(cima_aqui)).normalized()
+	global_transform = Transform3D(Basis(frente.cross(cima_aqui), cima_aqui, -frente), ponto)
 
 
 func _tecla(a: Key, b: Key) -> float:

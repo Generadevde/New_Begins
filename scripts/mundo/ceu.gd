@@ -6,8 +6,8 @@ extends Node3D
 ## descrita num PeriodoDoDia; entre um e outro a mudança é gradual.
 
 const DURACAO_DO_DIA := 900.0  ## segundos de verdade para um dia inteiro (15 min)
-const DISTANCIA := 360.0  ## a que distância do jogador ficam sol e lua
-const DISTANCIA_NUVENS := 330.0
+const DISTANCIA := 3600.0  ## a que distância do jogador ficam sol e lua: além de qualquer serra
+const DISTANCIA_NUVENS := 3300.0
 const NUVENS := 5  ## quantas figuras de nuvem existem em arte/ceu/
 const QUANTAS_NUVENS := 16
 const SHADER_CEU := preload("res://shaders/ceu.gdshader")
@@ -58,12 +58,12 @@ func _ready() -> void:
 	_luz = DirectionalLight3D.new()
 	_luz.name = "LuzDoCeu"
 	_luz.shadow_enabled = true
-	_luz.directional_shadow_max_distance = 80.0
+	_luz.directional_shadow_max_distance = 110.0
 	add_child(_luz)
 
-	_sol = _figura("res://arte/ceu/sol.png", 95.0)
+	_sol = _figura("res://arte/ceu/sol.png", 950.0)
 	_sol.name = "Sol"
-	_lua = _figura("res://arte/ceu/lua.png", 60.0)
+	_lua = _figura("res://arte/ceu/lua.png", 600.0)
 	_lua.name = "Lua"
 	_criar_nuvens()
 	_atualizar()
@@ -73,10 +73,9 @@ func _process(delta: float) -> void:
 	if not parado:
 		hora = fposmod(hora + delta * 24.0 / DURACAO_DO_DIA * (60.0 if acelerado else 1.0), 24.0)
 	_roda_de_nuvens.rotate_y(delta * 0.004 * (20.0 if acelerado else 1.0))
-	# o céu acompanha o jogador, para nunca dar para "chegar" no sol
-	var camera := get_viewport().get_camera_3d()
-	if camera != null:
-		global_position = camera.global_position
+	# quem move e orienta o céu é o mundo: ele acompanha o jogador e fica de pé
+	# em relação ao chão do lugar
+	_material_ceu.set_shader_parameter("cima", global_transform.basis.y)
 	# as cores mudam devagar: basta recalcular algumas vezes por segundo
 	_espera -= delta
 	if _espera <= 0.0 or acelerado or parado:
@@ -181,7 +180,7 @@ func _criar_nuvens() -> void:
 	var acaso := RandomNumberGenerator.new()
 	acaso.seed = 77
 	for i in QUANTAS_NUVENS:
-		var nuvem := _figura("res://arte/ceu/nuvem_%02d.png" % (i % NUVENS + 1), acaso.randf_range(90.0, 170.0))
+		var nuvem := _figura("res://arte/ceu/nuvem_%02d.png" % (i % NUVENS + 1), acaso.randf_range(900.0, 1700.0))
 		remove_child(nuvem)
 		_roda_de_nuvens.add_child(nuvem)
 		_materiais_nuvem.append(nuvem.mesh.surface_get_material(0))

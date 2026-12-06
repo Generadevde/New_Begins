@@ -12,6 +12,7 @@ const TAMANHO_BOTAO := Vector2(343, 76)
 var _botoes: VBoxContainer
 var _opcoes: VBoxContainer
 var _novo_mundo: VBoxContainer
+var _semente: LineEdit
 var _atualizador := Atualizador.new()
 var _botao_atualizar: TextureButton
 
@@ -41,7 +42,7 @@ func _ready() -> void:
 
 	_botoes = _coluna(placa)
 	_botao(_botoes, "Novo Mundo", "icone_novo_mundo", _mostrar.bind("novo")).grab_focus()
-	_botao(_botoes, "Carregar Mundo", "icone_carregar", Callable())
+	_botao(_botoes, "Carregar Mundo", "icone_carregar", _carregar if Salvamento.existe() else Callable())
 	_botao(_botoes, "Opções", "icone_opcoes", _mostrar.bind("opcoes"))
 	_botao_atualizar = _botao(_botoes, "Atualizar", "icone_atualizar", _atualizador.atualizar)
 	_botao(_botoes, "Sair", "icone_sair", get_tree().quit)
@@ -55,6 +56,7 @@ func _ready() -> void:
 	_novo_mundo = _coluna(placa)
 	_novo_mundo.visible = false
 	_botao(_novo_mundo, "Começar", "icone_novo_mundo", _comecar)
+	_criar_campo_da_semente()
 	_botao(_novo_mundo, _texto_modo_dev(), "icone_opcoes", _alternar_modo_dev)
 	_botao(_novo_mundo, "Voltar", "icone_sair", _mostrar.bind("inicio"))
 
@@ -146,7 +148,47 @@ func _ao_terminar_atualizacao(atualizou: bool) -> void:
 
 
 func _comecar() -> void:
+	Sessao.carregar = false
+	Sessao.definir_semente(_semente.text)
 	get_tree().change_scene_to_file("res://cenas/jogo.tscn")
+
+
+func _carregar() -> void:
+	Sessao.carregar = true
+	get_tree().change_scene_to_file("res://cenas/jogo.tscn")
+
+
+## Campo para digitar a semente do mundo, com a mesma cara de um botão.
+## Vazio = o jogo sorteia.
+func _criar_campo_da_semente() -> void:
+	var fundo := TextureRect.new()
+	fundo.texture = load(PASTA + "botao.png")
+	fundo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fundo.custom_minimum_size = TAMANHO_BOTAO
+	_novo_mundo.add_child(fundo)
+	_semente = LineEdit.new()
+	_semente.placeholder_text = "vazio = sorteio"
+	_semente.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_semente.flat = true
+	_semente.max_length = 18
+	_semente.add_theme_font_override("font", FONTE)
+	_semente.add_theme_font_size_override("font_size", 22)
+	_semente.add_theme_color_override("font_color", COR_TEXTO)
+	_semente.add_theme_color_override("font_placeholder_color", COR_APAGADO)
+	_semente.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_semente.position = Vector2(128, 14)
+	_semente.size = Vector2(TAMANHO_BOTAO.x - 160, TAMANHO_BOTAO.y - 30)
+	var rotulo := Label.new()
+	rotulo.text = "Semente"
+	rotulo.add_theme_font_override("font", FONTE)
+	rotulo.add_theme_font_size_override("font_size", 22)
+	rotulo.add_theme_color_override("font_color", COR_TEXTO)
+	rotulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rotulo.position = Vector2(38, 0)
+	rotulo.size = Vector2(90, TAMANHO_BOTAO.y - 4)
+	fundo.add_child(rotulo)
+	_semente.text_submitted.connect(func(_texto: String) -> void: _comecar())
+	fundo.add_child(_semente)
 
 
 ## Troca a coluna de botões que aparece na placa: "inicio", "opcoes" ou "novo".
@@ -159,7 +201,7 @@ func _mostrar(qual: String) -> void:
 
 func _alternar_modo_dev() -> void:
 	Sessao.modo_dev = not Sessao.modo_dev
-	(_novo_mundo.get_child(1).get_node("Texto") as Label).text = _texto_modo_dev()
+	(_novo_mundo.get_child(2).get_node("Texto") as Label).text = _texto_modo_dev()
 
 
 func _texto_modo_dev() -> String:

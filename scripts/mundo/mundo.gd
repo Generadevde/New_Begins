@@ -1,51 +1,72 @@
 extends Node3D
-## Monta o primeiro campo: céu com dia e noite, terreno, vegetação e o jogador.
+## Monta o mundo: céu com dia e noite, o planeta e o jogador.
 
-const SEMENTE := 2026
+signal pronto  ## o chão em volta do jogador já carregou e dá para jogar
 
 var jogador: Jogador
 var ceu: Ceu
-var terreno: Terreno
-var vegetacao: Vegetacao
+var planeta: Planeta
+var mapa_local: MapaLocal
+var carregando := true
 
 
 func _ready() -> void:
+	var salvo := Salvamento.carregar() if Sessao.carregar else {}
+	var semente: int = salvo.get("semente", Sessao.semente)
+	if salvo.has("versao_do_gerador") and int(salvo["versao_do_gerador"]) != GeradorDoPlaneta.VERSAO:
+		push_warning("Mundo salvo com outra versão do gerador: o terreno pode ter mudado.")
+	if semente == 0:
+		semente = randi_range(1, 999999)
+
 	ceu = Ceu.new()
 	ceu.name = "Ceu"
 	add_child(ceu)
-	terreno = Terreno.new()
-	terreno.name = "Terreno"
-	add_child(terreno)
-	terreno.gerar(SEMENTE)
-	vegetacao = Vegetacao.new()
-	vegetacao.name = "Vegetacao"
-	add_child(vegetacao)
-	vegetacao.plantar(terreno, SEMENTE)
+	planeta = Planeta.new()
+	planeta.name = "Planeta"
+	add_child(planeta)
+	planeta.preparar(semente)
+	mapa_local = MapaLocal.new(planeta.gerador)
 	jogador = Jogador.new()
 	jogador.name = "Jogador"
+	jogador.planeta = planeta
 	add_child(jogador)
-	var x := Terreno.centro_do_caminho(0.0)
-	jogador.position = Vector3(x, terreno.altura(x, 0.0) + 0.5, 0.0)
+
+	if salvo.has("posicao"):
+		var p: Array = salvo["posicao"]
+		var f: Array = salvo.get("frente", [0, 0, -1])
+		jogador.colocar(Vector3(p[0], p[1], p[2]), Vector3(f[0], f[1], f[2]))
+		ceu.ir_para(float(salvo.get("hora", 8.0)))
+	else:
+		jogador.colocar(_ponto_de_partida())
+	jogador.set_physics_process(false)
+	planeta.foco = jogador.global_position
 
 
-## Desenha o mapa do mundo visto de cima, com 1 pixel por metro: grama, terra
-## e um ponto escuro em cada árvore. É o que o minimapa mostra.
-func criar_mapa() -> ImageTexture:
-	var n := Terreno.TAMANHO
-	var metade := n / 2.0
-	var imagem := Image.create(n, n, false, Image.FORMAT_RGB8)
-	var grama := Color("5f9a3c")
-	var terra := Color("a9693d")
-	for z in n:
-		for x in n:
-			var mx := x - metade + 0.5
-			var mz := z - metade + 0.5
-			var cor := terra if terreno.terra_em(mx, mz) > 0.5 else grama
-			imagem.set_pixel(x, z, cor * (0.9 + 0.035 * terreno.altura(mx, mz)))
-	for arvore in vegetacao.arvores:
-		var x := int(arvore.x + metade)
-		var z := int(arvore.y + metade)
-		for dz in 2:
-			for dx in 2:
-				imagem.set_pixel(clampi(x + dx, 0, n - 1), clampi(z + dz, 0, n - 1), Color("2c5a2a"))
-	return ImageTexture.create_from_image(imagem)
+func _process(_delta: float) -> void:
+	planeta.foco = jogador.global_position
+	ceu.global_transform = Transform3D(Planeta.base_local(jogador.cima()), jogador.global_position + jogador.cima() * Jogador.ALTURA_DOS_OLHOS)
+	if carregando and planeta.area_pronta(jogador.global_position):
+		carregando = false
+		jogador.set_physics_process(true)
+		pronto.emit()
+
+
+## Procura um lugar agradável para começar: campo ou floresta, longe do mar e
+## sem ser no alto de uma serra. O sorteio vem da semente, então o mesmo mundo
+## começa sempre no mesmo lugar.
+func _ponto_de_partida() -> Vector3:
+	var gerador := planeta.gerador
+	var acaso := RandomNumberGenerator.new()
+	acaso.seed = gerador.semente
+	var melhor := Vector3.RIGHT
+	for _i in 4000:
+		var direcao := Vector3(acaso.randfn(), acaso.randfn() * 0.5, acaso.randfn()).normalized()
+		var alt := gerador.altitude(direcao)
+		if alt < 8.0 or alt > 70.0:
+			continue
+		var bioma := gerador.bioma(alt, gerador.temperatura(direcao, alt), gerador.umidade(direcao))
+		if bioma == GeradorDoPlaneta.Bioma.CAMPO:
+			return direcao
+		if bioma == GeradorDoPlaneta.Bioma.FLORESTA:
+			melhor = direcao
+	return melhor

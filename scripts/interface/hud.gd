@@ -26,14 +26,14 @@ var _folego_vazio: ColorRect
 var _marca: Panel
 var _seta: TextureRect
 var _material_mapa: ShaderMaterial
-var _tamanho_do_mapa := 240.0
+var _mapa: MapaLocal
 var _material_maos := ShaderMaterial.new()
 
 
-## Liga o HUD ao jogador e ao mapa do mundo (uma imagem com 1 pixel por metro).
-func preparar(o_jogador: Jogador, mapa: Texture2D) -> void:
+## Liga o HUD ao jogador e ao mapa do terreno em volta dele.
+func preparar(o_jogador: Jogador, mapa: MapaLocal) -> void:
 	jogador = o_jogador
-	_tamanho_do_mapa = float(mapa.get_width())
+	_mapa = mapa
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_criar_maos()
@@ -54,10 +54,8 @@ func _process(_delta: float) -> void:
 	_folego_vazio.size.x = MIOLO_FOLEGO.size.x * falta
 	_folego_vazio.position.x = MIOLO_FOLEGO.end.x - _folego_vazio.size.x
 
-	var metade := _tamanho_do_mapa / 2.0
-	var centro := Vector2(jogador.position.x + metade, jogador.position.z + metade) / _tamanho_do_mapa
-	_material_mapa.set_shader_parameter("centro", centro)
-	_seta.rotation = -jogador.rotation.y
+	_material_mapa.set_shader_parameter("centro", _mapa.atualizar(jogador.global_position))
+	_seta.rotation = jogador.rumo()
 
 
 func _unhandled_key_input(evento: InputEvent) -> void:
@@ -163,7 +161,7 @@ func _criar_barras() -> void:
 	_figura(caixa, "moldura_vida", 1.0)
 
 
-func _criar_minimapa(mapa: Texture2D) -> void:
+func _criar_minimapa(mapa: MapaLocal) -> void:
 	var canto := Control.new()
 	canto.name = "Minimapa"
 	canto.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -178,8 +176,8 @@ func _criar_minimapa(mapa: Texture2D) -> void:
 
 	_material_mapa = ShaderMaterial.new()
 	_material_mapa.shader = SHADER_MINIMAPA
-	_material_mapa.set_shader_parameter("mapa", mapa)
-	_material_mapa.set_shader_parameter("alcance", ALCANCE_MINIMAPA / _tamanho_do_mapa)
+	_material_mapa.set_shader_parameter("mapa", mapa.textura)
+	_material_mapa.set_shader_parameter("alcance", ALCANCE_MINIMAPA / mapa.extensao)
 	var mapa_redondo := ColorRect.new()
 	mapa_redondo.material = _material_mapa
 	mapa_redondo.position = MIOLO_MINIMAPA.position

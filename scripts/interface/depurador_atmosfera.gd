@@ -8,6 +8,7 @@ extends Control
 ## P      para ou solta o relógio
 ## T      (segurar) acelera o tempo
 ## F9     abre o painel com o controle deslizante da hora
+## (o painel do planeta fica em F10)
 
 const FONTE := preload("res://arte/fontes/Almendra-Bold.ttf")
 const ATALHOS := {KEY_F1: 6.5, KEY_F2: 12.0, KEY_F3: 17.5, KEY_F4: 0.0}
@@ -104,7 +105,6 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 	elif tecla == KEY_F9:
 		aberto = not aberto
 		_painel.visible = aberto
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if aberto else Input.MOUSE_MODE_CAPTURED
 
 
 func _pular(hora: float) -> void:

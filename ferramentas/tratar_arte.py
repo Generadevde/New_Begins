@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Converte a arte bruta (fundo magenta) em sprite do jogo.
 
-Uso:  python3 ferramentas/tratar_arte.py            (trata tudo de arte_bruta/)
+Uso:  python3 ferramentas/tratar_arte.py            (trata árvores, vegetação e chão)
       python3 ferramentas/tratar_arte.py --paleta   (força as cores de docs/paleta.png)
 
 Para cada imagem em arte_bruta/<pasta>/nome.png gera arte/<pasta>/nome.png:
@@ -14,6 +14,7 @@ from PIL import Image
 
 RAIZ = Path(__file__).resolve().parent.parent
 BRUTA, SAIDA, PALETA = RAIZ / "arte_bruta", RAIZ / "arte", RAIZ / "docs" / "paleta.png"
+PASTAS = ["arvores", "vegetacao", "chao"]
 
 def mascara_fundo(rgb):
     r, g, b = [rgb[..., i].astype(int) for i in range(3)]
@@ -53,8 +54,10 @@ def main():
     paleta = None
     if "--paleta" in sys.argv and PALETA.exists():
         paleta = Image.open(PALETA).convert("RGB").quantize(colors=256, dither=Image.Dither.NONE)
-    for origem in sorted(BRUTA.rglob("*.png")):
-        tratar(origem, SAIDA / origem.relative_to(BRUTA), paleta)
+    # só as pastas de sprites e texturas do mundo; menu, HUD e céu têm ferramenta própria
+    for pasta in PASTAS:
+        for origem in sorted((BRUTA / pasta).glob("*.png")):
+            tratar(origem, SAIDA / origem.relative_to(BRUTA), paleta)
 
 if __name__ == "__main__":
     main()

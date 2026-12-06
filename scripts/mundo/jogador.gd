@@ -28,7 +28,7 @@ func _ready() -> void:
 	_camera.position.y = ALTURA_DOS_OLHOS
 	_camera.fov = 75.0
 	_camera.near = 0.1
-	_camera.far = 400.0
+	_camera.far = 600.0
 	add_child(_camera)
 	_camera.current = true
 	floor_snap_length = 0.4

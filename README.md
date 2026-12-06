@@ -39,6 +39,7 @@ Abrir a pasta do projeto no Godot 4.7 e apertar F5.
 | Shift | Correr |
 | Espaço | Pular |
 | Mouse | Olhar em volta |
+| T (segurar) | Acelerar o tempo, para ver o dia virar noite |
 | Esc | Voltar ao menu |
 
 ## Jogo pronto para Linux
@@ -59,12 +60,13 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 - `cenas/menu.tscn` é a primeira tela. O menu é montado pelo código em `scripts/interface/menu.gd`.
 - `cenas/jogo.tscn` desenha o mundo 3D numa tela de metade da resolução e amplia sem borrar. É isso que dá o pixel grande em tudo e deixa o jogo leve. A interface fica por cima, em resolução cheia.
-- `cenas/mundo.tscn` monta o campo: `terreno.gd` (relevo, grama e caminho), `vegetacao.gd` (árvores e plantas em sprite) e `jogador.gd` (primeira pessoa).
+- `cenas/mundo.tscn` monta o campo: `terreno.gd` (relevo, grama e caminho), `vegetacao.gd` (árvores e plantas em sprite), `ceu.gd` (dia e noite, sol, lua, nuvens) e `jogador.gd` (primeira pessoa).
 - `shaders/sprite_mundo.gdshader` deixa cada sprite em pé e de frente para a câmera.
 
 ## Situação
 
-Versão 0.1.2: menu inicial, botão de auto-atualizar e o primeiro campo para andar em primeira pessoa,
-com relevo, caminho de terra, árvores, arbustos, capim e flores.
+Versão 0.1.3: menu inicial, botão de auto-atualizar, ciclo de dia e noite e o
+primeiro campo para andar em primeira pessoa, com relevo, caminho de terra,
+árvores, arbustos, capim e flores.
 
-Próximos passos: HUD, céu com nuvens e ciclo de dia e noite.
+Próximos passos: HUD com as mãos, barras e minimapa.

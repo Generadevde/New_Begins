@@ -4,6 +4,11 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## 6/dez/2026
 
+- Versão 0.1.3: ciclo de dia e noite com sol, lua, nuvens e estrelas. O dia
+  inteiro dura 15 minutos de verdade; o sol nasce às 6h e se põe às 18h. A luz,
+  a cor do céu e a neblina mudam com a hora. Segurar T acelera o tempo.
+- Sol, lua e 5 nuvens saem da folha `ceu_dia_01`. As estrelas são desenhadas
+  pelo jogo. A folha `ceu_noite_01` fica guardada, ainda sem uso.
 - HUD: referência em `docs/referencias/hud_ref.png`. Duas mãos na frente da
   tela, barra de vida vermelha com moldura dourada, barra azul fina embaixo
   dela, barra de 10 espaços numerados (1 a 0) e minimapa redondo no canto de
@@ -53,6 +58,5 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 - Peças soltas do HUD (molduras, barras, mãos) e o que a barra azul mede.
 - Mãos e arma na frente da tela.
-- Céu com nuvens e ciclo de dia e noite.
 - Quantas vistas cada NPC precisa.
 - Nome definitivo do jogo.

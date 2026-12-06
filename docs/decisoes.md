@@ -4,6 +4,9 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## 6/dez/2026
 
+- Menu inicial: referência em `docs/referencias/menu_ref.png`. Placa de madeira e
+  pedra sobre uma paisagem, com os botões Novo Mundo, Carregar Mundo, Opções,
+  Atualizar e Sair; o botão selecionado brilha em dourado.
 - O repositório fica público e o jogo terá um botão de auto-atualizar, que baixa
   a última versão das Releases do GitHub. Entra depois do primeiro campo andável.
 - Texturas de chão recebidas e tratadas: `grama_01` e `terra_01`. As duas

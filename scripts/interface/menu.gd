@@ -11,6 +11,8 @@ const TAMANHO_BOTAO := Vector2(343, 76)
 
 var _botoes: VBoxContainer
 var _opcoes: VBoxContainer
+var _atualizador := Atualizador.new()
+var _botao_atualizar: TextureButton
 
 
 func _ready() -> void:
@@ -40,13 +42,20 @@ func _ready() -> void:
 	_botao(_botoes, "Novo Mundo", "icone_novo_mundo", _novo_mundo).grab_focus()
 	_botao(_botoes, "Carregar Mundo", "icone_carregar", Callable())
 	_botao(_botoes, "Opções", "icone_opcoes", _mostrar_opcoes.bind(true))
-	_botao(_botoes, "Atualizar", "icone_atualizar", Callable())
+	_botao_atualizar = _botao(_botoes, "Atualizar", "icone_atualizar", _atualizador.atualizar)
 	_botao(_botoes, "Sair", "icone_sair", get_tree().quit)
 
 	_opcoes = _coluna(placa)
 	_opcoes.visible = false
 	_botao(_opcoes, _texto_tela_cheia(), "icone_opcoes", _alternar_tela_cheia)
 	_botao(_opcoes, "Voltar", "icone_sair", _mostrar_opcoes.bind(false))
+
+	add_child(_atualizador)
+	_atualizador.estado.connect(_ao_mudar_estado)
+	_atualizador.terminou.connect(_ao_terminar_atualizacao)
+	# "NewBegins.x86_64 -- --atualizar" atualiza direto, sem clicar
+	if "--atualizar" in OS.get_cmdline_user_args():
+		_atualizador.atualizar()
 
 	var versao := Label.new()
 	versao.text = "v" + str(ProjectSettings.get_setting("application/config/version"))
@@ -111,6 +120,21 @@ func _botao(coluna: VBoxContainer, texto: String, icone: String, acao: Callable)
 		rotulo.add_theme_color_override("font_color", COR_APAGADO)
 		figura.modulate = Color(0.55, 0.55, 0.55)
 	return botao
+
+
+func _ao_mudar_estado(texto: String) -> void:
+	print("Atualizador: ", texto)
+	(_botao_atualizar.get_node("Texto") as Label).text = texto
+
+
+func _ao_terminar_atualizacao(atualizou: bool) -> void:
+	if atualizou:
+		return
+	if "--atualizar" in OS.get_cmdline_user_args():
+		get_tree().quit()
+		return
+	await get_tree().create_timer(3.0).timeout
+	(_botao_atualizar.get_node("Texto") as Label).text = "Atualizar"
 
 
 func _novo_mundo() -> void:

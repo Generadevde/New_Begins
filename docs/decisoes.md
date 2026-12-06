@@ -4,6 +4,10 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## 6/dez/2026
 
+- O repositório fica público e o jogo terá um botão de auto-atualizar, que baixa
+  a última versão das Releases do GitHub. Entra depois do primeiro campo andável.
+- Texturas de chão recebidas e tratadas: `grama_01` e `terra_01`. As duas
+  repetem sem emenda.
 - A primeira leva de vegetação chegou e foi tratada: capim, flores, arbusto,
   pinheiro, árvore de outono e dois carvalhos. O `carvalho_02` é a versão mais
   realista; as árvores podem ser trocadas por versões novas.
@@ -24,7 +28,7 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## Em aberto
 
-- Texturas de chão (grama e terra batida).
+- HUD e menu: o dono do projeto vai mandar como devem ser.
 - Mãos e arma na frente da tela.
 - Quantas vistas cada NPC precisa.
 - Nome definitivo do jogo.

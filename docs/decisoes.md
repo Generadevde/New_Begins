@@ -4,6 +4,10 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## 6/dez/2026
 
+- Versão 0.1.6: modo dev. Ao clicar em Novo Mundo aparece a escolha "Modo dev:
+  sim/não" antes de Começar. As ferramentas de depuração (F1 a F4, [ ], P, T,
+  F9) só existem com o modo dev ligado; no jogo aparece o selo "MODO DEV" no
+  canto. Sem ele, o relógio do mundo não pode ser mexido.
 - Versão 0.1.5: atmosfera dinâmica. Quatro períodos com cara própria: manhã
   (dourada, com neblina ao longe), dia (cores vivas e neutras), entardecer
   (âmbar e terroso, sombras longas) e noite (roxo e azul profundo, lua e

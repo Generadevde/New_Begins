@@ -41,12 +41,20 @@ Abrir a pasta do projeto no Godot 4.7 e apertar F5.
 | 1 a 9 e 0 | Escolher o espaço de itens |
 | Espaço | Pular |
 | Mouse | Olhar em volta |
-| T (segurar) | Acelerar o tempo, para ver o dia virar noite |
+| Esc | Voltar ao menu |
+
+### Modo dev
+
+Em **Novo Mundo**, antes de **Começar**, dá para ligar o **Modo dev**. Só com ele
+ligado funcionam as ferramentas de depuração:
+
+| Tecla | O que faz |
+| --- | --- |
 | F1 F2 F3 F4 | Pular para manhã, dia, entardecer e noite |
 | [ e ] | Voltar e avançar meia hora |
 | P | Parar ou soltar o relógio |
-| F9 | Painel de depuração da atmosfera |
-| Esc | Voltar ao menu |
+| T (segurar) | Acelerar o tempo |
+| F9 | Painel com o controle deslizante da hora |
 
 ## Jogo pronto para Linux
 
@@ -73,7 +81,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 ## Situação
 
-Versão 0.1.5: menu inicial, botão de auto-atualizar, HUD, atmosfera por período do dia e o
+Versão 0.1.6: menu inicial, botão de auto-atualizar, HUD, atmosfera por período do dia e o
 primeiro campo para andar em primeira pessoa, com relevo, caminho de terra,
 árvores, arbustos, capim e flores.
 

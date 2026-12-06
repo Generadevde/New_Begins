@@ -11,6 +11,7 @@ const TAMANHO_BOTAO := Vector2(343, 76)
 
 var _botoes: VBoxContainer
 var _opcoes: VBoxContainer
+var _novo_mundo: VBoxContainer
 var _atualizador := Atualizador.new()
 var _botao_atualizar: TextureButton
 
@@ -39,16 +40,23 @@ func _ready() -> void:
 	centro.add_child(placa)
 
 	_botoes = _coluna(placa)
-	_botao(_botoes, "Novo Mundo", "icone_novo_mundo", _novo_mundo).grab_focus()
+	_botao(_botoes, "Novo Mundo", "icone_novo_mundo", _mostrar.bind("novo")).grab_focus()
 	_botao(_botoes, "Carregar Mundo", "icone_carregar", Callable())
-	_botao(_botoes, "Opções", "icone_opcoes", _mostrar_opcoes.bind(true))
+	_botao(_botoes, "Opções", "icone_opcoes", _mostrar.bind("opcoes"))
 	_botao_atualizar = _botao(_botoes, "Atualizar", "icone_atualizar", _atualizador.atualizar)
 	_botao(_botoes, "Sair", "icone_sair", get_tree().quit)
 
 	_opcoes = _coluna(placa)
 	_opcoes.visible = false
 	_botao(_opcoes, _texto_tela_cheia(), "icone_opcoes", _alternar_tela_cheia)
-	_botao(_opcoes, "Voltar", "icone_sair", _mostrar_opcoes.bind(false))
+	_botao(_opcoes, "Voltar", "icone_sair", _mostrar.bind("inicio"))
+
+	# antes de entrar no mundo: começar, ou ligar o modo dev primeiro
+	_novo_mundo = _coluna(placa)
+	_novo_mundo.visible = false
+	_botao(_novo_mundo, "Começar", "icone_novo_mundo", _comecar)
+	_botao(_novo_mundo, _texto_modo_dev(), "icone_opcoes", _alternar_modo_dev)
+	_botao(_novo_mundo, "Voltar", "icone_sair", _mostrar.bind("inicio"))
 
 	add_child(_atualizador)
 	_atualizador.estado.connect(_ao_mudar_estado)
@@ -137,15 +145,25 @@ func _ao_terminar_atualizacao(atualizou: bool) -> void:
 	(_botao_atualizar.get_node("Texto") as Label).text = "Atualizar"
 
 
-func _novo_mundo() -> void:
+func _comecar() -> void:
 	get_tree().change_scene_to_file("res://cenas/jogo.tscn")
 
 
-func _mostrar_opcoes(mostrar: bool) -> void:
-	_opcoes.visible = mostrar
-	_botoes.visible = not mostrar
-	var coluna := _opcoes if mostrar else _botoes
-	(coluna.get_child(0) as Control).grab_focus()
+## Troca a coluna de botões que aparece na placa: "inicio", "opcoes" ou "novo".
+func _mostrar(qual: String) -> void:
+	var colunas := {"inicio": _botoes, "opcoes": _opcoes, "novo": _novo_mundo}
+	for nome in colunas:
+		colunas[nome].visible = nome == qual
+	(colunas[qual].get_child(0) as Control).grab_focus()
+
+
+func _alternar_modo_dev() -> void:
+	Sessao.modo_dev = not Sessao.modo_dev
+	(_novo_mundo.get_child(1).get_node("Texto") as Label).text = _texto_modo_dev()
+
+
+func _texto_modo_dev() -> String:
+	return "Modo dev: sim" if Sessao.modo_dev else "Modo dev: não"
 
 
 func _alternar_tela_cheia() -> void:

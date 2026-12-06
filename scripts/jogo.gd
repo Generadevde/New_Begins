@@ -36,10 +36,12 @@ func _ready() -> void:
 	_hud.name = "Hud"
 	add_child(_hud)
 	_hud.preparar(_mundo.jogador, _mundo.criar_mapa())
-	_depurador = DepuradorDeAtmosfera.new()
-	_depurador.name = "DepuradorDeAtmosfera"
-	add_child(_depurador)
-	_depurador.preparar(_mundo.ceu)
+	# as ferramentas de depuração só existem no modo dev, escolhido no menu
+	if Sessao.modo_dev:
+		_depurador = DepuradorDeAtmosfera.new()
+		_depurador.name = "DepuradorDeAtmosfera"
+		add_child(_depurador)
+		_depurador.preparar(_mundo.ceu)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -56,7 +58,7 @@ func _input(evento: InputEvent) -> void:
 	var preso := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if evento is InputEventMouseMotion and preso:
 		_mundo.jogador.olhar(evento.relative)
-	elif evento is InputEventMouseButton and evento.pressed and not preso and not _depurador.aberto:
+	elif evento is InputEventMouseButton and evento.pressed and not preso and not (_depurador != null and _depurador.aberto):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif evento.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

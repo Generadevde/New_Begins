@@ -19,7 +19,7 @@ const SHADER_SPRITE := preload("res://shaders/sprite_ceu.gdshader")
 var atual := PeriodoDoDia.new()  ## a atmosfera deste instante, já misturada
 var parado := false  ## relógio parado (ferramenta de depuração)
 var hora := 8.0  ## de 0 a 24
-var acelerado := false  ## segurar T faz o tempo correr, para ver o ciclo
+var acelerado := false  ## o tempo corre 60 vezes mais rápido (ferramenta do modo dev)
 
 var _ambiente: Environment
 var _material_ceu: ShaderMaterial
@@ -70,7 +70,6 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	acelerado = Input.is_physical_key_pressed(KEY_T)
 	if not parado:
 		hora = fposmod(hora + delta * 24.0 / DURACAO_DO_DIA * (60.0 if acelerado else 1.0), 24.0)
 	_roda_de_nuvens.rotate_y(delta * 0.004 * (20.0 if acelerado else 1.0))

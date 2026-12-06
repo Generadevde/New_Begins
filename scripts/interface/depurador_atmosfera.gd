@@ -1,11 +1,12 @@
 class_name DepuradorDeAtmosfera
 extends Control
 ## Ferramenta de depuração da atmosfera: muda a hora na hora, para comparar
-## como o mesmo lugar fica em cada período.
+## como o mesmo lugar fica em cada período. Só existe no modo dev.
 ##
 ## F1 manhã · F2 dia · F3 entardecer · F4 noite
 ## [ e ]  voltam e avançam meia hora
 ## P      para ou solta o relógio
+## T      (segurar) acelera o tempo
 ## F9     abre o painel com o controle deslizante da hora
 
 const FONTE := preload("res://arte/fontes/Almendra-Bold.ttf")
@@ -34,6 +35,14 @@ func preparar(o_ceu: Ceu) -> void:
 	_texto.position = Vector2(14, 10)
 	_texto.visible = false
 	add_child(_texto)
+	var selo := Label.new()
+	selo.text = "MODO DEV"
+	selo.add_theme_font_override("font", FONTE)
+	selo.add_theme_font_size_override("font_size", 14)
+	selo.add_theme_color_override("font_color", Color("ffd76a"))
+	selo.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	selo.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 8)
+	add_child(selo)
 
 	_painel = PanelContainer.new()
 	_painel.position = Vector2(14, 44)
@@ -69,6 +78,7 @@ func preparar(o_ceu: Ceu) -> void:
 
 
 func _process(delta: float) -> void:
+	ceu.acelerado = Input.is_physical_key_pressed(KEY_T)
 	_aviso = maxf(_aviso - delta, 0.0)
 	_texto.visible = aberto or _aviso > 0.0
 	if _texto.visible:

@@ -18,6 +18,7 @@ const GRAVIDADE := 18.0
 const SENSIBILIDADE := 0.0025
 const ALTURA_DOS_OLHOS := 1.62
 const CORPO_NA_AGUA := 1.3  ## quanto do corpo fica abaixo da água ao nadar
+const PROTECAO_AO_RENASCER := 3.0  ## segundos sem levar dano depois de renascer
 const DEGRAU := 0.9  ## subida máxima, em metros por metro andado, antes de virar parede
 
 var planeta: Planeta
@@ -32,6 +33,7 @@ signal ferido(dano: float)
 signal morreu
 
 var vivo := true
+var protegido := 0.0  ## segundos de invencibilidade que ainda restam
 var inventario := Inventario.new()
 var espaco := 0  ## espaço da barra escolhido: o item dele está na mão
 var fauna: Fauna
@@ -94,7 +96,7 @@ func golpear() -> void:
 
 ## Dano vindo de monstros, quedas etc.
 func receber_dano(dano: float, de_onde: Vector3) -> void:
-	if not vivo:
+	if not vivo or protegido > 0.0:
 		return
 	vida = maxf(vida - dano, 0.0)
 	tremer(1.4)
@@ -109,11 +111,12 @@ func receber_dano(dano: float, de_onde: Vector3) -> void:
 		morreu.emit()
 
 
-## Volta à vida, com a vida cheia, no ponto dado.
+## Volta à vida no ponto dado, com a vida cheia e alguns segundos sem levar dano.
 func renascer(direcao: Vector3) -> void:
 	vida = vida_max
 	folego = folego_max
 	vivo = true
+	protegido = PROTECAO_AO_RENASCER
 	colocar(direcao)
 
 
@@ -146,6 +149,7 @@ func altitude() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	protegido = maxf(protegido - delta, 0.0)
 	if planeta == null or not vivo:
 		return
 	var cima_aqui := cima()

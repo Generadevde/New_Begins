@@ -58,6 +58,17 @@ func gastar(espaco: int, quanto := 1) -> void:
 	mudou.emit()
 
 
+## Tira tudo da barra e devolve o que havia: lista de {"id", "quantidade"}.
+func esvaziar() -> Array:
+	var tudo := []
+	for k in ESPACOS:
+		if espacos[k] != null:
+			tudo.append(espacos[k])
+			espacos[k] = null
+	mudou.emit()
+	return tudo
+
+
 func para_salvar() -> Array:
 	return espacos.duplicate(true)
 

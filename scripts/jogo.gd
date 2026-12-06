@@ -74,7 +74,8 @@ func _ao_ficar_pronto() -> void:
 
 
 ## O jogador desmaiou: a tela avisa e, depois de um tempo, ele acorda no
-## ponto de partida do mundo, com a vida cheia e os itens que tinha.
+## ponto de partida do mundo, com a vida cheia e as mãos vazias. Os itens
+## ficaram no chão onde ele caiu (quem cuida disso é o mundo).
 func _ao_morrer() -> void:
 	_aviso.text = "Você desmaiou..."
 	_aviso.visible = true

@@ -61,6 +61,10 @@ func _process(delta: float) -> void:
 	if jogador == null:
 		return
 	_clarao.color.a = move_toward(_clarao.color.a, 0.0, delta * 0.8)
+	# protegido depois de renascer: as mãos piscam
+	var piscando := jogador.protegido > 0.0 and fmod(jogador.protegido, 0.3) < 0.15
+	_mao_esquerda.self_modulate.a = 0.35 if piscando else 1.0
+	_mao_direita.self_modulate.a = 0.35 if piscando else 1.0
 	_marca.position.x = ESPACOS_X[jogador.espaco] - 1
 	# as mãos balançam com o passo
 	var balanco := jogador.balanco()

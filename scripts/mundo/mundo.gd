@@ -38,6 +38,7 @@ func _ready() -> void:
 	add_child(fauna)
 	fauna.preparar(planeta, jogador, ceu)
 	jogador.fauna = fauna
+	jogador.morreu.connect(_ao_jogador_morrer)
 
 	ponto_inicial = _ponto_de_partida()
 	if salvo.has("vida"):
@@ -47,6 +48,9 @@ func _ready() -> void:
 	if salvo.has("comidas"):
 		for chave: String in salvo["comidas"]:
 			planeta.comidas[chave] = float(salvo["comidas"][chave])
+	for item: Dictionary in salvo.get("itens_no_chao", []):
+		var p: Array = item["posicao"]
+		fauna.repor_item(item["id"], Vector3(p[0], p[1], p[2]), int(item["quantidade"]), float(item["restante"]))
 	if salvo.has("posicao"):
 		var p: Array = salvo["posicao"]
 		var f: Array = salvo.get("frente", [0, 0, -1])
@@ -65,6 +69,13 @@ func _process(_delta: float) -> void:
 		carregando = false
 		jogador.set_physics_process(true)
 		pronto.emit()
+
+
+## O jogador morreu: tudo o que ele carregava cai onde ele estava.
+func _ao_jogador_morrer() -> void:
+	var onde := jogador.global_position + jogador.cima() * 0.6
+	for item: Dictionary in jogador.inventario.esvaziar():
+		fauna.soltar_item(item["id"], onde, item["quantidade"])
 
 
 ## Procura um lugar agradável para começar: campo ou floresta, longe do mar e

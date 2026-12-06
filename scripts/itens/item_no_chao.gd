@@ -11,7 +11,7 @@ var quantidade := 1
 var jogador: Jogador
 var planeta: Planeta
 
-var _restante := Itens.TEMPO_NO_CHAO
+var restante := Itens.TEMPO_NO_CHAO  ## segundos até sumir
 var _velocidade := Vector3.ZERO
 var _no_chao := false
 var _tempo := 0.0
@@ -39,10 +39,17 @@ func lancar(lado: Vector3) -> void:
 	_velocidade = lado + global_position.normalized() * randf_range(2.5, 4.0)
 
 
+## Põe o item já parado no chão (itens que voltam do salvamento).
+func pousar() -> void:
+	var cima := global_position.normalized()
+	_por_em(cima * (planeta.raio + maxf(planeta.gerador.altitude(cima), 0.0)))
+	_no_chao = true
+
+
 func _physics_process(delta: float) -> void:
 	_tempo += delta
-	_restante -= delta
-	if _restante <= 0.0:
+	restante -= delta
+	if restante <= 0.0:
 		queue_free()
 		return
 	var cima := global_position.normalized()
@@ -56,7 +63,7 @@ func _physics_process(delta: float) -> void:
 		_por_em(ponto)
 	_visual.position.y = 0.06 + sin(_tempo * 2.5) * 0.04 if _no_chao else 0.0
 	# nos últimos 20 segundos pisca, avisando que vai sumir
-	_visual.visible = _restante > 20.0 or fmod(_restante, 0.5) > 0.2
+	_visual.visible = restante > 20.0 or fmod(restante, 0.5) > 0.2
 
 	if _no_chao and jogador.vivo and jogador.global_position.distance_to(global_position) < ALCANCE_DE_PEGAR:
 		quantidade = jogador.inventario.adicionar(id, quantidade)

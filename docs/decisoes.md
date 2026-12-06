@@ -4,17 +4,20 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## 6/dez/2026
 
+- Versão 0.3.1: ao morrer, os itens caem onde o jogador estava; ele renasce só
+  com a vida cheia e fica 3 segundos sem levar dano. Itens largados no chão
+  entram no salvamento.
+- Esqueletos desmoronando de manhã ficam assim por enquanto (aprovado; vai
+  mudar depois).
 - Versão 0.3.0: primeiros bichos e itens. Detalhes em `docs/fauna.md`.
 - As árvores pararam de balançar. Capim, flores e arbustos continuam.
 - Porco: vida 25, fome, come capim e flores, procura comida, perde vida de
   fome, foge quando apanha, deixa 2 a 5 linguiças ao morrer.
 - Esqueleto: nasce à noite em bandos de 2 a 4, vida 30, golpe 5, persegue o
-  jogador a menos de 20 m e caça porcos. Escolha do Claude: ao nascer o sol ele
-  desmorona, para a noite ter fim.
+  jogador a menos de 20 m e caça porcos. Ao nascer o sol ele desmorona.
 - Linguiça: primeiro item. Vai para a barra ao encostar, cura 10, some do chão
   em 5 minutos. O botão esquerdo come quando ela está na mão.
-- Jogador com vida de verdade (100). Escolha do Claude: ao morrer, desmaia e
-  acorda no ponto de partida com os mesmos itens.
+- Jogador com vida de verdade (100).
 - A mão esquerda mostra o item do espaço escolhido. A roda do mouse também
   troca o espaço.
 - Só o desenho de lado tem animação; as outras vistas são paradas e dão um
@@ -134,6 +137,7 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Mais bichos por bioma.
 - Animação de comer na mão (hoje a linguiça some sem animação).
 - Animações dos bichos nas vistas de frente e de costas.
+- Como criar casas e vilas: editor dentro do jogo para montar casas-modelo com peças (a conversar).
 - Soco com a mão direita (hoje só a esquerda soca).
 - Umidade influenciada por oceanos, relevo e circulação do clima.
 - Arma na mão.

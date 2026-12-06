@@ -78,6 +78,25 @@ func nascer(especie: GDScript, direcao: Vector3) -> Ser:
 
 ## Larga um item no chão, jogado para um lado qualquer.
 func soltar_item(id: String, ponto: Vector3, quantidade := 1) -> void:
+	var item := _criar_item(id, ponto, quantidade)
+	var cima := ponto.normalized()
+	var lado := Planeta.base_local(cima).x.rotated(cima, randf() * TAU) * randf_range(0.6, 1.8)
+	item.lancar(lado)
+
+
+## Põe de volta um item que estava no chão quando o jogo foi salvo.
+func repor_item(id: String, ponto: Vector3, quantidade: int, restante: float) -> void:
+	var item := _criar_item(id, ponto, quantidade)
+	item.restante = restante
+	item.pousar()
+
+
+## Os itens largados no chão agora: lista de ItemNoChao.
+func itens_no_chao() -> Array:
+	return _itens.get_children()
+
+
+func _criar_item(id: String, ponto: Vector3, quantidade: int) -> ItemNoChao:
 	var item := ItemNoChao.new()
 	item.id = id
 	item.quantidade = quantidade
@@ -85,9 +104,7 @@ func soltar_item(id: String, ponto: Vector3, quantidade := 1) -> void:
 	item.planeta = planeta
 	_itens.add_child(item)
 	item.global_position = ponto
-	var cima := ponto.normalized()
-	var lado := Planeta.base_local(cima).x.rotated(cima, randf() * TAU) * randf_range(0.6, 1.8)
-	item.lancar(lado)
+	return item
 
 
 func _contar(especie: GDScript) -> int:

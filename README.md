@@ -88,7 +88,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 ## Situação
 
-Versão 0.3.0: planeta esférico gerado por semente, com nove biomas, mar, ciclo
+Versão 0.3.1: planeta esférico gerado por semente, com nove biomas, mar, ciclo
 de dia e noite com atmosfera por período, porcos e esqueletos, soco, linguiça
 (primeiro item), HUD, menu, salvamento e botão de auto-atualizar.
 

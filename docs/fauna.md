@@ -1,6 +1,6 @@
 # Fauna e itens
 
-Como os bichos, os monstros e os itens funcionam. Vale para a versão 0.3.0.
+Como os bichos, os monstros e os itens funcionam. Vale para a versão 0.3.1.
 
 ## Seres: `scripts/fauna/`
 
@@ -63,9 +63,12 @@ botão esquerdo come em vez de socar. Com a vida cheia, não gasta.
 
 ## Jogador
 
-- Vida 100. Ao chegar a zero, desmaia e acorda no ponto de partida do mundo,
-  com a vida cheia e os mesmos itens.
-- Vida e itens entram no salvamento.
+- Vida 100.
+- Ao chegar a zero, desmaia. Tudo o que carregava cai no chão onde ele estava
+  (e some em 5 minutos, como qualquer item largado).
+- Acorda no ponto de partida do mundo com a vida cheia, as mãos vazias e 3
+  segundos sem levar dano (as mãos piscam enquanto isso dura).
+- Vida, itens da barra e itens largados no chão entram no salvamento.
 
 ## Como pôr um bicho novo
 

@@ -12,8 +12,27 @@ config_version=5
 
 config/name="New Begins"
 config/description="Mundo aberto 3D em primeira pessoa com sprites pixel art."
-config/features=PackedStringArray("4.7", "Forward Plus")
+config/version="0.1.0"
+run/main_scene="res://cenas/menu.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[importer_defaults]
+
+texture={
+"compress/mode": 0,
+"detect_3d/compress_to": 0,
+"mipmaps/generate": true
+}
 
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

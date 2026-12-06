@@ -1,0 +1,135 @@
+extends Control
+## Menu inicial: paisagem ao fundo e a placa com os botões.
+## As peças vêm de arte/menu/ e o texto é escrito pelo jogo.
+
+const PASTA := "res://arte/menu/"
+const FONTE := preload("res://arte/fontes/Almendra-Bold.ttf")
+const COR_TEXTO := Color("f3e3bd")
+const COR_APAGADO := Color("8d8271")
+const ESCALA_PLACA := 1.2
+const TAMANHO_BOTAO := Vector2(343, 76)
+
+var _botoes: VBoxContainer
+var _opcoes: VBoxContainer
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+	var fundo := TextureRect.new()
+	fundo.name = "Fundo"
+	fundo.texture = load(PASTA + "fundo.png")
+	fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fundo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fundo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	add_child(fundo)
+
+	var centro := CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(centro)
+	var textura_placa: Texture2D = load(PASTA + "placa.png")
+	var placa := TextureRect.new()
+	placa.name = "Placa"
+	placa.texture = textura_placa
+	placa.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	placa.custom_minimum_size = textura_placa.get_size() * ESCALA_PLACA
+	centro.add_child(placa)
+
+	_botoes = _coluna(placa)
+	_botao(_botoes, "Novo Mundo", "icone_novo_mundo", _novo_mundo).grab_focus()
+	_botao(_botoes, "Carregar Mundo", "icone_carregar", Callable())
+	_botao(_botoes, "Opções", "icone_opcoes", _mostrar_opcoes.bind(true))
+	_botao(_botoes, "Atualizar", "icone_atualizar", Callable())
+	_botao(_botoes, "Sair", "icone_sair", get_tree().quit)
+
+	_opcoes = _coluna(placa)
+	_opcoes.visible = false
+	_botao(_opcoes, _texto_tela_cheia(), "icone_opcoes", _alternar_tela_cheia)
+	_botao(_opcoes, "Voltar", "icone_sair", _mostrar_opcoes.bind(false))
+
+	var versao := Label.new()
+	versao.text = "v" + str(ProjectSettings.get_setting("application/config/version"))
+	versao.add_theme_font_override("font", FONTE)
+	versao.add_theme_font_size_override("font_size", 20)
+	versao.add_theme_color_override("font_color", COR_TEXTO)
+	versao.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	versao.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+	add_child(versao)
+
+
+## Coluna de botões posta sobre a área de pedra da placa.
+func _coluna(placa: Control) -> VBoxContainer:
+	var coluna := VBoxContainer.new()
+	coluna.add_theme_constant_override("separation", 10)
+	coluna.position = Vector2(345 - TAMANHO_BOTAO.x / 2.0, 128)
+	placa.add_child(coluna)
+	return coluna
+
+
+func _botao(coluna: VBoxContainer, texto: String, icone: String, acao: Callable) -> TextureButton:
+	var botao := TextureButton.new()
+	botao.texture_normal = load(PASTA + "botao.png")
+	botao.texture_hover = load(PASTA + "botao_selecionado.png")
+	botao.texture_focused = load(PASTA + "botao_selecionado.png")
+	botao.ignore_texture_size = true
+	botao.stretch_mode = TextureButton.STRETCH_SCALE
+	botao.custom_minimum_size = TAMANHO_BOTAO
+	coluna.add_child(botao)
+
+	var figura := TextureRect.new()
+	figura.texture = load(PASTA + icone + ".png")
+	figura.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	figura.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	figura.position = Vector2(34, 15)
+	figura.size = Vector2(46, 46)
+	figura.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	botao.add_child(figura)
+
+	var rotulo := Label.new()
+	rotulo.name = "Texto"
+	rotulo.text = texto
+	rotulo.add_theme_font_override("font", FONTE)
+	rotulo.add_theme_font_size_override("font_size", 30)
+	rotulo.add_theme_color_override("font_color", COR_TEXTO)
+	rotulo.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	rotulo.add_theme_constant_override("shadow_offset_y", 2)
+	rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rotulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rotulo.position = Vector2(84, 0)
+	rotulo.size = Vector2(TAMANHO_BOTAO.x - 110, TAMANHO_BOTAO.y - 4)
+	rotulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	botao.add_child(rotulo)
+
+	if acao.is_valid():
+		botao.pressed.connect(acao)
+	else:
+		# ainda não funciona: fica apagado e sem clique
+		botao.disabled = true
+		botao.focus_mode = Control.FOCUS_NONE
+		botao.texture_hover = null
+		rotulo.add_theme_color_override("font_color", COR_APAGADO)
+		figura.modulate = Color(0.55, 0.55, 0.55)
+	return botao
+
+
+func _novo_mundo() -> void:
+	get_tree().change_scene_to_file("res://cenas/jogo.tscn")
+
+
+func _mostrar_opcoes(mostrar: bool) -> void:
+	_opcoes.visible = mostrar
+	_botoes.visible = not mostrar
+	var coluna := _opcoes if mostrar else _botoes
+	(coluna.get_child(0) as Control).grab_focus()
+
+
+func _alternar_tela_cheia() -> void:
+	var cheia := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if cheia else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	(_opcoes.get_child(0).get_node("Texto") as Label).text = _texto_tela_cheia()
+
+
+func _texto_tela_cheia() -> String:
+	var cheia := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	return "Tela cheia: sim" if cheia else "Tela cheia: não"

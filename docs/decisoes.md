@@ -4,6 +4,14 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## 6/dez/2026
 
+- Versão 0.1.0: menu inicial montado com as peças do ChatGPT e o primeiro campo
+  para andar. Novo Mundo entra no campo, Opções tem tela cheia, Sair fecha;
+  Carregar Mundo e Atualizar ficam apagados até existirem.
+- O mundo 3D é desenhado em 640x360 e ampliado sem borrar; a interface fica em
+  resolução cheia por cima. Motor de desenho: Compatibilidade (o mais leve).
+- No campo entram o `carvalho_02`, o pinheiro e a árvore de outono. O
+  `carvalho_01` fica guardado, fora do campo.
+- Fonte do jogo: Almendra (licença livre OFL), parecida com a da referência.
 - Menu inicial: referência em `docs/referencias/menu_ref.png`. Placa de madeira e
   pedra sobre uma paisagem, com os botões Novo Mundo, Carregar Mundo, Opções,
   Atualizar e Sair; o botão selecionado brilha em dourado.
@@ -33,5 +41,6 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 - HUD e menu: o dono do projeto vai mandar como devem ser.
 - Mãos e arma na frente da tela.
+- Céu com nuvens e ciclo de dia e noite.
 - Quantas vistas cada NPC precisa.
 - Nome definitivo do jogo.

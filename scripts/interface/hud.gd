@@ -7,6 +7,7 @@ extends Control
 const PASTA := "res://arte/hud/"
 const FONTE := preload("res://arte/fontes/Almendra-Bold.ttf")
 const SHADER_MINIMAPA := preload("res://shaders/minimapa.gdshader")
+const SHADER_ATMOSFERA := preload("res://shaders/atmosfera.gdshader")
 const ESCALA_MAOS := 2.0  ## as mãos usam o mesmo pixel grande do mundo
 const MIOLO_VIDA := Rect2(44, 39, 333, 33)  ## parte vazia da moldura de vida
 const MIOLO_FOLEGO := Rect2(18, 5, 171, 8)  ## parte azul da barra de fôlego
@@ -26,6 +27,7 @@ var _marca: Panel
 var _seta: TextureRect
 var _material_mapa: ShaderMaterial
 var _tamanho_do_mapa := 240.0
+var _material_maos := ShaderMaterial.new()
 
 
 ## Liga o HUD ao jogador e ao mapa do mundo (uma imagem com 1 pixel por metro).
@@ -69,6 +71,20 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 func _criar_maos() -> void:
 	_mao_esquerda = _figura(self, "mao_esquerda", ESCALA_MAOS)
 	_mao_direita = _figura(self, "mao_direita", ESCALA_MAOS)
+	# as mãos fazem parte do mundo: recebem a luz e a gradação do período do dia
+	_material_maos.shader = SHADER_ATMOSFERA
+	_mao_esquerda.material = _material_maos
+	_mao_direita.material = _material_maos
+
+
+## Aplica nas mãos a atmosfera do momento. O resto do HUD não muda de cor.
+func aplicar_atmosfera(atmosfera: PeriodoDoDia) -> void:
+	var luz := atmosfera.cor_ambiente * atmosfera.energia_ambiente + atmosfera.cor_da_luz * atmosfera.energia_da_luz * 0.55
+	_material_maos.set_shader_parameter("luz", Color(minf(luz.r, 1.0), minf(luz.g, 1.0), minf(luz.b, 1.0)))
+	_material_maos.set_shader_parameter("tinta", atmosfera.tinta)
+	_material_maos.set_shader_parameter("saturacao", atmosfera.saturacao)
+	_material_maos.set_shader_parameter("contraste", atmosfera.contraste)
+	_material_maos.set_shader_parameter("brilho", atmosfera.brilho)
 
 
 ## Lugar de descanso da mão: encostada no canto de baixo, um pouco para fora

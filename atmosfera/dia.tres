@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="PeriodoDoDia" format=3]
+
+[ext_resource type="Script" path="res://scripts/mundo/periodo_do_dia.gd" id="1_jm7gi"]
+
+[resource]
+script = ExtResource("1_jm7gi")
+saturacao = 1.08
+contraste = 1.03

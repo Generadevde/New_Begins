@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PeriodoDoDia" format=3]
+
+[ext_resource type="Script" path="res://scripts/mundo/periodo_do_dia.gd" id="1_4o6a8"]
+
+[resource]
+script = ExtResource("1_4o6a8")
+nome = "Entardecer"
+pleno_de = 17.0
+pleno_ate = 18.0
+cor_da_luz = Color(1, 0.7058824, 0.3882353, 1)
+energia_da_luz = 1.35
+cor_ambiente = Color(0.70980394, 0.54901963, 0.36862746, 1)
+energia_ambiente = 0.8
+luzes_quentes = 0.5
+ceu_topo = Color(0.5254902, 0.4392157, 0.36078432, 1)
+ceu_horizonte = Color(0.9490196, 0.69803923, 0.39215687, 1)
+tinta_das_nuvens = Color(0.9411765, 0.69803923, 0.47843137, 1)
+cor_da_neblina = Color(0.7882353, 0.6039216, 0.36078432, 1)
+densidade_da_neblina = 0.008
+tinta = Color(1, 0.8352941, 0.5882353, 1)
+saturacao = 0.8
+contraste = 1.1
+brilho = 0.98

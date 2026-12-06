@@ -4,6 +4,19 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## 6/dez/2026
 
+- Versão 0.1.5: atmosfera dinâmica. Quatro períodos com cara própria: manhã
+  (dourada, com neblina ao longe), dia (cores vivas e neutras), entardecer
+  (âmbar e terroso, sombras longas) e noite (roxo e azul profundo, lua e
+  estrelas). A passagem entre eles é gradual.
+- Cada período é um arquivo em `atmosfera/` (manha, dia, entardecer, noite),
+  editável no Inspector: cores e força da luz, céu, neblina, tinta, saturação,
+  contraste e brilho. Nenhuma textura é duplicada por horário.
+- A gradação de cor é uma passada só sobre a imagem do mundo (terreno, sprites,
+  céu). As mãos recebem a mesma gradação; o resto do HUD não muda de cor.
+- Ferramenta de depuração: F1 manhã, F2 dia, F3 entardecer, F4 noite, [ e ]
+  meia hora, P para o relógio, F9 abre o painel com o controle da hora.
+- `FonteDeLuz` (luz quente que acende com a noite) está pronta para lanternas,
+  tochas e fogueiras, mas ainda não há nenhuma no mundo: falta a arte delas.
 - Versão 0.1.4: HUD com as duas mãos (balançam ao andar), barra de vida, barra
   azul, dez espaços de itens (teclas 1 a 0 escolhem) e minimapa redondo com o
   terreno de verdade e a seta do jogador.
@@ -70,5 +83,6 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Barra azul: confirmar se é fôlego ou mana.
 - Mundo procedural: tamanho do mundo e se a temperatura segue faixas (frio nos extremos).
 - Arma na mão.
+- Arte de lanterna de poste, tocha e fogueira, para as luzes quentes da noite.
 - Quantas vistas cada NPC precisa.
 - Nome definitivo do jogo.

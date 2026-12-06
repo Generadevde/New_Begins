@@ -1,8 +1,9 @@
 class_name Ceu
 extends Node3D
-## Céu vivo: ciclo de dia e noite, sol, lua, nuvens e estrelas.
-## O sol nasce às 6h e se põe às 18h; a lua faz o caminho oposto.
-## A luz, a cor do céu e a neblina mudam com a hora.
+## Céu vivo e atmosfera: relógio do mundo, sol, lua, nuvens, estrelas, luz e
+## neblina. O sol nasce às 6h e se põe às 18h; a lua faz o caminho oposto.
+## Cada período do dia (manhã, dia, entardecer, noite) tem a sua cara,
+## descrita num PeriodoDoDia; entre um e outro a mudança é gradual.
 
 const DURACAO_DO_DIA := 900.0  ## segundos de verdade para um dia inteiro (15 min)
 const DISTANCIA := 360.0  ## a que distância do jogador ficam sol e lua
@@ -12,11 +13,11 @@ const QUANTAS_NUVENS := 16
 const SHADER_CEU := preload("res://shaders/ceu.gdshader")
 const SHADER_SPRITE := preload("res://shaders/sprite_ceu.gdshader")
 
-## Cores de cada momento: luz, luz ambiente, topo do céu, horizonte e neblina.
-const DIA := [Color("fff0d2"), Color("b6c4dc"), Color("3d78d0"), Color("bcdcf5"), Color("bcd6ee")]
-const POR_DO_SOL := [Color("ffa25a"), Color("d9a08c"), Color("5a4c9c"), Color("ff9248"), Color("eda06a")]
-const NOITE := [Color("8fa8ff"), Color("2c3868"), Color("060a22"), Color("1a2450"), Color("121a3c")]
+## Os períodos, na ordem do dia. Vazio = usa os de res://atmosfera/.
+@export var periodos: Array[PeriodoDoDia] = []
 
+var atual := PeriodoDoDia.new()  ## a atmosfera deste instante, já misturada
+var parado := false  ## relógio parado (ferramenta de depuração)
 var hora := 8.0  ## de 0 a 24
 var acelerado := false  ## segurar T faz o tempo correr, para ver o ciclo
 
@@ -31,6 +32,10 @@ var _espera := 0.0
 
 
 func _ready() -> void:
+	add_to_group("ceu")
+	if periodos.is_empty():
+		for arquivo in ["manha", "dia", "entardecer", "noite"]:
+			periodos.append(load("res://atmosfera/%s.tres" % arquivo))
 	_material_ceu = ShaderMaterial.new()
 	_material_ceu.shader = SHADER_CEU
 	var abobada := Sky.new()
@@ -66,7 +71,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	acelerado = Input.is_physical_key_pressed(KEY_T)
-	hora = fposmod(hora + delta * 24.0 / DURACAO_DO_DIA * (60.0 if acelerado else 1.0), 24.0)
+	if not parado:
+		hora = fposmod(hora + delta * 24.0 / DURACAO_DO_DIA * (60.0 if acelerado else 1.0), 24.0)
 	_roda_de_nuvens.rotate_y(delta * 0.004 * (20.0 if acelerado else 1.0))
 	# o céu acompanha o jogador, para nunca dar para "chegar" no sol
 	var camera := get_viewport().get_camera_3d()
@@ -74,7 +80,7 @@ func _process(delta: float) -> void:
 		global_position = camera.global_position
 	# as cores mudam devagar: basta recalcular algumas vezes por segundo
 	_espera -= delta
-	if _espera <= 0.0 or acelerado:
+	if _espera <= 0.0 or acelerado or parado:
 		_espera = 0.25
 		_atualizar()
 
@@ -84,39 +90,65 @@ func hora_em_texto() -> String:
 	return "%02d:%02d" % [int(hora), int(fmod(hora, 1.0) * 60.0)]
 
 
+## Pula o relógio para a hora dada e aplica a atmosfera na hora.
+func ir_para(nova_hora: float) -> void:
+	hora = fposmod(nova_hora, 24.0)
+	_atualizar()
+
+
+## Mistura dos períodos para uma hora qualquer.
+func atmosfera_em(h: float) -> PeriodoDoDia:
+	var n := periodos.size()
+	for i in n:
+		var este := periodos[i]
+		var seguinte := periodos[(i + 1) % n]
+		if _passou(h, este.pleno_de, este.pleno_ate) <= 1.0:
+			return este
+		var t := _passou(h, este.pleno_ate, seguinte.pleno_de)
+		if t <= 1.0:
+			return PeriodoDoDia.misturar(este, seguinte, smoothstep(0.0, 1.0, t))
+	return periodos[0]
+
+
+## Quanto do trecho de `de` até `ate` a hora `h` já andou (0 a 1; maior que 1 = fora).
+## Funciona também para trechos que atravessam a meia-noite.
+func _passou(h: float, de: float, ate: float) -> float:
+	var tamanho := fposmod(ate - de, 24.0)
+	if tamanho < 0.001:
+		return 2.0
+	return fposmod(h - de, 24.0) / tamanho
+
+
 func _atualizar() -> void:
+	atual = atmosfera_em(hora)
 	var angulo := (hora - 6.0) / 12.0 * PI
 	var para_o_sol := Vector3(cos(angulo), sin(angulo), 0.35 * sin(angulo)).normalized()
 	var altura := para_o_sol.y  # 1 = sol a pino, 0 = no horizonte, negativo = noite
-	var dia := smoothstep(-0.05, 0.3, altura)
-	var crepusculo := clampf(1.0 - absf(altura) / 0.3, 0.0, 1.0)
 
-	var cores: Array[Color] = []
-	for i in DIA.size():
-		cores.append((NOITE[i] as Color).lerp(DIA[i], dia).lerp(POR_DO_SOL[i], crepusculo))
-
-	# de dia a luz vem do sol; de noite, da lua, bem mais fraca
-	var de_dia := altura > -0.05
+	# de dia a luz vem do sol; de noite, da lua. Na troca, perto do horizonte,
+	# a luz direta some por um instante e a luz ambiente segura a cena.
+	var de_dia := altura > 0.0
 	var origem := para_o_sol if de_dia else -para_o_sol
-	# a luz nunca vem rasteira demais, senão o chão fica preto no pôr do sol
-	if origem.y < 0.35:
-		origem = Vector3(origem.x, 0.35, origem.z).normalized()
+	if origem.y < 0.18:  # luz baixa = sombras longas, mas nunca rasteira demais
+		origem = Vector3(origem.x, 0.18, origem.z).normalized()
+	var na_troca := 1.0 - smoothstep(0.0, 0.12, absf(altura))
 	_luz.basis = Basis.looking_at(-origem, Vector3.UP)
-	_luz.light_color = cores[0]
-	_luz.light_energy = lerpf(0.45, 1.0, smoothstep(0.0, 0.3, altura)) if de_dia else 0.28 * smoothstep(0.05, 0.3, -altura)
-	_ambiente.ambient_light_color = cores[1]
-	_ambiente.ambient_light_energy = lerpf(0.55, 0.5, dia) + 0.25 * crepusculo
-	_ambiente.fog_light_color = cores[4]
-	_material_ceu.set_shader_parameter("topo", cores[2])
-	_material_ceu.set_shader_parameter("horizonte", cores[3])
-	_material_ceu.set_shader_parameter("chao", cores[4])
-	_material_ceu.set_shader_parameter("estrelas", 1.0 - smoothstep(-0.25, 0.05, altura))
+	_luz.light_color = atual.cor_da_luz
+	_luz.light_energy = atual.energia_da_luz * (1.0 - na_troca)
+	_ambiente.ambient_light_color = atual.cor_ambiente
+	_ambiente.ambient_light_energy = atual.energia_ambiente + 0.2 * na_troca
+	_ambiente.fog_light_color = atual.cor_da_neblina
+	_ambiente.fog_density = atual.densidade_da_neblina
+	_material_ceu.set_shader_parameter("topo", atual.ceu_topo)
+	_material_ceu.set_shader_parameter("horizonte", atual.ceu_horizonte)
+	_material_ceu.set_shader_parameter("chao", atual.cor_da_neblina)
+	_material_ceu.set_shader_parameter("estrelas", atual.estrelas)
 
-	_posicionar(_sol, para_o_sol, Color(1.0, lerpf(0.75, 1.0, dia), lerpf(0.55, 1.0, dia)))
-	_posicionar(_lua, -para_o_sol, Color(1, 1, 1).lerp(Color(0.75, 0.82, 1.0), dia))
-	var tinta := Color(0.3, 0.36, 0.62).lerp(Color(1, 1, 1), dia).lerp(Color(1.0, 0.72, 0.6), crepusculo * 0.8)
+	var cor_do_sol := Color.WHITE.lerp(atual.cor_da_luz, 0.6)
+	_posicionar(_sol, para_o_sol, cor_do_sol)
+	_posicionar(_lua, -para_o_sol, Color.WHITE)
 	for material in _materiais_nuvem:
-		material.set_shader_parameter("tinta", tinta)
+		material.set_shader_parameter("tinta", atual.tinta_das_nuvens)
 
 
 ## Põe a figura no céu, na direção dada, e some com ela abaixo do horizonte.

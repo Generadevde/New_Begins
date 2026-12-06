@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="PeriodoDoDia" format=3]
+
+[ext_resource type="Script" path="res://scripts/mundo/periodo_do_dia.gd" id="1_whnf8"]
+
+[resource]
+script = ExtResource("1_whnf8")
+nome = "Noite"
+pleno_de = 20.0
+pleno_ate = 4.5
+cor_da_luz = Color(0.6666667, 0.6117647, 1, 1)
+energia_da_luz = 0.4
+cor_ambiente = Color(0.27450982, 0.22745098, 0.5254902, 1)
+energia_ambiente = 0.65
+luzes_quentes = 1.0
+ceu_topo = Color(0.043137256, 0.023529412, 0.14901961, 1)
+ceu_horizonte = Color(0.1764706, 0.12156863, 0.4, 1)
+tinta_das_nuvens = Color(0.31764707, 0.2784314, 0.56078434, 1)
+estrelas = 1.0
+cor_da_neblina = Color(0.12156863, 0.08627451, 0.2784314, 1)
+densidade_da_neblina = 0.006
+tinta = Color(0.7607843, 0.7137255, 1, 1)
+saturacao = 0.78
+contraste = 1.06
+brilho = 0.95

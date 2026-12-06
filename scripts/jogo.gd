@@ -4,9 +4,13 @@ extends Control
 ## A interface fica por cima, em resolução cheia.
 
 const MUNDO := preload("res://cenas/mundo.tscn")
+const SHADER_ATMOSFERA := preload("res://shaders/atmosfera.gdshader")
 const REDUCAO := 2  ## 1280x720 de janela = 640x360 de mundo
 
 var _mundo: Node3D
+var _hud: Hud
+var _depurador: DepuradorDeAtmosfera
+var _gradacao := ShaderMaterial.new()
 
 
 func _ready() -> void:
@@ -18,6 +22,9 @@ func _ready() -> void:
 	moldura.stretch_shrink = REDUCAO
 	moldura.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	moldura.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# a gradação de cor do período do dia vale para a imagem inteira do mundo
+	_gradacao.shader = SHADER_ATMOSFERA
+	moldura.material = _gradacao
 	add_child(moldura)
 	var tela := SubViewport.new()
 	tela.name = "Tela"
@@ -25,18 +32,31 @@ func _ready() -> void:
 	moldura.add_child(tela)
 	_mundo = MUNDO.instantiate()
 	tela.add_child(_mundo)
-	var hud := Hud.new()
-	hud.name = "Hud"
-	add_child(hud)
-	hud.preparar(_mundo.jogador, _mundo.criar_mapa())
+	_hud = Hud.new()
+	_hud.name = "Hud"
+	add_child(_hud)
+	_hud.preparar(_mundo.jogador, _mundo.criar_mapa())
+	_depurador = DepuradorDeAtmosfera.new()
+	_depurador.name = "DepuradorDeAtmosfera"
+	add_child(_depurador)
+	_depurador.preparar(_mundo.ceu)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _process(_delta: float) -> void:
+	var atmosfera: PeriodoDoDia = _mundo.ceu.atual
+	_gradacao.set_shader_parameter("tinta", atmosfera.tinta)
+	_gradacao.set_shader_parameter("saturacao", atmosfera.saturacao)
+	_gradacao.set_shader_parameter("contraste", atmosfera.contraste)
+	_gradacao.set_shader_parameter("brilho", atmosfera.brilho)
+	_hud.aplicar_atmosfera(atmosfera)
 
 
 func _input(evento: InputEvent) -> void:
 	var preso := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if evento is InputEventMouseMotion and preso:
 		_mundo.jogador.olhar(evento.relative)
-	elif evento is InputEventMouseButton and evento.pressed and not preso:
+	elif evento is InputEventMouseButton and evento.pressed and not preso and not _depurador.aberto:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif evento.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

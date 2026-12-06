@@ -27,7 +27,7 @@ Feito em Godot 4.7 com GDScript, por diversão, devagar e aos poucos.
 
 1. Pedir a imagem ao ChatGPT usando o texto de estilo de `docs/direcao_de_arte.md`.
 2. Salvar o arquivo em `arte_bruta/<tipo>/nome_01.png`.
-3. Rodar a ferramenta da pasta: `tratar_arte.py` para árvores, vegetação e chão; `tratar_hud.py`, `separar_menu.py` e `separar_ceu.py` para as outras (precisam de Python com Pillow e NumPy).
+3. Rodar a ferramenta da pasta: `tratar_arte.py` para árvores, vegetação e chão; `tratar_hud.py`, `tratar_golpes.py`, `separar_menu.py` e `separar_ceu.py` para as outras (precisam de Python com Pillow e NumPy).
 4. O sprite pronto aparece em `arte/<tipo>/nome_01.png`.
 
 ## Como jogar
@@ -40,6 +40,7 @@ Abrir a pasta do projeto no Godot 4.7 e apertar F5.
 | Shift | Correr (gasta fôlego, a barra azul) |
 | 1 a 9 e 0 | Escolher o espaço de itens |
 | Espaço | Pular |
+| Botão esquerdo | Soco (com as mãos vazias) |
 | Mouse | Olhar em volta |
 | Esc | Voltar ao menu |
 
@@ -79,14 +80,15 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 - `cenas/mundo.tscn` junta o céu (`ceu.gd`), o planeta e o jogador (`jogador.gd`).
 - `scripts/planeta/` é o planeta: `gerador.gd` (os três ruídos e os biomas), `pedaco.gd` (a malha de um pedaço), `planeta.gd` (o que carrega e em que detalhe), `flora.gd` (plantas por bioma) e `mapa_local.gd` (minimapa). Explicação em `docs/planeta.md`.
 - `scripts/mundo/periodo_do_dia.gd` descreve a cara de um período; `shaders/atmosfera.gdshader` aplica a gradação de cor na imagem do mundo.
+- `scripts/mundo/golpe.gd` é a tabela e a lógica dos golpes (hoje o soco).
 - `scripts/interface/hud.gd` põe na tela as mãos, as barras, os espaços de itens e o minimapa.
 - `scripts/salvamento.gd` guarda o mundo em disco.
 
 ## Situação
 
-Versão 0.2.0: planeta esférico gerado por semente, com nove biomas, vegetação
+Versão 0.2.1: planeta esférico gerado por semente, com nove biomas, vegetação
 por bioma, mar, ciclo de dia e noite com atmosfera por período, HUD, menu,
-salvamento e botão de auto-atualizar.
+salvamento, soco e botão de auto-atualizar.
 
 Próximos passos: validar o planeta jogando, vegetação e fauna dos biomas que
 ainda só têm chão, e os primeiros lugares (vilas, cavernas).

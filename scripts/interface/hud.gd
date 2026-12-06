@@ -15,6 +15,7 @@ const ESPACOS_X := [31, 68, 106, 143, 178, 213, 248, 283, 320, 357]  ## início 
 const ESPACO := Rect2(0, 22, 34, 36)  ## tamanho de um espaço (o x vem da lista acima)
 const MIOLO_MINIMAPA := Rect2(16, 13, 119, 119)
 const ALCANCE_MINIMAPA := 80.0  ## metros de mundo que cabem no minimapa
+const CAMINHO_DO_GOLPE := Vector2(190, -45)  ## para onde a mão anda no golpe, em pixels da tela
 
 var jogador: Jogador
 var espaco_escolhido := 0
@@ -27,6 +28,7 @@ var _marca: Panel
 var _seta: TextureRect
 var _material_mapa: ShaderMaterial
 var _mapa: MapaLocal
+var _textura_parada: Texture2D
 var _material_maos := ShaderMaterial.new()
 
 
@@ -46,7 +48,16 @@ func _process(_delta: float) -> void:
 		return
 	# as mãos balançam com o passo
 	var balanco := jogador.balanco()
-	_mao_esquerda.position = _base_mao(_mao_esquerda, true) + Vector2(balanco.x, balanco.y) * 9.0
+	var golpe := jogador.golpe
+	if golpe.ativo:
+		# no golpe a mão esquerda troca pelos quadros da animação, com o canto
+		# da manga preso no canto da tela, e anda para o meio da tela
+		_trocar_textura(_mao_esquerda, golpe.textura())
+		var canto := Vector2(-14.0, size.y + 16.0)  # o mesmo canto de baixo da mão parada
+		_mao_esquerda.position = canto - golpe.ancora() * ESCALA_MAOS + CAMINHO_DO_GOLPE * golpe.avanco()
+	else:
+		_trocar_textura(_mao_esquerda, _textura_parada)
+		_mao_esquerda.position = _base_mao(_mao_esquerda, true) + Vector2(balanco.x, balanco.y) * 9.0
 	_mao_direita.position = _base_mao(_mao_direita, false) + Vector2(-balanco.x, balanco.y) * 9.0
 
 	_vida.size.x = MIOLO_VIDA.size.x * clampf(jogador.vida / jogador.vida_max, 0.0, 1.0)
@@ -69,6 +80,7 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 func _criar_maos() -> void:
 	_mao_esquerda = _figura(self, "mao_esquerda", ESCALA_MAOS)
 	_mao_direita = _figura(self, "mao_direita", ESCALA_MAOS)
+	_textura_parada = _mao_esquerda.texture
 	# as mãos fazem parte do mundo: recebem a luz e a gradação do período do dia
 	_material_maos.shader = SHADER_ATMOSFERA
 	_mao_esquerda.material = _material_maos
@@ -90,6 +102,12 @@ func aplicar_atmosfera(atmosfera: PeriodoDoDia) -> void:
 func _base_mao(mao: TextureRect, esquerda: bool) -> Vector2:
 	var x := -14.0 if esquerda else size.x - mao.size.x + 14.0
 	return Vector2(x, size.y - mao.size.y + 16.0)
+
+
+func _trocar_textura(mao: TextureRect, textura: Texture2D) -> void:
+	if mao.texture != textura:
+		mao.texture = textura
+		mao.size = textura.get_size() * ESCALA_MAOS
 
 
 func _criar_barras() -> void:

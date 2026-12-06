@@ -2,6 +2,7 @@ class_name Jogador
 extends Node3D
 ## Jogador em primeira pessoa, andando sobre o planeta.
 ## WASD ou setas andam, Shift corre (gasta fôlego), Espaço pula, o mouse olha.
+## Botão esquerdo do mouse dá um soco, quando as mãos estão vazias.
 ##
 ## "Para baixo" é sempre o centro do planeta. O jogador guarda para onde está
 ## virado (`frente`) e a cada passo reajusta esse rumo à curvatura do chão.
@@ -26,6 +27,10 @@ var folego_max := 100.0
 var frente := Vector3.FORWARD  ## para onde o corpo está virado, rente ao chão
 var nadando := false
 var no_chao := true
+## O que está na mão. Ainda não existem itens, então fica sempre vazio;
+## quando existirem, o soco só sai com a mão vazia.
+var item_na_mao: Variant = null
+var golpe: Golpe
 var pressa := 1.0  ## multiplica a velocidade (ferramenta do modo dev para cruzar o planeta)
 
 var _camera: Camera3D
@@ -34,6 +39,7 @@ var _passo := 0.0
 var _cansado := false
 var _velocidade := Vector3.ZERO  ## velocidade rente ao chão
 var _queda := 0.0  ## velocidade para cima (positiva) ou para baixo
+var _tremor := 0.0
 
 
 func _ready() -> void:
@@ -44,6 +50,10 @@ func _ready() -> void:
 	_camera.far = 6000.0
 	add_child(_camera)
 	_camera.current = true
+	golpe = Golpe.new()
+	golpe.name = "Golpe"
+	golpe.jogador = self
+	add_child(golpe)
 
 
 ## Põe o jogador de pé num ponto do planeta. `direcao` aponta do centro para lá.
@@ -56,6 +66,17 @@ func colocar(direcao: Vector3, rumo := Vector3.ZERO) -> void:
 	_velocidade = Vector3.ZERO
 	_queda = 0.0
 	_orientar(cima_aqui * altura)
+
+
+## Botão esquerdo: soco, se as mãos estiverem vazias.
+func golpear() -> void:
+	if item_na_mao == null:
+		golpe.comecar("soco")
+
+
+## Sacode a câmera de leve (impacto de golpe). 1 = tranco normal.
+func tremer(forca: float) -> void:
+	_tremor = maxf(_tremor, forca)
 
 
 ## Para onde é "para cima" onde o jogador está.
@@ -147,6 +168,9 @@ func _physics_process(delta: float) -> void:
 	if no_chao and andando > 0.5:
 		_passo += delta * andando * 1.9
 	_camera.position.y = ALTURA_DOS_OLHOS + sin(_passo) * 0.035 * minf(andando / VEL_ANDAR, 1.5)
+	_tremor = move_toward(_tremor, 0.0, delta * 6.0)
+	_camera.h_offset = randf_range(-1.0, 1.0) * 0.03 * _tremor
+	_camera.v_offset = randf_range(-1.0, 1.0) * 0.03 * _tremor
 
 
 ## Quanto as mãos devem balançar agora: x de um lado para o outro, y para baixo.

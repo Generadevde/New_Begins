@@ -94,6 +94,8 @@ func _input(evento: InputEvent) -> void:
 	var preso := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if evento is InputEventMouseMotion and preso and not _mundo.carregando:
 		_mundo.jogador.olhar(evento.relative)
+	elif evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT and preso and not _mundo.carregando:
+		_mundo.jogador.golpear()
 	elif evento.is_action_pressed("ui_cancel"):
 		if not _mundo.carregando:
 			Salvamento.salvar(_mundo)

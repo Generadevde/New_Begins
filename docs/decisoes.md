@@ -4,6 +4,19 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## 6/dez/2026
 
+- Versão 0.2.1: soco. Botão esquerdo do mouse, só com as mãos vazias (ainda não
+  há itens, então por enquanto sempre). Animação de 8 quadros na mão esquerda,
+  da folha `arte_bruta/golpes/soco_01.png`.
+- O soco pega no 6º quadro, alcança 1,9 m a partir dos olhos, tira 5 de dano e
+  gasta 6 de fôlego. Sem fôlego ele sai mais lento e com metade do dano.
+  Clicar no fim de um soco já engata o próximo.
+- Acertando algo, a câmera dá um tranco e a mão segura um instante. Hoje dá
+  para acertar árvores e o chão; seres vão levar golpe quando tiverem corpo de
+  colisão, o grupo "atingivel" e a função `receber_golpe`.
+- Os golpes ficam numa tabela em `scripts/mundo/golpe.gd`: um golpe novo é uma
+  linha nova (quadros, tempos, dano, alcance, fôlego).
+- A folha `soco_braceletes_01.png` (punhos de couro com cravos) ficou guardada
+  sem uso: o bracelete não combina com a manga roxa de punho dourado.
 - Versão 0.2.0: o planeta. O campo fixo saiu; Novo Mundo gera um planeta
   esférico de verdade, com raio de 5.000 m, que dá para rodear a pé.
 - Estrutura: cubo inflado em esfera (seis faces), dividido em pedaços de cerca
@@ -102,6 +115,7 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Barra azul: confirmar se é fôlego ou mana.
 - Vegetação própria para deserto, praia, neve e montanha (hoje só o chão).
 - Fauna por bioma.
+- Soco com a mão direita (hoje só a esquerda soca).
 - Umidade influenciada por oceanos, relevo e circulação do clima.
 - Arma na mão.
 - Arte de lanterna de poste, tocha e fogueira, para as luzes quentes da noite.

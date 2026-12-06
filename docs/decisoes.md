@@ -4,6 +4,17 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## 6/dez/2026
 
+- Versão 0.1.4: HUD com as duas mãos (balançam ao andar), barra de vida, barra
+  azul, dez espaços de itens (teclas 1 a 0 escolhem) e minimapa redondo com o
+  terreno de verdade e a seta do jogador.
+- A barra azul mede o fôlego: correr gasta, parar recupera, e quem zera só
+  volta a correr depois de recuperar um quarto. Foi escolha do Claude enquanto
+  o dono do projeto não decide entre fôlego e mana.
+- Ainda nada tira vida do jogador; a barra vermelha fica cheia.
+- Mundo procedural (decidido, ainda não feito): finito e dando a volta
+  (norte sai no sul, leste sai no oeste), gerado por três ruídos (relevo,
+  temperatura e umidade), com biomas que têm vegetação e fauna próprias,
+  feitos aos poucos. Lugares especiais entram depois.
 - Versão 0.1.3: ciclo de dia e noite com sol, lua, nuvens e estrelas. O dia
   inteiro dura 15 minutos de verdade; o sol nasce às 6h e se põe às 18h. A luz,
   a cor do céu e a neblina mudam com a hora. Segurar T acelera o tempo.
@@ -56,7 +67,8 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## Em aberto
 
-- Peças soltas do HUD (molduras, barras, mãos) e o que a barra azul mede.
-- Mãos e arma na frente da tela.
+- Barra azul: confirmar se é fôlego ou mana.
+- Mundo procedural: tamanho do mundo e se a temperatura segue faixas (frio nos extremos).
+- Arma na mão.
 - Quantas vistas cada NPC precisa.
 - Nome definitivo do jogo.

@@ -19,7 +19,7 @@ const TIPOS := {
 var _terreno: Terreno
 var _acaso := RandomNumberGenerator.new()
 var _bosque := FastNoiseLite.new()
-var _arvores: Array[Vector2] = []
+var arvores: Array[Vector2] = []  ## onde há árvore (x, z), para o mapa
 
 
 func plantar(terreno: Terreno, semente: int) -> void:
@@ -53,7 +53,7 @@ func _plantar_tipo(nome: String, tipo: Dictionary, troncos: StaticBody3D) -> voi
 		var base := Basis().scaled(Vector3.ONE * escala)
 		lugares.append(Transform3D(base, Vector3(x, _terreno.altura(x, z), z)))
 		if eh_arvore:
-			_arvores.append(Vector2(x, z))
+			arvores.append(Vector2(x, z))
 			var forma := CylinderShape3D.new()
 			forma.radius = float(tipo["tronco"]) * escala
 			forma.height = 5.0
@@ -95,7 +95,7 @@ func _serve(nome: String, eh_arvore: bool, x: float, z: float) -> bool:
 			return false
 		if absf(x - Terreno.centro_do_caminho(z)) < 5.0:
 			return false
-		for outra in _arvores:
+		for outra in arvores:
 			if outra.distance_squared_to(Vector2(x, z)) < 30.0:
 				return false
 		return true

@@ -1,7 +1,7 @@
 class_name Jogador
 extends CharacterBody3D
 ## Jogador em primeira pessoa.
-## WASD ou setas andam, Shift corre, Espaço pula, o mouse olha em volta.
+## WASD ou setas andam, Shift corre (gasta fôlego), Espaço pula, o mouse olha em volta.
 
 const VEL_ANDAR := 4.0
 const VEL_CORRER := 7.5
@@ -10,10 +10,15 @@ const GRAVIDADE := 18.0
 const SENSIBILIDADE := 0.0025
 const ALTURA_DOS_OLHOS := 1.62
 
+var vida := 100.0
+var vida_max := 100.0
+var folego := 100.0
+var folego_max := 100.0
 var limite := 115.0  ## até onde o jogador pode ir, em metros do centro
 var _camera: Camera3D
 var _olhar := 0.0
 var _passo := 0.0
+var _cansado := false
 
 
 func _ready() -> void:
@@ -47,7 +52,16 @@ func _physics_process(delta: float) -> void:
 	var direcao := (global_transform.basis * Vector3(lado, 0.0, frente))
 	direcao.y = 0.0
 	direcao = direcao.normalized()
-	var velocidade := VEL_CORRER if Input.is_physical_key_pressed(KEY_SHIFT) else VEL_ANDAR
+	# correr gasta fôlego; sem fôlego, só volta a correr depois de recuperar um pouco
+	if _cansado and folego > folego_max * 0.25:
+		_cansado = false
+	var correndo := Input.is_physical_key_pressed(KEY_SHIFT) and direcao != Vector3.ZERO and not _cansado
+	if correndo:
+		folego = maxf(folego - 20.0 * delta, 0.0)
+		_cansado = folego <= 0.0
+	else:
+		folego = minf(folego + 14.0 * delta, folego_max)
+	var velocidade := VEL_CORRER if correndo else VEL_ANDAR
 	velocity.x = move_toward(velocity.x, direcao.x * velocidade, 40.0 * delta)
 	velocity.z = move_toward(velocity.z, direcao.z * velocidade, 40.0 * delta)
 	if is_on_floor():
@@ -64,6 +78,15 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor() and andando > 0.5:
 		_passo += delta * andando * 1.9
 	_camera.position.y = ALTURA_DOS_OLHOS + sin(_passo) * 0.035 * minf(andando / VEL_ANDAR, 1.5)
+
+
+## Quanto as mãos devem balançar agora: x de um lado para o outro, y para baixo.
+## Vai de -1 a 1 andando e fica em zero parado.
+func balanco() -> Vector2:
+	var andando := minf(Vector2(velocity.x, velocity.z).length() / VEL_ANDAR, 1.5)
+	if not is_on_floor():
+		andando = 0.0
+	return Vector2(cos(_passo * 0.5), absf(sin(_passo * 0.5))) * andando
 
 
 func _tecla(a: Key, b: Key) -> float:

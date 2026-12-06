@@ -25,6 +25,10 @@ func _ready() -> void:
 	moldura.add_child(tela)
 	_mundo = MUNDO.instantiate()
 	tela.add_child(_mundo)
+	var hud := Hud.new()
+	hud.name = "Hud"
+	add_child(hud)
+	hud.preparar(_mundo.jogador, _mundo.criar_mapa())
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

@@ -4,6 +4,10 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## 6/dez/2026
 
+- HUD: referência em `docs/referencias/hud_ref.png`. Duas mãos na frente da
+  tela, barra de vida vermelha com moldura dourada, barra azul fina embaixo
+  dela, barra de 10 espaços numerados (1 a 0) e minimapa redondo no canto de
+  cima à direita. Sem retrato nem nível.
 - Versão 0.1.2: o botão Atualizar funciona no jogo exportado para Linux. Ele lê
   `publicado/versao.txt` no repositório, baixa `publicado/NewBegins.pck` se o
   número for maior, troca o pacote instalado e reinicia. O pacote anterior fica
@@ -47,7 +51,7 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## Em aberto
 
-- HUD e menu: o dono do projeto vai mandar como devem ser.
+- Peças soltas do HUD (molduras, barras, mãos) e o que a barra azul mede.
 - Mãos e arma na frente da tela.
 - Céu com nuvens e ciclo de dia e noite.
 - Quantas vistas cada NPC precisa.

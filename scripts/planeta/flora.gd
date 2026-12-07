@@ -14,19 +14,31 @@ const TIPOS := {
 	"arbusto": {"textura": "res://arte/vegetacao/arbusto_01.png", "altura": 1.7, "balanco": 0.03, "afunda": 0.05, "tronco": 0.0},
 	"capim": {"textura": "res://arte/vegetacao/capim_01.png", "altura": 0.8, "balanco": 0.06, "afunda": 0.03, "tronco": 0.0},
 	"flores": {"textura": "res://arte/vegetacao/flores_01.png", "altura": 0.55, "balanco": 0.02, "afunda": 0.04, "tronco": 0.0},
+	"pedra": {"textura": "res://arte/itens/pedra_chao.png", "altura": 0.45, "balanco": 0.0, "afunda": 0.03, "tronco": 0.0},
 }
 
 ## Plantas que os bichos comem.
 const COMESTIVEIS := ["capim", "flores"]
 
+## O que o jogador pega do chão com um clique, e o item que vira.
+const PEGAVEIS := {"pedra": "pedra"}
+
+## Árvores: vida, quando tombam, quando começam a soltar madeira e quanta.
+const ARVORE_VIDA := 100.0
+const ARVORE_TOMBA := 70.0  ## com a vida neste ponto ou abaixo, a árvore cai
+const ARVORE_SOLTA := 20.0  ## daqui para baixo o tronco caído vai soltando madeira
+const ARVORE_MADEIRA := Vector2i(3, 8)
+
 ## Para cada bioma, a chance de cada planta nascer num ponto sorteado.
 ## Biomas que não aparecem aqui ainda não têm vegetação.
 const POR_BIOMA := {
-	GeradorDoPlaneta.Bioma.CAMPO: {"capim": 0.45, "flores": 0.12, "arbusto": 0.05, "carvalho": 0.025},
-	GeradorDoPlaneta.Bioma.FLORESTA: {"carvalho": 0.22, "arbusto": 0.12, "capim": 0.15, "arvore_outono": 0.03},
-	GeradorDoPlaneta.Bioma.PINHEIRAL: {"pinheiro": 0.25, "arbusto": 0.04, "capim": 0.08},
-	GeradorDoPlaneta.Bioma.SAVANA: {"capim": 0.35, "arvore_outono": 0.03, "arbusto": 0.03},
-	GeradorDoPlaneta.Bioma.NEVE: {"pinheiro": 0.03},
+	# pedras: mais no campo e na montanha, poucas no resto
+	GeradorDoPlaneta.Bioma.CAMPO: {"capim": 0.45, "flores": 0.12, "arbusto": 0.05, "carvalho": 0.025, "pedra": 0.03},
+	GeradorDoPlaneta.Bioma.FLORESTA: {"carvalho": 0.22, "arbusto": 0.12, "capim": 0.15, "arvore_outono": 0.03, "pedra": 0.005},
+	GeradorDoPlaneta.Bioma.PINHEIRAL: {"pinheiro": 0.25, "arbusto": 0.04, "capim": 0.08, "pedra": 0.005},
+	GeradorDoPlaneta.Bioma.SAVANA: {"capim": 0.35, "arvore_outono": 0.03, "arbusto": 0.03, "pedra": 0.005},
+	GeradorDoPlaneta.Bioma.NEVE: {"pinheiro": 0.03, "pedra": 0.005},
+	GeradorDoPlaneta.Bioma.MONTANHA: {"pedra": 0.05},
 }
 
 const PONTOS_POR_PEDACO := 110  ## quantos pontos são sorteados em cada pedaço

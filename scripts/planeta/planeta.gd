@@ -32,6 +32,11 @@ var na_fila := 0
 
 ## Plantas comidas: chave -> true. Somem de vez. Vai para o salvamento.
 var comidas := {}
+## Árvores derrubadas e pedras pegas: chave -> true. Somem de vez. Vai para o salvamento.
+var tirados := {}
+## Vida das árvores que já levaram golpe (só enquanto o jogo roda).
+var vida_das_arvores := {}
+var fauna: Fauna  ## para as árvores caídas soltarem madeira (o mundo liga)
 
 var _raizes: Array[Pedaco] = []
 var _material: ShaderMaterial
@@ -151,7 +156,7 @@ func area_pronta(ponto: Vector3) -> bool:
 	return achou
 
 
-## Árvores que bloqueiam a passagem perto do ponto: [posição, raio do tronco].
+## Árvores em pé perto do ponto: [posição, raio do tronco, chave da árvore].
 func troncos_perto(ponto: Vector3) -> Array:
 	var lista := []
 	for p in _perto:
@@ -159,8 +164,60 @@ func troncos_perto(ponto: Vector3) -> Array:
 			continue
 		for i in p.troncos.size():
 			if p.troncos[i].distance_squared_to(ponto) < 36.0:
-				lista.append([p.troncos[i], p.raios_dos_troncos[i]])
+				var chave := "%s/%s" % [p.chave, p.troncos_id[i]]
+				if not tirados.has(chave):
+					lista.append([p.troncos[i], p.raios_dos_troncos[i], chave])
 	return lista
+
+
+## A coisa para pegar (pedra) para onde o jogador está olhando, até o alcance.
+## Devolve {"chave", "ponto", "item"} ou {}.
+func pegavel_na_mira(origem: Vector3, frente: Vector3, alcance: float, angulo := 22.0) -> Dictionary:
+	var achou := {}
+	var melhor := INF
+	for p in _perto:
+		if p.centro.distance_squared_to(origem) > (alcance + p.tamanho) * (alcance + p.tamanho):
+			continue
+		for chave: String in p.pegaveis:
+			if tirados.has(chave):
+				continue
+			var onde: Vector3 = p.pegaveis[chave][2] + onde_normal(p.pegaveis[chave][2]) * 0.2
+			var para := onde - origem
+			var d := para.length()
+			if d > alcance or d < 0.01:
+				continue
+			var ang := rad_to_deg(frente.angle_to(para))
+			if ang < angulo and ang + d * 2.0 < melhor:
+				melhor = ang + d * 2.0
+				achou = {"chave": chave, "ponto": onde, "item": Flora.PEGAVEIS[p.pegaveis[chave][0]]}
+	return achou
+
+
+func onde_normal(ponto: Vector3) -> Vector3:
+	return ponto.normalized()
+
+
+## O jogador pegou a coisa do chão: ela some de vez.
+func tirar(chave: String) -> void:
+	tirados[chave] = true
+	_mostrar_planta(chave, false)
+
+
+## Golpe numa árvore em pé. Quando a vida chega em Flora.ARVORE_TOMBA, ela
+## some do lugar e vira uma ArvoreCaida, que continua levando golpes.
+func bater_na_arvore(chave: String, base: Vector3, dano: float, de_onde: Vector3) -> void:
+	var vida: float = vida_das_arvores.get(chave, Flora.ARVORE_VIDA) - dano
+	vida_das_arvores[chave] = vida
+	if vida > Flora.ARVORE_TOMBA:
+		return
+	vida_das_arvores.erase(chave)
+	tirados[chave] = true
+	_mostrar_planta(chave, false)
+	var partes := chave.split("/")
+	var caida := ArvoreCaida.new()
+	caida.name = "ArvoreCaida"
+	add_child(caida)
+	caida.preparar(self, partes[3], base, vida, de_onde)
 
 
 ## Eixos do lugar: x aponta para o leste, y para cima e z para o sul.
@@ -285,6 +342,15 @@ func _receber_malhas() -> void:
 			for chave: String in p.comiveis:
 				if comidas.has(chave):
 					p.mostrar_planta(p.comiveis[chave][0], p.comiveis[chave][1], false)
+			# pedras pegas e árvores derrubadas continuam fora
+			for chave: String in p.pegaveis:
+				if tirados.has(chave):
+					p.mostrar_planta(p.pegaveis[chave][0], p.pegaveis[chave][1], false)
+			for i in p.troncos_id.size():
+				var chave_da_arvore := "%s/%s" % [p.chave, p.troncos_id[i]]
+				if tirados.has(chave_da_arvore):
+					var partes := p.troncos_id[i].split("/")
+					p.mostrar_planta(partes[0], int(partes[1]), false)
 		if _mostrando_niveis:
 			_pintar(p)
 		malhas_geradas += 1

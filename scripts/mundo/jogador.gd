@@ -134,8 +134,24 @@ func item_na_mao(mao := "esquerda") -> String:
 	return inventario.item(espaco_da(mao))
 
 
-## Botão esquerdo usa a mão esquerda, o direito usa a direita. Mão vazia dá
-## soco com aquele braço; com comida na mão, come.
+const ALCANCE_DE_PEGAR := 2.6  ## metros dos olhos até a pedra para pegar com o clique
+
+
+## Clique de uma mão (botão esquerdo = mão esquerda, direito = direita). Se
+## estiver olhando para uma pedra perto, pega (com qualquer mão, segurando
+## algo ou não); senão a mão faz a ação do que segura.
+func usar(mao := "esquerda") -> void:
+	if not vivo:
+		return
+	var alvo := planeta.pegavel_na_mira(_camera.global_position, -_camera.global_basis.z, ALCANCE_DE_PEGAR)
+	if not alvo.is_empty():
+		if inventario.adicionar(alvo["item"], 1) == 0:
+			planeta.tirar(alvo["chave"])
+		return
+	golpear(mao)
+
+
+## Mão vazia dá soco com aquele braço; com comida na mão, come.
 func golpear(mao := "esquerda") -> void:
 	if not vivo:
 		return

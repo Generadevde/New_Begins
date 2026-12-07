@@ -37,6 +37,7 @@ func _ready() -> void:
 	fauna.name = "Fauna"
 	add_child(fauna)
 	fauna.preparar(planeta, jogador, ceu)
+	planeta.fauna = fauna
 	jogador.fauna = fauna
 	jogador.morreu.connect(_ao_jogador_morrer)
 
@@ -48,6 +49,9 @@ func _ready() -> void:
 	if salvo.has("comidas"):
 		for chave: String in salvo["comidas"]:
 			planeta.comidas[chave] = true
+	if salvo.has("tirados"):
+		for chave: String in salvo["tirados"]:
+			planeta.tirados[chave] = true
 	for item: Dictionary in salvo.get("itens_no_chao", []):
 		var p: Array = item["posicao"]
 		fauna.repor_item(item["id"], Vector3(p[0], p[1], p[2]), int(item["quantidade"]), float(item["restante"]))

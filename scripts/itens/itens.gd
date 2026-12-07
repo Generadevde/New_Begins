@@ -12,12 +12,18 @@ extends RefCounted
 ##   duas_maos  true se o item ocupa as duas mãos (a outra mão pega junto)
 ##   na_mao   como a mão segura: {"imagem" (opcional: desenho maior para a
 ##            mão; sem ela usa o ícone), "escala", "angulo" (graus), "pega"
-##            (ponto do desenho, de 0 a 1, que fica no meio do punho)}.
+##            (ponto do desenho, de 0 a 1, que fica no meio do punho),
+##            "frente" (opcional: true desenha na frente dos dedos, para
+##            coisas pequenas como a pedra; sem ele, o item passa por trás)}.
 ##            Sem ele, NA_MAO.
 
 const DADOS := {
 	"linguica": {"nome": "Linguiça", "icone": "res://arte/itens/linguica.png", "pilha": 20, "cura": 10.0,
 		"na_mao": {"imagem": "res://arte/itens/linguica_mao.png", "escala": 2.0, "angulo": -65.0, "pega": Vector2(0.5, 0.5)}},
+	"madeira": {"nome": "Madeira", "icone": "res://arte/itens/madeira.png", "pilha": 20,
+		"na_mao": {"escala": 1.8, "angulo": -10.0, "pega": Vector2(0.55, 0.6), "frente": true}},
+	"pedra": {"nome": "Pedra", "icone": "res://arte/itens/pedra.png", "pilha": 20,
+		"na_mao": {"escala": 1.6, "angulo": 0.0, "pega": Vector2(0.5, 0.6), "frente": true}},
 }
 
 ## Jeito de segurar quando o item não diz o seu.

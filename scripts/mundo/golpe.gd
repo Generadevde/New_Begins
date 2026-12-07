@@ -7,7 +7,8 @@ extends Node
 ##
 ## Para algo poder levar golpe (bicho, pessoa, objeto), basta ser um Node3D no
 ## grupo "atingivel", com `raio_do_corpo` e a função
-## `receber_golpe(dano: float, de_onde: Vector3)`. O golpe acerta o que estiver
+## `receber_golpe(dano: float, de_onde: Vector3)`. As árvores em pé levam o
+## golpe pelo planeta (vida, tombar) e, caídas, viram ArvoreCaida. O golpe acerta o que estiver
 ## à frente do jogador, num leque de ANGULO_DO_GOLPE graus, sem precisar mirar
 ## para baixo nos bichos baixos.
 
@@ -133,6 +134,7 @@ func _acertar(dados: Dictionary) -> bool:
 	var distancia := alcance
 	var o_que := ""
 	var ponto := Vector3.ZERO
+	var arvore: Array = []
 	if not achou.is_empty():
 		distancia = origem.distance_to(achou["position"])
 		ponto = achou["position"]
@@ -151,11 +153,14 @@ func _acertar(dados: Dictionary) -> bool:
 				distancia = passo
 				o_que = "arvore"
 				ponto = p
+				arvore = tronco
 				break
 			passo += 0.1
 
 	if o_que.is_empty():
 		return false
+	if not arvore.is_empty():
+		jogador.planeta.bater_na_arvore(arvore[2], arvore[0], dano, jogador.global_position)
 	jogador.tremer(0.5 if o_que == "chao" else 1.0)
 	acertou.emit(o_que, ponto)
 	return true

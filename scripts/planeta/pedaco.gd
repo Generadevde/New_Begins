@@ -39,8 +39,11 @@ var pedido := false  ## a malha já foi encomendada
 var ultimo_uso := 0.0
 var troncos := PackedVector3Array()  ## posição de cada árvore que bloqueia
 var raios_dos_troncos := PackedFloat32Array()
+var troncos_id := PackedStringArray()  ## "tipo/indice" de cada tronco, para a chave da árvore
 ## Plantas que os bichos comem: chave -> [tipo, índice no conjunto, ponto no mundo]
 var comiveis := {}
+## Coisas que o jogador pega no chão (pedras): chave -> [tipo, indice, ponto]
+var pegaveis := {}
 var chave := ""  ## endereço do pedaço: face/ix/iy
 
 var _malha: MeshInstance3D
@@ -168,7 +171,7 @@ static func calcular(gerador: GeradorDoPlaneta, a_face: int, o_nivel: int, o_ix:
 
 	var resultado := {
 		"pontos": pontos, "normais": normais, "cores": cores, "pesos_b": pesos_b, "pesos_c": pesos_c,
-		"indices": indices, "plantas": {}, "troncos": PackedVector3Array(), "raios": PackedFloat32Array(),
+		"indices": indices, "plantas": {}, "troncos": PackedVector3Array(), "raios": PackedFloat32Array(), "troncos_id": PackedStringArray(),
 	}
 	if o_nivel == NIVEL_MAXIMO:
 		_plantar(gerador, a_face, o_ix, o_iy, a0, b0, lado, o_centro, resultado)
@@ -184,6 +187,7 @@ static func _plantar(gerador: GeradorDoPlaneta, a_face: int, o_ix: int, o_iy: in
 	var plantas: Dictionary = resultado["plantas"]
 	var troncos: PackedVector3Array = resultado["troncos"]
 	var raios: PackedFloat32Array = resultado["raios"]
+	var ids: PackedStringArray = resultado["troncos_id"]
 	for _i in Flora.PONTOS_POR_PEDACO:
 		var direcao := direcao_na_face(a_face, a0 + acaso.randf() * lado, b0 + acaso.randf() * lado)
 		var sorte := acaso.randf()
@@ -213,6 +217,7 @@ static func _plantar(gerador: GeradorDoPlaneta, a_face: int, o_ix: int, o_iy: in
 				continue
 			troncos.append(ponto)
 			raios.append(raio_do_tronco)
+			ids.append("%s/%d" % [tipo, plantas[tipo].size() if plantas.has(tipo) else 0])
 		var lado_x := direcao.cross(Vector3.UP if absf(direcao.y) < 0.9 else Vector3.RIGHT).normalized()
 		var base := Basis(lado_x, direcao, lado_x.cross(direcao)).scaled(Vector3.ONE * escala)
 		if not plantas.has(tipo):
@@ -220,6 +225,7 @@ static func _plantar(gerador: GeradorDoPlaneta, a_face: int, o_ix: int, o_iy: in
 		plantas[tipo].append(Transform3D(base, ponto - o_centro))
 	resultado["troncos"] = troncos
 	resultado["raios"] = raios
+	resultado["troncos_id"] = ids
 
 
 ## Transforma o resultado de `calcular` em malha e vegetação. Linha principal.
@@ -242,6 +248,7 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 	add_child(_malha)
 	troncos = dados["troncos"]
 	raios_dos_troncos = dados["raios"]
+	troncos_id = dados["troncos_id"]
 	var plantas: Dictionary = dados["plantas"]
 	for tipo: String in plantas:
 		var lugares: Array = plantas[tipo]
@@ -256,6 +263,9 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 		if tipo in Flora.COMESTIVEIS:
 			for i in lugares.size():
 				comiveis["%s/%s/%d" % [chave, tipo, i]] = [tipo, i, centro + (lugares[i] as Transform3D).origin]
+		if tipo in Flora.PEGAVEIS:
+			for i in lugares.size():
+				pegaveis["%s/%s/%d" % [chave, tipo, i]] = [tipo, i, centro + (lugares[i] as Transform3D).origin]
 		var visual := MultiMeshInstance3D.new()
 		visual.name = tipo.capitalize()
 		visual.multimesh = conjunto
@@ -265,7 +275,7 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 	pronto = true
 
 
-## Esconde (comida) ou mostra uma planta do pedaço.
+## Esconde (comida, pega, derrubada) ou mostra uma planta do pedaço.
 func mostrar_planta(tipo: String, indice: int, sim: bool) -> void:
 	if not _conjuntos.has(tipo):
 		return

@@ -175,6 +175,7 @@ func _segurar(figura: TextureRect, id: String, socando: bool, mao: TextureRect, 
 		ponto.x = 1.0 - ponto.x
 	figura.pivot_offset = figura.size * ponto
 	figura.flip_h = direita
+	figura.z_index = 1 if jeito.get("frente", false) else 0
 	figura.rotation = deg_to_rad(float(jeito["angulo"]) * (-1.0 if direita else 1.0))
 	figura.position = mao.position + pega * ESCALA_MAOS - figura.pivot_offset
 

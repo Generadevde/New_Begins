@@ -173,3 +173,11 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - As duas mãos podem ficar no mesmo espaço. Item de duas mãos (`duas_maos` em Itens) puxa a outra mão junto; quando a mão sai dele, a outra volta para onde estava.
 - Na barra: marca dourada com E (esquerda) e azul com D (direita).
 - Com item, a mão fecha o punho (arte feita no PixelLab a partir das mãos) e o item passa por dentro dele, desenhado atrás da mão. Cada item diz como é segurado (`na_mao` em Itens: desenho, escala, ângulo e ponto de pega). A linguiça tem um desenho maior só para a mão, no mesmo pixel das mãos.
+
+## Madeira, pedra e criação (dez/2026)
+
+- Itens novos (arte do PixelLab): madeira (tronco) e pedra, pilha de 20.
+- Pedras espalhadas pelo chão: mais no campo e na montanha, poucas nos outros biomas. Clique com qualquer mão olhando para uma pedra perto (até 2,6 m) pega, mesmo segurando algo. Pega some de vez.
+- A madeira sai das árvores no soco. Árvore tem 100 de vida; com 70 ela tomba (de lado, desenhada de frente para a câmera); deitada, continua levando golpe; com 20 ou menos vai soltando madeira e, quando zera, já soltou de 3 a 8 troncos e some. Árvore derrubada some de vez (é salva).
+- Painel do TAB com abas: Inventário e Criação. As receitas ainda não existem (ele vai passar na próxima leva).
+- Pedra e madeira na mão ficam na frente dos dedos ("frente" em `na_mao`); a linguiça passa por trás.

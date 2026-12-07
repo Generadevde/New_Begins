@@ -200,3 +200,5 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Animações de ataque por arma: machado golpeia em diagonal (de cima à direita para baixo à esquerda), lança e faca furam para a frente (estocada).
 - Machado: +30% de dano em árvores (em pé e caídas). Quando houver outras coisas de madeira, entram no bônus.
 - A mão fechada tem a manga comprida e inclinada (vindo do canto da tela), para poder subir no golpe sem aparecer o corte.
+- Sprites olhando de cima: além de girar para a câmera, inclinam para trás (presos pelo pé) o tanto que a câmera está acima do meio do desenho, para não ficarem finos. Vale para plantas, pedras, bichos, itens no chão, bancada e árvore caída. As árvores em pé não inclinam (são altas).
+- Lança: segura deitada, apontando para o meio da tela; a estocada empurra ao longo dela.

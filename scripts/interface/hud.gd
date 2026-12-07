@@ -256,14 +256,14 @@ func _duas_maos(id: String, golpe: Golpe, balanco: Vector2) -> void:
 		# o machado desce em diagonal, de cima à direita para baixo à esquerda
 		angulo -= 60.0 * a
 		desloca += Vector2(-200.0, 90.0) * a
-	elif estilo == "estocada":
-		# a lança vai para a frente, apontando para onde se olha
-		angulo *= 1.0 - 0.8 * a
-		desloca += Vector2(-110.0, -150.0) * a
-		encolhe = 1.0 - 0.25 * a
-	var direita := Vector2(size.x * 0.70, size.y * 0.82) + desloca
 	var r := deg_to_rad(angulo)
 	var cabo := Vector2(sin(r), -cos(r))  # do fim do cabo para a ponta
+	if estilo == "estocada":
+		# a lança, deitada apontando para o meio da tela, é empurrada ao longo
+		# dela mesma, e fica menor porque vai para longe
+		desloca += cabo * 190.0 * a
+		encolhe = 1.0 - 0.3 * a
+	var direita := Vector2(size.x * 0.74, size.y * 0.86) + desloca
 	var esquerda := direita + cabo * float(jeito.get("entre_maos", 150.0)) * encolhe
 	_trocar_textura(_mao_direita, _textura_segurando_direita)
 	_mao_direita.flip_h = false

@@ -47,7 +47,7 @@ const DADOS := {
 		"na_mao": {"imagem": "res://arte/itens/machado_mao.png", "escala": 2.0, "angulo": -25.0, "pega": Vector2(0.5, 0.9), "entre_maos": 170.0}},
 	"lanca": {"nome": "Lança", "icone": "res://arte/itens/lanca.png", "pilha": 1, "duas_maos": true,
 		"arma": {"dano": 15.0, "recarga": 1.2, "alcance": 3.9, "golpe": "estocada"},
-		"na_mao": {"imagem": "res://arte/itens/lanca_mao.png", "escala": 2.0, "angulo": -30.0, "pega": Vector2(0.5, 0.78), "entre_maos": 230.0}},
+		"na_mao": {"imagem": "res://arte/itens/lanca_mao.png", "escala": 2.0, "angulo": -52.0, "pega": Vector2(0.5, 0.86), "entre_maos": 200.0}},
 	"bancada": {"nome": "Bancada de trabalho primitiva", "icone": "res://arte/itens/bancada.png", "pilha": 1,
 		"constroi": "bancada",
 		"na_mao": {"imagem": "res://arte/itens/bancada_mao.png", "escala": 2.0, "angulo": 0.0, "pega": Vector2(0.5, 0.9), "frente": true}},

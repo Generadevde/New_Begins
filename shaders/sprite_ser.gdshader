@@ -1,6 +1,7 @@
 // Sprite de um ser (bicho, monstro, item no chão). Fica em pé na direção do
-// eixo Y do próprio nó (para fora do chão do planeta) e gira só em torno
-// desse eixo para ficar de frente para a câmera. Pode ser espelhado, piscar
+// eixo Y do próprio nó (para fora do chão do planeta), gira em torno desse
+// eixo para ficar de frente para a câmera e, olhando de cima, inclina para
+// trás (preso pelo pé) para não ficar fino. Pode ser espelhado, piscar
 // de vermelho ao levar golpe, tombar de lado e sumir aos poucos.
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, diffuse_lambert, specular_disabled, shadows_disabled;
@@ -10,6 +11,8 @@ uniform bool espelhar = false;
 uniform float clarao = 0.0;  // 0 a 1: quanto do vermelho de golpe
 uniform float giro = 0.0;  // radianos: tomba o desenho em torno do pé
 uniform float opacidade = 1.0;
+uniform float inclina_max = 1.3;  // radianos
+uniform float meio = 0.3;  // metros acima do pé de onde se mede o olhar
 
 varying vec3 cima_na_camera;
 
@@ -20,7 +23,12 @@ void vertex() {
 	VERTEX.xy = vec2(VERTEX.x * c - VERTEX.y * s, VERTEX.x * s + VERTEX.y * c);
 	vec3 lado = normalize(cross(cima, INV_VIEW_MATRIX[2].xyz));
 	vec3 fundo = cross(lado, cima);
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(lado, 0.0), vec4(cima, 0.0), vec4(fundo, 0.0), MODEL_MATRIX[3]);
+	vec3 ate_camera = INV_VIEW_MATRIX[3].xyz - (MODEL_MATRIX[3].xyz + cima * meio);
+	float alto = dot(ate_camera, cima);
+	float t = clamp(atan(alto, length(ate_camera - cima * alto)), 0.0, inclina_max);
+	vec3 cima_t = cima * cos(t) - fundo * sin(t);
+	vec3 fundo_t = cima * sin(t) + fundo * cos(t);
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(lado, 0.0), vec4(cima_t, 0.0), vec4(fundo_t, 0.0), MODEL_MATRIX[3]);
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 	cima_na_camera = normalize((VIEW_MATRIX * vec4(cima, 0.0)).xyz);
 }

@@ -85,9 +85,15 @@ func _orientar() -> void:
 	var frente := para_camera.normalized()
 	var direita := _cima.cross(frente).normalized()
 	var a := deg_to_rad(_angulo()) * _lado
-	var base := Basis(direita, _cima, frente).rotated(frente, -a)
 	# deitada, sobe um pouco para a copa não afundar no chão
 	var sobe := sin(absf(a)) * _largura * 0.22
+	# olhando de cima, o desenho inclina para trás para não ficar fino; quanto
+	# mais deitada, mais baixo fica o ponto de onde se mede
+	var meio := lerpf(_altura * 0.5, sobe + _largura * 0.2, sin(absf(a)))
+	var t := Construcao.inclinacao(camera.global_position, _base + _cima * meio, _cima)
+	var cima_t := _cima * cos(t) - frente * sin(t)
+	var frente_t := _cima * sin(t) + frente * cos(t)
+	var base := Basis(direita, cima_t, frente_t).rotated(frente_t, -a)
 	global_transform = Transform3D(base, _base + _cima * sobe)
 
 

@@ -65,6 +65,10 @@ static func malha(tipo: String) -> QuadMesh:
 		material.shader = SHADER
 		material.set_shader_parameter("textura", textura)
 		material.set_shader_parameter("balanco", float(dados["balanco"]) * altura)
+		# árvores ficam sempre em pé (são altas, a gente olha de lado); o
+		# resto inclina para trás quando se olha de cima
+		material.set_shader_parameter("inclina_max", 0.0 if float(dados["tronco"]) > 0.0 else 1.3)
+		material.set_shader_parameter("meio", altura * 0.5)
 		quadro.material = material
 		_malhas[tipo] = quadro
 	return _malhas[tipo]

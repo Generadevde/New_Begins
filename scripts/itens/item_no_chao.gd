@@ -26,6 +26,7 @@ func _ready() -> void:
 	quadro.center_offset = Vector3(0.0, quadro.size.y / 2.0, 0.0)
 	_material.shader = preload("res://shaders/sprite_ser.gdshader")
 	_material.set_shader_parameter("textura", textura)
+	_material.set_shader_parameter("meio", quadro.size.y * 0.5)
 	quadro.material = _material
 	_visual = MeshInstance3D.new()
 	_visual.mesh = quadro

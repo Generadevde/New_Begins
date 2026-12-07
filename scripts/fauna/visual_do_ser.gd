@@ -110,6 +110,7 @@ func _process(delta: float) -> void:
 		var tamanho := _quadro_visto / float(aparencia["pixels_por_metro"])
 		(mesh as QuadMesh).size = tamanho
 		(mesh as QuadMesh).center_offset = Vector3(0.0, tamanho.y / 2.0, 0.0)
+		_material.set_shader_parameter("meio", tamanho.y * 0.5)
 	_material.set_shader_parameter("textura", textura)
 	# o desenho de lado e de três-quartos olha para a direita: espelha quando
 	# a câmera está do lado esquerdo do ser

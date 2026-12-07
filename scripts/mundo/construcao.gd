@@ -13,6 +13,7 @@ const ALCANCE_DA_BANCADA := 3.5  ## metros: perto assim, a criação usa a banca
 
 var tipo := ""
 var _cima := Vector3.UP
+var _meio := 0.5  ## metros acima do pé de onde se mede o olhar (inclinar)
 
 
 func preparar(o_tipo: String, ponto: Vector3) -> void:
@@ -22,6 +23,7 @@ func preparar(o_tipo: String, ponto: Vector3) -> void:
 	_cima = ponto.normalized()
 	var textura: Texture2D = load(dados["textura"])
 	var altura: float = dados["altura"]
+	_meio = altura * 0.5
 	var quadro := QuadMesh.new()
 	quadro.size = Vector2(altura * textura.get_width() / float(textura.get_height()), altura)
 	quadro.center_offset = Vector3(0.0, altura / 2.0 - 0.05, 0.0)
@@ -51,7 +53,19 @@ func _orientar() -> void:
 	if para_camera.length_squared() < 0.0001:
 		return
 	var frente := para_camera.normalized()
-	global_basis = Basis(_cima.cross(frente).normalized(), _cima, frente)
+	# olhando de cima, inclina para trás (preso pelo pé) para não ficar fina
+	var t := Construcao.inclinacao(camera.global_position, global_position + _cima * _meio, _cima)
+	var cima_t := _cima * cos(t) - frente * sin(t)
+	var frente_t := _cima * sin(t) + frente * cos(t)
+	global_basis = Basis(_cima.cross(frente).normalized(), cima_t, frente_t)
+
+
+## Quanto um desenho em pé deita para trás para ficar de frente para a câmera
+## que olha de cima (0 se a câmera está abaixo do ponto).
+static func inclinacao(camera: Vector3, ponto: Vector3, cima: Vector3, maximo := 1.3) -> float:
+	var ate := camera - ponto
+	var alto := ate.dot(cima)
+	return clampf(atan2(alto, (ate - cima * alto).length()), 0.0, maximo)
 
 
 func para_salvar() -> Dictionary:

@@ -1,8 +1,12 @@
 class_name Fauna
 extends Node3D
-## Cuida dos seres vivos em volta do jogador: faz nascer porcos nos campos e
-## esqueletos à noite, tira do mundo quem ficou longe, empurra um ser para
-## fora do outro e larga os itens que eles deixam.
+## Cuida dos seres vivos em volta do jogador: faz nascer os bichos, tira do
+## mundo quem ficou longe, empurra um ser para fora do outro e larga os itens
+## que eles deixam.
+##
+## Luz manda em quem nasce: os agressivos (esqueletos) nascem no escuro (de
+## noite, ou de dia dentro da mata fechada) e os mansos (porcos) onde tem luz.
+## O esqueleto que fica na luz desmonta e vira crânio; no escuro, levanta.
 ##
 ## Os seres só existem perto do jogador (onde o chão e as plantas estão
 ## carregados); longe dele não são simulados nem salvos.
@@ -36,9 +40,27 @@ func preparar(o_planeta: Planeta, o_jogador: Jogador, o_ceu: Ceu) -> void:
 	add_child(_itens)
 
 
-## Noite para os esqueletos: das 19h30 às 5h.
-func noite() -> bool:
-	return ceu.hora >= 19.5 or ceu.hora < 5.0
+## Abaixo disso é escuro (nascem esqueletos; esqueleto levanta).
+const ESCURO := 0.3
+## Acima disso é claro (nascem porcos; esqueleto desmonta).
+const CLARO := 0.45
+const RAIO_DA_SOMBRA := 9.0  ## metros em volta onde as árvores fazem sombra
+const SOMBRA_POR_ARVORE := 0.12
+
+
+## Luz do sol agora: 0 de noite, 1 de dia, passando devagar no amanhecer e no anoitecer.
+func luz_do_sol() -> float:
+	return smoothstep(5.0, 7.0, ceu.hora) * (1.0 - smoothstep(18.5, 20.0, ceu.hora))
+
+
+## Quanta luz tem num ponto, de 0 a 1: a do sol, menos a sombra das árvores
+## em volta (mata fechada é escura mesmo de dia).
+func luz_em(ponto: Vector3) -> float:
+	var sol := luz_do_sol()
+	if sol <= 0.0:
+		return 0.0
+	var sombra := minf(planeta.contar_arvores(ponto, RAIO_DA_SOMBRA) * SOMBRA_POR_ARVORE, 0.8)
+	return sol * (1.0 - sombra)
 
 
 func _physics_process(delta: float) -> void:
@@ -52,20 +74,18 @@ func _physics_process(delta: float) -> void:
 		return
 	if _contar(Porco) < PORCOS_MAXIMO and randf() < 0.35:
 		_nascer_porcos()
-	if noite():
-		# os crânios que ficaram no chão se levantam
-		for ser in seres:
-			if ser is Esqueleto:
-				(ser as Esqueleto).levantar()
-		_proximo_bando -= 2.0
-		if _proximo_bando <= 0.0 and _contar(Esqueleto) < ESQUELETOS_MAXIMO:
-			_proximo_bando = randf_range(INTERVALO_DE_ESQUELETOS.x, INTERVALO_DE_ESQUELETOS.y)
-			_nascer_esqueletos()
-	else:
-		_proximo_bando = minf(_proximo_bando, 8.0)
-		for ser in seres:
-			if ser is Esqueleto:
+	# o esqueleto na luz desmonta e vira crânio; no escuro, levanta
+	for ser in seres:
+		if ser is Esqueleto and ser.vivo:
+			var luz := luz_em(ser.global_position)
+			if luz > CLARO:
 				(ser as Esqueleto).desmoronar()
+			elif luz < ESCURO:
+				(ser as Esqueleto).levantar()
+	_proximo_bando -= 2.0
+	if _proximo_bando <= 0.0 and _contar(Esqueleto) < ESQUELETOS_MAXIMO:
+		_proximo_bando = randf_range(INTERVALO_DE_ESQUELETOS.x, INTERVALO_DE_ESQUELETOS.y)
+		_nascer_esqueletos()
 
 
 ## Faz nascer um ser de uma espécie num ponto (usado também pelo modo dev).
@@ -123,6 +143,9 @@ func _nascer_porcos() -> void:
 	var centro := _ponto_em_volta(PORCOS_DISTANCIA, false)
 	if centro == Vector3.ZERO:
 		return
+	# só onde tem luz
+	if luz_em(centro * (planeta.raio + planeta.gerador.altitude(centro))) < CLARO:
+		return
 	var gerador := planeta.gerador
 	var alt := gerador.altitude(centro)
 	if not gerador.bioma(alt, gerador.temperatura(centro, alt), gerador.umidade(centro)) in BIOMAS_DE_PORCO:
@@ -135,8 +158,15 @@ func _nascer_porcos() -> void:
 
 
 func _nascer_esqueletos() -> void:
-	var centro := _ponto_em_volta(ESQUELETOS_DISTANCIA, true)
+	# só num lugar escuro
+	var centro := Vector3.ZERO
+	for tentativa in 8:
+		var ponto := _ponto_em_volta(ESQUELETOS_DISTANCIA, true)
+		if ponto != Vector3.ZERO and luz_em(ponto * (planeta.raio + planeta.gerador.altitude(ponto))) < ESCURO:
+			centro = ponto
+			break
 	if centro == Vector3.ZERO:
+		_proximo_bando = 6.0  # não achou escuro agora; tenta de novo logo
 		return
 	for i in randi_range(BANDO_DE_ESQUELETOS.x, BANDO_DE_ESQUELETOS.y):
 		var base := Planeta.base_local(centro)

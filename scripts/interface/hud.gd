@@ -16,6 +16,7 @@ const STATUS := Rect2(14, 14, 300, 54)  ## moldura da vida e do fôlego
 
 var jogador: Jogador
 var barra_visivel := true  ## o inventário aberto desenha a própria barra
+var barra_em := Vector2(-1, -1)  ## canto da barra quando o inventário a leva para cima (-1: embaixo)
 
 var _material_mapa: ShaderMaterial
 var _mapa: MapaLocal
@@ -74,6 +75,8 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 func _moldura_da_barra() -> Rect2:
 	var largura := ESPACO * Inventario.NA_BARRA + VAO * (Inventario.NA_BARRA - 1) + MARGEM * 2.0
 	var alto := ESPACO + MARGEM * 2.0
+	if barra_em.x >= 0.0:
+		return Rect2(barra_em, Vector2(largura, alto))
 	return Rect2(Vector2(round((size.x - largura) / 2.0), size.y - alto - 8.0), Vector2(largura, alto))
 
 
@@ -86,6 +89,11 @@ func retangulo_do_espaco(i: int) -> Rect2:
 ## O alto da barra de itens, na tela (o painel do inventário fica acima).
 func topo_das_barras() -> float:
 	return _moldura_da_barra().position.y
+
+
+## Tamanho da moldura da barra de itens.
+func tamanho_da_barra() -> Vector2:
+	return Vector2(ESPACO * Inventario.NA_BARRA + VAO * (Inventario.NA_BARRA - 1) + MARGEM * 2.0, ESPACO + MARGEM * 2.0)
 
 
 func _centro_do_minimapa() -> Vector2:

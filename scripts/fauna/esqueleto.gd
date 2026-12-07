@@ -1,10 +1,10 @@
 class_name Esqueleto
 extends Ser
-## Esqueleto: aparece à noite em bandos de 2 a 4. Persegue o jogador quando
-## ele chega a menos de 20 m; sem jogador por perto, caça porcos. Bate com a
-## espada. Quando o sol nasce, a ossada desmorona e afunda e fica só o crânio
-## no chão, com metade da vida, sem fazer nada (dá para quebrar). Quando a
-## noite volta, ele se levanta de novo com a vida cheia.
+## Esqueleto: nasce no escuro (de noite, ou na mata fechada) em bandos de 2 a
+## 4. Persegue o jogador quando ele chega a menos de 20 m; sem jogador por
+## perto, caça porcos. Bate com a espada. Na luz, a ossada desmorona e afunda
+## e fica só o crânio no chão, com metade da vida, sem fazer nada (dá para
+## quebrar). No escuro de novo, ele se levanta com a vida cheia (ver Fauna).
 
 ## Modelo low poly (ferramentas/lowpoly/seres_sombrios.py); as animações são
 ## feitas por código em Poses.esqueleto.
@@ -106,7 +106,7 @@ func _physics_process(delta: float) -> void:
 			pass  # espera a animação terminar (o crânio no chão não faz nada)
 
 
-## O sol nasceu: a ossada desmorona e fica só o crânio, com metade da vida.
+## Na luz: a ossada desmorona e fica só o crânio, com metade da vida.
 func desmoronar() -> void:
 	if not vivo or estado in [Estado.DESMONTANDO, Estado.CRANIO, Estado.MORRENDO]:
 		return
@@ -117,7 +117,7 @@ func desmoronar() -> void:
 	visual.tocar("desmontar", true)
 
 
-## A noite voltou: o crânio puxa a ossada de volta e ele se levanta inteiro.
+## No escuro de novo: o crânio puxa a ossada de volta e ele se levanta inteiro.
 func levantar() -> void:
 	if not vivo or estado != Estado.CRANIO:
 		return
@@ -196,3 +196,15 @@ func _ao_morrer(_de_onde: Vector3) -> void:
 	estado = Estado.MORRENDO
 	visual.tocar("morrer", true)
 	_sumir(4.0)
+
+
+## Dados para o catálogo (docs/CATALOGO.md), tirados das constantes acima.
+static func ficha() -> Dictionary:
+	return {
+		"nome": "Esqueleto", "tipo": "agressivo", "imagem": "docs/imagens/esqueleto.png",
+		"comportamento": "Persegue o jogador que chega perto; sem jogador, caça porcos. Bate com a espada. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.",
+		"onde": "No escuro, em bandos de %d a %d: de noite, ou de dia dentro da mata fechada." % [Fauna.BANDO_DE_ESQUELETOS.x, Fauna.BANDO_DE_ESQUELETOS.y],
+		"dados": [["Vida", VIDA], ["Dano do golpe", ATAQUE], ["Velocidade", "%s m/s" % VELOCIDADE], ["Enxerga a", "%s m" % VISAO],
+			["Alcance do golpe", "%s m" % ALCANCE_DO_GOLPE], ["Descanso entre golpes", "%s s" % DESCANSO]],
+		"deixa": "Nada",
+	}

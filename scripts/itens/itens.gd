@@ -17,6 +17,8 @@ extends RefCounted
 ##            isso em árvores e coisas de madeira)}
 ##   constroi o que vira quando, segurando o item, se clica no chão
 ##            (ver Construcao)
+##   de_onde  como se consegue na natureza (texto do catálogo; os que saem
+##            de receita o catálogo acha sozinho)
 ##   modelo   modelo 3D (.glb em modelos/itens/): na mão e no chão
 ##   na_mao   como a mão segura: {"giro" (graus em x, y, z, a partir do
 ##            item em pé no punho), "desvio" (metros, nos eixos do punho),
@@ -24,17 +26,17 @@ extends RefCounted
 ##            cabo, da mão direita até a esquerda)}. Sem ele, NA_MAO.
 
 const DADOS := {
-	"linguica": {"nome": "Linguiça", "icone": "res://arte/itens/linguica.png", "pilha": 20, "cura": 10.0,
+	"linguica": {"nome": "Linguiça", "icone": "res://arte/itens/linguica.png", "de_onde": "Cai do porco quando ele morre (2 a 5).", "pilha": 20, "cura": 10.0,
 		"modelo": "res://modelos/itens/linguica.glb", "na_mao": {"giro": Vector3(-55, 0, 20)}},
-	"madeira": {"nome": "Tora de madeira", "icone": "res://arte/itens/madeira.png", "pilha": 20,
+	"madeira": {"nome": "Tora de madeira", "icone": "res://arte/itens/madeira.png", "de_onde": "Cai da árvore derrubada (3 a 8 por árvore): bate até ela cair e continua batendo no tronco.", "pilha": 20,
 		"modelo": "res://modelos/itens/madeira.glb", "na_mao": {"giro": Vector3(-15, 0, 0)}},
-	"pedra": {"nome": "Pedra", "icone": "res://arte/itens/pedra.png", "pilha": 20,
+	"pedra": {"nome": "Pedra", "icone": "res://arte/itens/pedra.png", "de_onde": "Espalhada pelo chão, mais nas planícies e montanhas: clique para pegar.", "pilha": 20,
 		"modelo": "res://modelos/itens/pedra.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
 	"madeira_refinada": {"nome": "Madeira refinada", "icone": "res://arte/itens/madeira_refinada.png", "pilha": 20,
 		"modelo": "res://modelos/itens/madeira_refinada.glb", "na_mao": {"giro": Vector3(-20, 0, 0)}},
 	"cabo": {"nome": "Cabo de madeira", "icone": "res://arte/itens/cabo.png", "pilha": 20,
 		"modelo": "res://modelos/itens/cabo.glb", "na_mao": {"giro": Vector3(-30, 0, 0)}},
-	"resina": {"nome": "Resina vegetal", "icone": "res://arte/itens/resina.png", "pilha": 20,
+	"resina": {"nome": "Resina vegetal", "icone": "res://arte/itens/resina.png", "de_onde": "Quebrando os arbustos (2 a 4 por arbusto).", "pilha": 20,
 		"modelo": "res://modelos/itens/resina.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.045, 0.01)}},
 	"faca": {"nome": "Faca simples", "icone": "res://arte/itens/faca.png", "pilha": 1,
 		"arma": {"dano": 8.0, "recarga": 0.8, "alcance": 1.9, "golpe": "estocada"},

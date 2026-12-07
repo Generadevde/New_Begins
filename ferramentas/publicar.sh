@@ -10,6 +10,8 @@ GODOT="${1:-godot}"
 VERSAO=$(grep -oP 'config/version="\K[^"]+' project.godot)
 mkdir -p build publicado
 "$GODOT" --headless --path . --import > /dev/null 2>&1 || true
+# catálogo de bichos e itens (README e docs/CATALOGO.md), sempre igual ao jogo
+"$GODOT" --headless --path . --script ferramentas/catalogo.gd
 "$GODOT" --headless --path . --export-release "Linux" build/NewBegins.x86_64
 cp build/NewBegins.pck publicado/NewBegins.pck
 echo "$VERSAO" > publicado/versao.txt

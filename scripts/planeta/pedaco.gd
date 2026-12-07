@@ -24,9 +24,9 @@ const FACES := [
 	[Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0)],
 ]
 
-## Cor de cada material do chão, no estilo sombrio: grama, chão de floresta,
+## Cor de cada material do chão (de dia fica bonito; a noite escurece tudo): grama, chão de floresta,
 ## areia, neve, rocha, grama seca e terra.
-const PALETA := [Color("3b4631"), Color("2e3428"), Color("6a6352"), Color("a3a8b3"), Color("4a4b4f"), Color("57553a"), Color("46392e")]
+const PALETA := [Color("45603a"), Color("38492c"), Color("b3a27a"), Color("dce1e8"), Color("6c6d71"), Color("858049"), Color("6b533e")]
 
 ## Qual material de chão cada bioma usa (índice em MATERIAIS).
 const MATERIAL_DO_BIOMA := [2, 2, 0, 1, 0, 5, 2, 3, 4]

@@ -19,6 +19,8 @@ const SENSIBILIDADE := 0.0025
 const ALTURA_DOS_OLHOS := 1.62
 const CORPO_NA_AGUA := 1.3  ## quanto do corpo fica abaixo da água ao nadar
 const PROTECAO_AO_RENASCER := 3.0  ## segundos sem levar dano depois de renascer
+## Quanto dá para subir de uma vez num obstáculo (árvore caída, bancada) sem pular.
+const SUBIR := 0.55
 const DEGRAU := 0.9  ## subida máxima, em metros por metro andado, antes de virar parede
 
 var planeta: Planeta
@@ -29,6 +31,7 @@ var folego_max := 100.0
 var frente := Vector3.FORWARD  ## para onde o corpo está virado, rente ao chão
 var nadando := false
 var no_chao := true
+signal abrir_bancada  ## clicou com o botão direito numa bancada de trabalho
 signal ferido(dano: float)
 signal morreu
 
@@ -150,12 +153,27 @@ const ALCANCE_DE_PEGAR := 2.6  ## metros dos olhos até a pedra para pegar com o
 func usar(mao := "esquerda") -> void:
 	if not vivo:
 		return
+	# botão direito na bancada de trabalho abre a criação dela, segurando o que for
+	if mao == "direita" and bancada_na_mira() != null:
+		abrir_bancada.emit()
+		return
 	var alvo := planeta.pegavel_na_mira(_camera.global_position, -_camera.global_basis.z, ALCANCE_DE_PEGAR)
 	if not alvo.is_empty():
 		if inventario.adicionar(alvo["item"], 1) == 0:
 			planeta.tirar(alvo["chave"])
 		return
 	golpear(mao)
+
+
+## A bancada de trabalho para onde o jogador está olhando, ao alcance (ou nula).
+func bancada_na_mira() -> Node3D:
+	var olho := _camera.global_position
+	var olhar := -_camera.global_basis.z
+	for b: Node3D in get_tree().get_nodes_in_group("bancada"):
+		var ate := b.global_position + b.global_basis.y * 0.7 - olho
+		if ate.length() <= Construcao.ALCANCE_DE_USAR and olhar.angle_to(ate) < deg_to_rad(30.0):
+			return b
+	return null
 
 
 ## Mão vazia dá soco com aquele braço; com comida na mão, come.
@@ -281,6 +299,11 @@ func _physics_process(delta: float) -> void:
 			if sobra > 0.0 and longe.length() > 0.001:
 				destino += longe.normalized() * sobra
 
+	# árvore caída, bancada: tromba, ou sobe se for baixa (ou se pulou por cima)
+	var resolvido := Obstaculos.resolver(get_tree(), destino, antes.length(), 0.3, SUBIR)
+	destino = resolvido[0]
+	var piso_das_coisas: float = resolvido[1] - planeta.raio
+
 	var nova_cima := destino.normalized()
 	var chao_do_destino := planeta.gerador.altitude(nova_cima)
 	var altura_dos_pes := antes.length() - planeta.raio
@@ -292,7 +315,7 @@ func _physics_process(delta: float) -> void:
 		_velocidade = Vector3.ZERO
 
 	nadando = chao_do_destino < -CORPO_NA_AGUA + 0.2
-	var piso := maxf(chao_do_destino, -CORPO_NA_AGUA)
+	var piso := maxf(maxf(chao_do_destino, -CORPO_NA_AGUA), piso_das_coisas)
 	_queda -= GRAVIDADE * delta
 	var altura := altura_dos_pes + _queda * delta
 	# descendo uma ladeira, os pés acompanham o chão em vez de "voar"

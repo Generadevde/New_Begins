@@ -51,6 +51,7 @@ func _ready() -> void:
 	add_child(_inventario)
 	_inventario.preparar(_mundo.jogador.inventario, _hud)
 	_inventario.soltar_no_chao.connect(_soltar_no_chao)
+	_mundo.jogador.abrir_bancada.connect(_abrir_bancada)
 	# as ferramentas de depuração só existem no modo dev, escolhido no menu
 	if Sessao.modo_dev:
 		_depurador = DepuradorDeAtmosfera.new()
@@ -143,3 +144,10 @@ func _soltar_no_chao(id: String, quantidade: int) -> void:
 	var j: Jogador = _mundo.jogador
 	var cima := j.global_position.normalized()
 	_mundo.fauna.soltar_item(id, j.global_position + j.frente * 1.2 + cima * 0.8, quantidade)
+
+
+## Botão direito na bancada: abre o inventário com a criação da bancada.
+func _abrir_bancada() -> void:
+	if _inventario.aberto:
+		return
+	_inventario.abrir_na_bancada()

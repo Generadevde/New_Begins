@@ -1,53 +1,35 @@
 # New Begins
 
-Mundo aberto 3D em primeira pessoa, com personagens, árvores e objetos em sprites pixel art.
-Feito em Godot 4.7 com GDScript, por diversão, devagar e aos poucos.
+Mundo aberto 3D em primeira pessoa num planeta esférico, em low poly facetado:
+de dia bonito, de noite tenebroso. Feito em Godot 4.7 com GDScript, por
+diversão, devagar e aos poucos.
 
 ## Quem faz o quê
 
 - **Direção:** o dono do projeto decide e aprova tudo. Nada novo entra sem ele ser consultado.
-- **Arte:** gerada no ChatGPT, seguindo `docs/direcao_de_arte.md`.
-- **Base e código:** Claude.
-
-## Pastas
-
-| Pasta | O que guarda |
-| --- | --- |
-| `arte_bruta/` | Imagens do ChatGPT como chegam (fundo magenta). Não entram no jogo. |
-| `arte/` | Sprites tratados, prontos para o jogo. Gerados pela ferramenta, não editar à mão. |
-| `cenas/` | Cenas do Godot. |
-| `scripts/` | Código GDScript. |
-| `shaders/` | Efeitos visuais (sprite em pé no mundo, chão). |
-| `ferramentas/` | Programas de apoio (tratamento da arte). |
-| `atmosfera/` | Os quatro períodos do dia, editáveis no Inspector. |
-| `publicado/` | Última versão do jogo, que o botão Atualizar baixa. |
-| `docs/` | Imagem-guia, paleta, direção de arte e registro de decisões. |
-
-## Como a arte entra no jogo
-
-1. Pedir a imagem ao ChatGPT usando o texto de estilo de `docs/direcao_de_arte.md`.
-2. Salvar o arquivo em `arte_bruta/<tipo>/nome_01.png`.
-3. Rodar a ferramenta da pasta: `tratar_arte.py` para árvores, vegetação e chão; `tratar_seres.py` para bichos e itens; `tratar_hud.py`, `tratar_golpes.py`, `separar_menu.py` e `separar_ceu.py` para as outras (precisam de Python com Pillow e NumPy).
-4. O sprite pronto aparece em `arte/<tipo>/nome_01.png`.
+- **Arte e código:** Claude. Os modelos 3D são feitos por código no Blender (`ferramentas/lowpoly/`).
 
 ## Como jogar
-
-Abrir a pasta do projeto no Godot 4.7 e apertar F5.
 
 | Tecla | O que faz |
 | --- | --- |
 | W A S D ou setas | Andar |
 | Shift | Correr (gasta fôlego, a barra azul) |
-| Espaço | Pular |
-| Botão esquerdo | Soco com a mão vazia; com comida na mão, come |
-| 1 a 9 e 0, roda do mouse | Escolher o espaço de itens (o item vai para a mão) |
+| Espaço | Pular (dá para subir em árvore caída e na bancada) |
+| Botão esquerdo / direito | Usar o que está na mão esquerda / direita: soco, arma, comer, construir, pegar pedra |
+| Botão direito na bancada | Abre a criação da bancada (4 espaços), segurando o que for |
+| 1 a 9 e 0, roda do mouse | Escolher o item da mão esquerda (com Ctrl, da direita) |
+| Tab | Inventário e criação (3 espaços) |
 | Mouse | Olhar em volta |
 | Esc | Voltar ao menu |
 
+No inventário: clique pega e larga, arrastar também funciona, botão direito
+pega metade ou larga um por um, Shift+clique (ou duplo clique) manda direto,
+clicar fora joga no chão.
+
 ### Modo dev
 
-Em **Novo Mundo**, antes de **Começar**, dá para ligar o **Modo dev**. Só com ele
-ligado funcionam as ferramentas de depuração:
+Em **Novo Mundo**, antes de **Começar**, dá para ligar o **Modo dev**:
 
 | Tecla | O que faz |
 | --- | --- |
@@ -66,30 +48,148 @@ Extrair o `NewBegins-linux.zip` numa pasta e rodar `NewBegins.x86_64`. Dali em
 diante o botão **Atualizar** do menu baixa as versões novas sozinho. Também dá
 para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
+<!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
+
+## Catálogo do jogo (versão 0.5.5)
+
+Gerado sozinho a partir do código a cada versão publicada.
+
+### Bichos
+
+#### Esqueleto (🔴 agressivo)
+
+<img src="docs/imagens/esqueleto.png" width="160" alt="Esqueleto">
+
+Persegue o jogador que chega perto; sem jogador, caça porcos. Bate com a espada. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.
+
+- **Onde nasce:** No escuro, em bandos de 2 a 4: de noite, ou de dia dentro da mata fechada.
+- **Deixa ao morrer:** Nada
+
+| Dado | Valor |
+| --- | --- |
+| Vida | 30 |
+| Dano do golpe | 5 |
+| Velocidade | 2,4 m/s |
+| Enxerga a | 20 m |
+| Alcance do golpe | 2 m |
+| Descanso entre golpes | 0,7 s |
+
+#### Porco (🟢 manso)
+
+<img src="docs/imagens/porco.png" width="160" alt="Porco">
+
+Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanhando, grita e foge correndo.
+
+- **Onde nasce:** Nos campos, florestas e savanas, onde tem luz.
+- **Deixa ao morrer:** Linguiça (2 a 5)
+
+| Dado | Valor |
+| --- | --- |
+| Vida | 25 |
+| Velocidade andando | 1,1 m/s |
+| Velocidade fugindo | 5 m/s |
+| Enxerga comida a | 40 m |
+| Foge por | 7 s |
+
+### Itens
+
+#### Linguiça
+
+<img src="arte/itens/linguica.png" width="64" alt="Linguiça">
+
+- Empilha até 20; comer cura 10 de vida.
+- **Onde achar:** Cai do porco quando ele morre (2 a 5).
+
+#### Tora de madeira
+
+<img src="arte/itens/madeira.png" width="64" alt="Tora de madeira">
+
+- Empilha até 20.
+- **Onde achar:** Cai da árvore derrubada (3 a 8 por árvore): bate até ela cair e continua batendo no tronco.
+- **Serve para criar:** Madeira refinada.
+
+#### Pedra
+
+<img src="arte/itens/pedra.png" width="64" alt="Pedra">
+
+- Empilha até 20.
+- **Onde achar:** Espalhada pelo chão, mais nas planícies e montanhas: clique para pegar.
+- **Serve para criar:** Faca simples, Bancada de trabalho primitiva, Machado de pedra, Lança.
+
+#### Madeira refinada
+
+<img src="arte/itens/madeira_refinada.png" width="64" alt="Madeira refinada">
+
+- Empilha até 20.
+- **Criação:** 1 Tora de madeira → 2 Madeira refinada.
+- **Serve para criar:** Cabo de madeira, Bancada de trabalho primitiva.
+
+#### Cabo de madeira
+
+<img src="arte/itens/cabo.png" width="64" alt="Cabo de madeira">
+
+- Empilha até 20.
+- **Criação:** 1 Madeira refinada → 4 Cabo de madeira.
+- **Serve para criar:** Faca simples, Machado de pedra, Lança.
+
+#### Resina vegetal
+
+<img src="arte/itens/resina.png" width="64" alt="Resina vegetal">
+
+- Empilha até 20.
+- **Onde achar:** Quebrando os arbustos (2 a 4 por arbusto).
+- **Serve para criar:** Faca simples, Machado de pedra, Lança.
+
+#### Faca simples
+
+<img src="arte/itens/faca.png" width="64" alt="Faca simples">
+
+- Empilha até 1.
+- **Arma:** dano 8, um golpe a cada 0,8 s, alcance 1,9 m, fura para a frente.
+- **Criação:** 1 Cabo de madeira + 1 Pedra + 1 Resina vegetal → 1 Faca simples.
+
+#### Machado de pedra
+
+<img src="arte/itens/machado_de_pedra.png" width="64" alt="Machado de pedra">
+
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 20, um golpe a cada 1,5 s, alcance 2,9 m, corta em diagonal, +30% em árvores e madeira.
+- **Criação:** 2 Cabo de madeira + 4 Pedra + 4 Resina vegetal → 1 Machado de pedra (só na bancada).
+
+#### Lança
+
+<img src="arte/itens/lanca.png" width="64" alt="Lança">
+
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 15, um golpe a cada 1,2 s, alcance 3,9 m, fura para a frente.
+- **Criação:** 4 Cabo de madeira + 1 Pedra + 2 Resina vegetal → 1 Lança (só na bancada).
+
+#### Bancada de trabalho primitiva
+
+<img src="arte/itens/bancada.png" width="64" alt="Bancada de trabalho primitiva">
+
+- Empilha até 1; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 4 Madeira refinada + 3 Pedra → 1 Bancada de trabalho primitiva.
+
+
+<!-- fim do catalogo -->
+
 ## Como publicar uma versão
 
 1. Subir o número em `project.godot` (`config/version`).
-2. Rodar `ferramentas/publicar.sh /caminho/do/godot`. Ele exporta o jogo e
+2. Rodar `ferramentas/publicar.sh /caminho/do/godot`. Ele refaz o catálogo de
+   bichos e itens (aqui na página e em `docs/CATALOGO.md`), exporta o jogo e
    atualiza `publicado/NewBegins.pck` e `publicado/versao.txt`.
 3. Fazer commit e push. O botão Atualizar de quem já tem o jogo passa a
    encontrar a versão nova.
 
 ## Como o jogo é montado
 
-- `cenas/menu.tscn` é a primeira tela. O menu é montado pelo código em `scripts/interface/menu.gd`.
-- `cenas/jogo.tscn` desenha o mundo 3D numa tela de metade da resolução e amplia sem borrar. É isso que dá o pixel grande em tudo e deixa o jogo leve. A interface fica por cima, em resolução cheia.
-- `cenas/mundo.tscn` junta o céu (`ceu.gd`), o planeta e o jogador (`jogador.gd`).
-- `scripts/planeta/` é o planeta: `gerador.gd` (os três ruídos e os biomas), `pedaco.gd` (a malha de um pedaço), `planeta.gd` (o que carrega e em que detalhe), `flora.gd` (plantas por bioma) e `mapa_local.gd` (minimapa). Explicação em `docs/planeta.md`.
-- `scripts/mundo/periodo_do_dia.gd` descreve a cara de um período; `shaders/atmosfera.gdshader` aplica a gradação de cor na imagem do mundo.
-- `scripts/mundo/golpe.gd` é a tabela e a lógica dos golpes (hoje o soco).
-- `scripts/fauna/` são os bichos e monstros, e `scripts/itens/` os itens e a barra. Explicação em `docs/fauna.md`.
-- `scripts/interface/hud.gd` põe na tela as mãos, as barras, os espaços de itens e o minimapa.
-- `scripts/salvamento.gd` guarda o mundo em disco.
-
-## Situação
-
-Versão 0.3.1: planeta esférico gerado por semente, com nove biomas, mar, ciclo
-de dia e noite com atmosfera por período, porcos e esqueletos, soco, linguiça
-(primeiro item), HUD, menu, salvamento e botão de auto-atualizar.
-
-Próximos passos: mais bichos e itens, e os primeiros lugares (vilas, cavernas).
+- `cenas/menu.tscn` é a primeira tela; `cenas/jogo.tscn` desenha o mundo 3D numa tela de metade da resolução e amplia sem borrar, com a interface por cima em resolução cheia.
+- `scripts/planeta/`: o planeta (gerador, pedaços com o chão facetado, plantas, árvore caída, minimapa). Explicação em `docs/planeta.md`.
+- `scripts/fauna/`: os bichos (`corpo_do_ser.gd` monta o modelo 3D em partes e `poses.gd` anima por código). Explicação em `docs/fauna.md`.
+- `scripts/itens/`: itens, receitas e inventário.
+- `scripts/mundo/`: céu e períodos do dia, jogador, mãos 3D, golpes, construções e obstáculos.
+- `scripts/interface/`: HUD, inventário e o estilo desenhado da interface (`estilo.gd`).
+- `modelos/`: os modelos 3D (.glb); `ferramentas/lowpoly/`: os scripts do Blender que os fazem.
+- `docs/decisoes.md`: tudo o que foi decidido, em ordem.

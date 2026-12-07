@@ -50,10 +50,14 @@ func andar_na_direcao(direcao: Vector3, velocidade: float, delta: float) -> bool
 		return true
 	virar_para_direcao(direcao, delta)
 	var destino := global_position + frente * velocidade * delta
+	# árvore caída, bancada: tromba e escorrega pelo lado; se for baixa, sobe
+	var resolvido := Obstaculos.resolver(get_tree(), destino, global_position.length(), raio_do_corpo, 0.5)
+	destino = resolvido[0]
 	var nova_cima := destino.normalized()
 	var chao := planeta.gerador.altitude(nova_cima)
 	if chao < 0.35:  # bicho de terra não entra na água
 		return false
+	chao = maxf(chao, float(resolvido[1]) - planeta.raio)
 	_orientar(nova_cima * (planeta.raio + chao))
 	return true
 

@@ -222,3 +222,12 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Esqueleto ao nascer do sol: a ossada desaba e afunda e fica só o crânio (com o capuz) no chão, com metade da vida, sem fazer nada; dá para quebrar o crânio. Quando a noite volta, ele se levanta com a vida cheia.
 - Minimapa com o relevo do terreno (sombreado com luz do noroeste e curvas de nível), nas cores do chão do jogo; árvores em pontinhos verde-escuros e bichos ao vivo: os que atacam (`Ser.agressivo`) em vermelho e os mansos em verde.
 - A versão do jogo aparece no canto de baixo, à direita.
+
+## Física, bancada, luz e catálogo (7/dez/2026)
+
+- Árvore caída e bancada são sólidas (`scripts/mundo/obstaculos.gd`): o jogador e os bichos trombam nelas; o que for baixo (até 0,55 m) dá para subir andando, e pulando dá para subir no tronco e na bancada e andar por cima.
+- Inventário e criação no meio da tela; a barra de itens sobe junto ao apertar Tab. No Tab a criação tem só 3 espaços. A criação de 4 espaços (2 x 2, com as receitas de bancada) abre chegando na bancada e clicando nela com o botão direito, mesmo segurando um item.
+- Pedras do chão em cinza claro de pedra (antes ficavam da cor do chão).
+- Novo lema: de dia um dia bonito (céu azul, chão verde vivo, entardecer dourado), de noite tenebroso (escuro, neblina fechada).
+- Luz manda em quem nasce (`Fauna.luz_em`: luz do sol menos a sombra das árvores em volta). Agressivos (esqueletos) nascem no escuro: de noite, ou de dia dentro da mata fechada. Mansos (porcos) nascem onde tem luz. O esqueleto na luz desmonta e vira crânio; no escuro levanta.
+- Catálogo de bichos e itens na página do projeto (README) e em `docs/CATALOGO.md`, gerado do próprio código por `ferramentas/catalogo.gd` a cada publicação (`publicar.sh`), então está sempre igual ao jogo.

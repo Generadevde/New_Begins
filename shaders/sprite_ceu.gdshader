@@ -5,8 +5,8 @@ render_mode unshaded, cull_disabled, fog_disabled, depth_draw_never;
 
 uniform sampler2D textura : source_color, filter_nearest, repeat_disable;
 uniform vec4 tinta : source_color = vec4(1.0);
-// estilo sombrio: tira quase toda a cor da arte em pixel
-uniform float cinza = 0.8;
+// tira parte da cor da arte em pixel; o resto vem da tinta da hora do dia
+uniform float cinza = 0.35;
 
 void fragment() {
 	vec4 cor = texture(textura, UV);

@@ -1,8 +1,9 @@
 class_name PainelInventario
 extends Control
-## O inventário que abre no TAB, no jeito do Minecraft: em cima o equipamento
-## (cabeça, tronco, pernas, mãos e dois acessórios) e a criação; no meio a
-## bolsa (20 espaços); embaixo a própria barra de itens, no mesmo lugar dela.
+## O inventário que abre no TAB, no jeito do Minecraft, no meio da tela: em
+## cima o equipamento (cabeça, tronco, pernas, mãos e dois acessórios) e a
+## criação; no meio a bolsa (20 espaços); embaixo a barra de itens, que sobe
+## junto com o painel.
 ##
 ##   clique         pega a pilha inteira (fica presa no mouse); outro clique
 ##                  larga ali (junta pilhas iguais, troca com item diferente)
@@ -12,8 +13,10 @@ extends Control
 ##                  que é de vestir, tira o que está vestido
 ##   clicar fora    com uma pilha presa, joga ela no chão
 ##
-## Criação: põe os itens nos espaços de criação (3; o 4º só perto de uma
-## bancada de trabalho construída), em qualquer ordem e quantidade. Se bater
+## Criação: põe os itens nos espaços de criação, em qualquer ordem e
+## quantidade. No TAB são 3 espaços. Na bancada de trabalho (chegar perto e
+## clicar nela com o botão direito, mesmo segurando um item) são 4, em 2 x 2,
+## e saem as receitas de bancada. Se bater
 ## com uma receita (Receitas), o resultado aparece. Clicar no resultado ou no
 ## botão Criar cria uma vez; Shift+clique no resultado cria o máximo que der.
 ## Se os itens servirem para mais de uma receita, as setinhas em cima do
@@ -39,6 +42,7 @@ const EQUIP := {
 }
 
 var aberto := false
+var na_bancada := false  ## aberto pela bancada de trabalho (4 espaços)
 var inventario: Inventario
 var hud: Hud
 
@@ -60,7 +64,14 @@ func preparar(o_inventario: Inventario, o_hud: Hud) -> void:
 
 
 func alternar() -> void:
+	na_bancada = false
 	_mostrar(not aberto)
+
+
+## Abre a criação da bancada de trabalho (botão direito nela).
+func abrir_na_bancada() -> void:
+	na_bancada = true
+	_mostrar(true)
 
 
 func _mostrar(sim: bool) -> void:
@@ -79,18 +90,26 @@ func _mostrar(sim: bool) -> void:
 					soltar_no_chao.emit(sobra["id"], sobra["quantidade"])
 	aberto = sim
 	visible = sim
+	if not sim:
+		na_bancada = false
 	if hud != null:
 		hud.barra_visivel = not sim
+		hud.barra_em = Vector2(-1, -1)
+		if sim:
+			var p := _painel()
+			hud.barra_em = Vector2(p.position.x, p.end.y + 6.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP if sim else Control.MOUSE_FILTER_IGNORE
 	queue_redraw()
 
 
 # --- onde fica cada coisa -------------------------------------------------
 
+## O painel fica no meio da tela, com a barra de itens logo embaixo dele.
 func _painel() -> Rect2:
-	var barra := hud._moldura_da_barra()
+	var barra := hud.tamanho_da_barra()
 	var alto := BORDA + ROTULO + ALTO_DE_CIMA + BORDA + ROTULO + TAM * 2.0 + Hud.VAO + BORDA
-	return Rect2(Vector2(barra.position.x, barra.position.y - alto - 6.0), Vector2(barra.size.x, alto))
+	var tudo := alto + 6.0 + barra.y
+	return Rect2(Vector2(round((size.x - barra.x) / 2.0), round((size.y - tudo) / 2.0)), Vector2(barra.x, alto))
 
 
 func _topo_de_cima() -> Vector2:
@@ -101,22 +120,30 @@ func _topo_da_bolsa() -> Vector2:
 	return _topo_de_cima() + Vector2(0, ALTO_DE_CIMA + BORDA + ROTULO)
 
 
-## Perto de uma bancada construída a criação tem 4 espaços.
+## Aberto pela bancada: a criação tem 4 espaços e as receitas de bancada.
 func _na_bancada_de_trabalho() -> bool:
-	return hud != null and hud.jogador != null and Construcao.bancada_perto(get_tree(), hud.jogador.global_position)
+	return na_bancada
 
 
 func _espacos_de_criacao() -> Array:
 	return Inventario.BANCADA if _na_bancada_de_trabalho() else Inventario.BANCADA.slice(0, 3)
 
 
+## Grade da criação: 3 espaços em fila, ou 2 x 2 na bancada.
+func _grade() -> Vector2i:
+	return Vector2i(2, 2) if na_bancada else Vector2i(3, 1)
+
+
 func _canto_da_criacao() -> Vector2:
-	return _topo_de_cima() + Vector2(PASSO * 4.6, (ALTO_DE_CIMA - (TAM * 2.0 + Hud.VAO)) / 2.0)
+	var g := _grade()
+	return _topo_de_cima() + Vector2(PASSO * 4.0, (ALTO_DE_CIMA - (TAM * g.y + Hud.VAO * (g.y - 1))) / 2.0)
 
 
 func _retangulo_do_resultado() -> Rect2:
 	var grade := _canto_da_criacao()
-	return Rect2(grade + Vector2(PASSO * 2.0 + 64.0, (TAM + Hud.VAO) / 2.0 - 6.0), Vector2(TAM, TAM))
+	var g := _grade()
+	var meio := (TAM * g.y + Hud.VAO * (g.y - 1)) / 2.0
+	return Rect2(grade + Vector2(PASSO * g.x + 64.0, meio - TAM / 2.0), Vector2(TAM, TAM))
 
 
 func _retangulo_do_botao() -> Rect2:
@@ -138,7 +165,8 @@ func _retangulo(lugar: Variant) -> Rect2:
 		return Rect2(_topo_da_bolsa() + Vector2(k % BOLSA_COLUNAS, k / BOLSA_COLUNAS) * PASSO, Vector2(TAM, TAM))
 	if String(lugar).begins_with("bancada_"):
 		var k := Inventario.BANCADA.find(lugar)
-		return Rect2(_canto_da_criacao() + Vector2(k % 2, k / 2) * PASSO, Vector2(TAM, TAM))
+		var g := _grade()
+		return Rect2(_canto_da_criacao() + Vector2(k % g.x, k / g.x) * PASSO, Vector2(TAM, TAM))
 	var e: Array = EQUIP[lugar]
 	return Rect2(_topo_de_cima() + Vector2(e[0], e[1]) * PASSO, Vector2(TAM, TAM))
 
@@ -378,7 +406,7 @@ func _draw() -> void:
 	Estilo.moldura(self, p)
 	var cima := _topo_de_cima()
 	Estilo.texto(self, cima + Vector2(0, -7), "Equipamento", 16)
-	Estilo.texto(self, _canto_da_criacao() + Vector2(0, -7 - (ALTO_DE_CIMA - (TAM * 2.0 + Hud.VAO)) / 2.0), "Criação", 16)
+	Estilo.texto(self, Vector2(_canto_da_criacao().x, cima.y - 7), "Criação na bancada" if na_bancada else "Criação", 16)
 	Estilo.texto(self, _topo_da_bolsa() + Vector2(0, -7), "Bolsa", 16)
 	# linha que separa a parte de cima da bolsa
 	var y := _topo_da_bolsa().y - ROTULO - BORDA / 2.0
@@ -403,18 +431,10 @@ func _draw() -> void:
 
 ## Grade de criação, seta, resultado, setinhas de escolha e botão Criar.
 func _desenhar_criacao(sob: Variant, mouse: Vector2) -> void:
-	var bancada := _na_bancada_de_trabalho()
-	for k in Inventario.BANCADA.size():
-		var lugar: String = Inventario.BANCADA[k]
+	for lugar: String in _espacos_de_criacao():
 		var r := _retangulo(lugar)
-		var livre := k < 3 or bancada
-		Estilo.espaco(self, r, livre and _mesmo_lugar(sob, lugar))
-		if livre:
-			Estilo.pilha(self, inventario.em(lugar), r)
-		else:
-			# o 4º espaço só abre perto de uma bancada de trabalho
-			draw_rect(r.grow(-2), Color(0, 0, 0, 0.45))
-			draw_texture_rect(Itens.icone("bancada"), r.grow(-r.size.x * 0.22), false, Color(1, 1, 1, 0.18))
+		Estilo.espaco(self, r, _mesmo_lugar(sob, lugar))
+		Estilo.pilha(self, inventario.em(lugar), r)
 	var resultado := _retangulo_do_resultado()
 	var meio_y := resultado.get_center().y
 	var seta_x := resultado.position.x - 52.0

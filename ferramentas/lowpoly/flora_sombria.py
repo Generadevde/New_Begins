@@ -257,9 +257,10 @@ def flores():
 # ---------------------------------------------------------------- pedra
 def pedra_chao():
     m.limpar()
-    tons = ["#45474b", "#3a3c40", "#505256", "#3d3a38"]
+    # cinza-claro de pedra, bem diferente do chão (como o ícone do inventário)
+    tons = ["#8c8e92", "#7a7c81", "#9b9da1", "#83807c"]
     mats = [s.mat("r%d" % i, c, 0.9) for i, c in enumerate(tons)]
-    musgo = s.mat("musgo", "#3a4530")
+    musgo = s.mat("musgo", "#5a6644")
     partes = []
     bm = s.pedra(0.42, (0, 0, 0.12), (1.3, 1.0, 0.65), 51, 0.28)
     ob = m.objeto("pedra", s.facetado(bm), mats[0])
@@ -268,7 +269,7 @@ def pedra_chao():
     ob.data.materials.append(musgo)
     rnd = random.Random(52)
     for p in ob.data.polygons:
-        if p.normal.z > 0.75 and rnd.random() < 0.5:
+        if p.normal.z > 0.8 and rnd.random() < 0.2:
             p.material_index = 4
         else:
             p.material_index = rnd.randrange(4)

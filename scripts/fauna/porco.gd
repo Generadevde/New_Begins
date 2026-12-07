@@ -191,3 +191,15 @@ func _ao_morrer(_de_onde: Vector3) -> void:
 	for i in randi_range(LINGUICAS.x, LINGUICAS.y):
 		fauna.soltar_item("linguica", global_position + cima() * 0.4)
 	_sumir(2.0)
+
+
+## Dados para o catálogo (docs/CATALOGO.md), tirados das constantes acima.
+static func ficha() -> Dictionary:
+	return {
+		"nome": "Porco", "tipo": "manso", "imagem": "docs/imagens/porco.png",
+		"comportamento": "Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanhando, grita e foge correndo.",
+		"onde": "Nos campos, florestas e savanas, onde tem luz.",
+		"dados": [["Vida", VIDA], ["Velocidade andando", "%s m/s" % VEL_ANDAR], ["Velocidade fugindo", "%s m/s" % VEL_CORRER],
+			["Enxerga comida a", "%s m" % ALCANCE_DO_FARO], ["Foge por", "%s s" % TEMPO_DE_FUGA]],
+		"deixa": "Linguiça (%d a %d)" % [LINGUICAS.x, LINGUICAS.y],
+	}

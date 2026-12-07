@@ -263,3 +263,11 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Escolhas minhas: macho descansa meio dia entre namoros e a fêmea 1 dia depois do parto; cheios recuperam vida devagar (0,1/s); macho desiste de perseguir a 30 m ou 25 s sem acertar (outro macho, nunca); território de 12 m.
 - Bichos mansos ficam guardados quando o jogador se afasta e voltam quando ele chega (e vão no salvamento) — pedido dele, para o galpão de porcos.
 - Pedido dele para depois: limite de mobs por processamento (colisões simplificadas, navegação compartilhada por grupo, atualização localizada da navegação quando o voxel muda), pensando em hordas atacando construções (ogros, goblins, arqueiros, gigante). O dia, a noite, o sol e a lua são o próximo update.
+
+## Céu de verdade (0.7.1, 7/dez/2026)
+
+- Pedido dele: sol e lua de verdade, nuvens, escurecer sem "cair de repente" (e clarear igual), e neblina ao amanhecer.
+- Sol e lua desenhados no próprio céu (`shaders/ceu.gdshader`): o sol é um disco quente com brilho em volta e deixa o horizonte alaranjado do lado dele ao nascer e ao se pôr; a lua é uma bola com manchas e crateras iluminada pelo próprio sol, então as fases saem sozinhas. Ciclo da lua: 8 dias (`Ceu.FASES_DA_LUA`); cheia, ela nasce no pôr do sol. Os dias contados vão no salvamento.
+- Cada um tem a sua luz (`LuzDoCeu` e `LuzDaLua`), que acende e apaga devagar com a altura dele. Antes a luz do sol se apagava de uma vez perto do horizonte e o céu caía para o preto em menos de um minuto; agora o escurecer leva umas 4 horas do jogo (2,5 minutos de verdade) e a noite plena começa às 21h (antes 20h). Noite de lua cheia é mais clara que noite de lua nova.
+- Nuvens 3D low poly (bolotas facetadas de base achatada) a 260–420 m, até 2 km em volta, iluminadas pelo sol (ou pela lua), tingidas pela hora e sumindo na cor do horizonte ao longe. Saíram as nuvens, o sol e a lua em pixel (`arte/ceu`).
+- Neblina do amanhecer: sobe às 4h30, fica forte das 5h45 às 6h45 e some até as 8h30 (neblina do mundo bem mais densa e clara, céu baixo leitoso, o sol aparecendo pálido) e manchas de névoa rasteira no chão em volta do jogador (`scripts/mundo/nevoa_rasteira.gd`).

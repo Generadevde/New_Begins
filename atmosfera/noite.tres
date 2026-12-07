@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1_whnf8")
 nome = "Noite"
-pleno_de = 20.0
-pleno_ate = 4.5
+pleno_de = 21.0
+pleno_ate = 4.0
 cor_da_luz = Color(0.4392, 0.4706, 0.7216, 1)
 energia_da_luz = 0.5
 cor_ambiente = Color(0.1412, 0.1255, 0.2353, 1)

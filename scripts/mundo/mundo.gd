@@ -56,6 +56,12 @@ func _ready() -> void:
 	fauna.preparar(planeta, jogador, ceu)
 	fauna.iluminacao = iluminacao
 	planeta.fauna = fauna
+	var nevoa := NevoaRasteira.new()
+	nevoa.name = "NevoaRasteira"
+	nevoa.ceu = ceu
+	nevoa.planeta = planeta
+	nevoa.jogador = jogador
+	add_child(nevoa)
 	jogador.fauna = fauna
 	jogador.construir = _construir
 	jogador.por_bloco = _por_bloco
@@ -91,6 +97,7 @@ func _ready() -> void:
 		var p: Array = salvo["posicao"]
 		var f: Array = salvo.get("frente", [0, 0, -1])
 		jogador.colocar(Vector3(p[0], p[1], p[2]), Vector3(f[0], f[1], f[2]))
+		ceu.dias = int(salvo.get("dias", 0))
 		ceu.ir_para(float(salvo.get("hora", 8.0)))
 	else:
 		jogador.colocar(ponto_inicial)

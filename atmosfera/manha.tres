@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1_a5ppi")
 nome = "Manhã"
-pleno_de = 6.0
-pleno_ate = 7.0
+pleno_de = 5.75
+pleno_ate = 7.25
 cor_da_luz = Color(1.0000, 0.8510, 0.6980, 1)
 energia_da_luz = 0.95
 cor_ambiente = Color(0.5451, 0.5412, 0.6275, 1)

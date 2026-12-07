@@ -29,6 +29,7 @@ static func salvar(mundo: Node) -> void:
 		"posicao": [jogador.global_position.x, jogador.global_position.y, jogador.global_position.z],
 		"frente": [jogador.frente.x, jogador.frente.y, jogador.frente.z],
 		"hora": mundo.ceu.hora,
+		"dias": mundo.ceu.dias,
 		"vida": jogador.vida if jogador.vivo else jogador.vida_max,
 		"inventario": jogador.inventario.para_salvar(),
 		"comidas": mundo.planeta.comidas,

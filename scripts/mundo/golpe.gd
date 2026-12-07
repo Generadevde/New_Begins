@@ -29,6 +29,13 @@ const GOLPES := {
 		"avanco": [0.0, 0.05, 0.15, 0.3, 0.7, 1.0, 0.55, 0.15],
 	},
 }
+## Golpe com arma na mão: o tempo todo do golpe é a recarga da arma (Itens),
+## repartido nestes pedaços; pega no IMPACTO_DA_ARMA.
+const PARTES_DA_ARMA := [0.15, 0.15, 0.12, 0.1, 0.2, 0.28]
+const AVANCO_DA_ARMA := [0.0, 0.35, 0.8, 1.0, 0.6, 0.25]
+const IMPACTO_DA_ARMA := 3
+const FOLEGO_DA_ARMA := 6.0
+
 const ANGULO_DO_GOLPE := 50.0
 const PARADA_NO_IMPACTO := 0.06  ## segundos que a mão "segura" quando acerta algo
 
@@ -41,16 +48,32 @@ var cansado := false  ## golpe dado sem fôlego: mais lento e mais fraco
 var _tempo := 0.0
 var _pegou := false
 var _proximo := ""  ## golpe pedido enquanto o atual terminava
+var _proximo_dados := {}
+var _atual := {}
 var _texturas := {}
 
 
-## Começa o golpe. Se outro estiver no fim, guarda o pedido para logo depois.
-func comecar(qual: String) -> void:
+## A linha de golpe de uma arma, montada com os números dela em Itens.
+static func dados_da_arma(id: String) -> Dictionary:
+	var arma: Dictionary = Itens.dados(id)["arma"]
+	var recarga := float(arma["recarga"])
+	var duracoes := []
+	for parte: float in PARTES_DA_ARMA:
+		duracoes.append(parte * recarga)
+	return {"arma": id, "duracoes": duracoes, "impacto": IMPACTO_DA_ARMA, "dano": arma["dano"],
+		"alcance": arma["alcance"], "folego": FOLEGO_DA_ARMA, "avanco": AVANCO_DA_ARMA}
+
+
+## Começa o golpe (o soco da tabela, ou o de uma arma com os dados dela). Se
+## outro estiver no fim, guarda o pedido para logo depois.
+func comecar(qual: String, dados_da_vez := {}) -> void:
 	if ativo:
-		if quadro >= GOLPES[nome]["impacto"]:
+		if quadro >= _atual["impacto"]:
 			_proximo = qual
+			_proximo_dados = dados_da_vez
 		return
-	var dados: Dictionary = GOLPES[qual]
+	var dados: Dictionary = dados_da_vez if not dados_da_vez.is_empty() else GOLPES[qual]
+	_atual = dados
 	cansado = jogador.folego < float(dados["folego"])
 	jogador.folego = maxf(jogador.folego - float(dados["folego"]), 0.0)
 	nome = qual
@@ -60,28 +83,42 @@ func comecar(qual: String) -> void:
 	_pegou = false
 
 
+## Golpe com arma (a mão continua fechada na arma; quem mexe é o HUD).
+func com_arma() -> bool:
+	return ativo and _atual.has("arma")
+
+
 ## Textura do quadro atual da animação.
 func textura() -> Texture2D:
 	var chave := "%s_%d" % [nome, quadro]
 	if not _texturas.has(chave):
-		_texturas[chave] = load(GOLPES[nome]["quadros"] % (quadro + 1))
+		_texturas[chave] = load(_atual["quadros"] % (quadro + 1))
 	return _texturas[chave]
 
 
 ## Ponto da imagem do quadro que fica preso no canto da tela.
 func ancora() -> Vector2:
-	return GOLPES[nome]["ancora"]
+	return _atual["ancora"]
 
 
-## Quanto a mão está avançada para o meio da tela agora (0 a 1).
+## Quanto a mão está avançada para o meio da tela agora (0 a 1), suave entre
+## um pedaço e o seguinte.
 func avanco() -> float:
-	return float(GOLPES[nome]["avanco"][quadro]) if ativo else 0.0
+	if not ativo:
+		return 0.0
+	var lista: Array = _atual["avanco"]
+	if not _atual.has("arma"):
+		return float(lista[quadro])
+	var duracao := float(_atual["duracoes"][quadro])
+	var t := clampf(_tempo / maxf(duracao, 0.001), 0.0, 1.0)
+	var seguinte := float(lista[mini(quadro + 1, lista.size() - 1)]) if quadro + 1 < lista.size() else 0.0
+	return lerpf(float(lista[quadro]), seguinte, t)
 
 
 func _process(delta: float) -> void:
 	if not ativo:
 		return
-	var dados: Dictionary = GOLPES[nome]
+	var dados: Dictionary = _atual
 	_tempo += delta
 	var duracao := float(dados["duracoes"][quadro]) * (1.5 if cansado else 1.0)
 	if _tempo < duracao:
@@ -97,8 +134,10 @@ func _process(delta: float) -> void:
 		quadro = 0
 		if not _proximo.is_empty():
 			var seguinte := _proximo
+			var seguinte_dados := _proximo_dados
 			_proximo = ""
-			comecar(seguinte)
+			_proximo_dados = {}
+			comecar(seguinte, seguinte_dados)
 
 
 ## Vê o que está na frente dos olhos, até o alcance do golpe.
@@ -126,6 +165,14 @@ func _acertar(dados: Dictionary) -> bool:
 		melhor.receber_golpe(dano, jogador.global_position)
 		jogador.tremer(1.0)
 		acertou.emit("ser", melhor.global_position)
+		return true
+
+	# depois os arbustos (quebram e soltam resina)
+	var planta := jogador.planeta.quebravel_na_mira(origem, frente, alcance)
+	if not planta.is_empty():
+		jogador.planeta.bater_na_planta(planta["chave"], planta["tipo"], planta["ponto"], dano)
+		jogador.tremer(0.7)
+		acertou.emit("planta", planta["ponto"])
 		return true
 
 	# depois o chão, pelo corpo de colisão do terreno

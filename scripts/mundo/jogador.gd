@@ -44,6 +44,8 @@ var fauna: Fauna
 var golpe: Golpe  ## golpes da mão esquerda
 var golpe_direito: Golpe  ## golpes da mão direita
 var _volta := {}  ## mão -> espaço para onde volta quando o item de duas mãos sai
+## Quem sabe construir (o mundo liga): recebe o tipo e devolve true se construiu.
+var construir: Callable
 var pressa := 1.0  ## multiplica a velocidade (ferramenta do modo dev para cruzar o planeta)
 
 var _camera: Camera3D
@@ -159,7 +161,15 @@ func golpear(mao := "esquerda") -> void:
 	if id.is_empty():
 		golpe_da(mao).comecar("soco")
 		return
-	var cura: float = Itens.dados(id).get("cura", 0.0)
+	var dados := Itens.dados(id)
+	if dados.has("arma"):
+		golpe_da(mao).comecar(id, Golpe.dados_da_arma(id))
+		return
+	if dados.has("constroi"):
+		if construir != null and construir.call(dados["constroi"]):
+			inventario.gastar(espaco_da(mao))
+		return
+	var cura: float = dados.get("cura", 0.0)
 	if cura > 0.0 and vida < vida_max:
 		vida = minf(vida + cura, vida_max)
 		inventario.gastar(espaco_da(mao))

@@ -36,6 +36,7 @@ var comidas := {}
 var tirados := {}
 ## Vida das árvores que já levaram golpe (só enquanto o jogo roda).
 var vida_das_arvores := {}
+var vida_das_plantas := {}  ## o mesmo para os arbustos
 var fauna: Fauna  ## para as árvores caídas soltarem madeira (o mundo liga)
 
 var _raizes: Array[Pedaco] = []
@@ -193,6 +194,46 @@ func pegavel_na_mira(origem: Vector3, frente: Vector3, alcance: float, angulo :=
 	return achou
 
 
+## O arbusto (planta que quebra) mais à frente do jogador, até o alcance.
+## Devolve {"chave", "ponto", "tipo"} ou {}.
+func quebravel_na_mira(origem: Vector3, frente: Vector3, alcance: float, angulo := 30.0) -> Dictionary:
+	var achou := {}
+	var melhor := INF
+	for p in _perto:
+		if p.centro.distance_squared_to(origem) > (alcance + p.tamanho) * (alcance + p.tamanho):
+			continue
+		for chave: String in p.quebraveis:
+			if tirados.has(chave):
+				continue
+			var onde: Vector3 = p.quebraveis[chave][2] + onde_normal(p.quebraveis[chave][2]) * 0.5
+			var para := onde - origem
+			var d := para.length()
+			if d > alcance + 0.6 or d < 0.01:
+				continue
+			var ang := rad_to_deg(frente.angle_to(para))
+			if ang < angulo and ang + d * 2.0 < melhor:
+				melhor = ang + d * 2.0
+				achou = {"chave": chave, "ponto": onde, "tipo": p.quebraveis[chave][0]}
+	return achou
+
+
+## Golpe num arbusto: perde vida e, quando acaba, some de vez e solta o que
+## Flora.QUEBRAVEIS diz.
+func bater_na_planta(chave: String, tipo: String, ponto: Vector3, dano: float) -> void:
+	var regra: Dictionary = Flora.QUEBRAVEIS[tipo]
+	var vida: float = vida_das_plantas.get(chave, regra["vida"]) - dano
+	if vida > 0.0:
+		vida_das_plantas[chave] = vida
+		return
+	vida_das_plantas.erase(chave)
+	tirados[chave] = true
+	_mostrar_planta(chave, false)
+	if fauna != null:
+		var faixa: Vector2i = regra["quantidade"]
+		for _i in randi_range(faixa.x, faixa.y):
+			fauna.soltar_item(regra["solta"], ponto + onde_normal(ponto) * 0.4, 1)
+
+
 func onde_normal(ponto: Vector3) -> Vector3:
 	return ponto.normalized()
 
@@ -346,6 +387,9 @@ func _receber_malhas() -> void:
 			for chave: String in p.pegaveis:
 				if tirados.has(chave):
 					p.mostrar_planta(p.pegaveis[chave][0], p.pegaveis[chave][1], false)
+			for chave: String in p.quebraveis:
+				if tirados.has(chave):
+					p.mostrar_planta(p.quebraveis[chave][0], p.quebraveis[chave][1], false)
 			for i in p.troncos_id.size():
 				var chave_da_arvore := "%s/%s" % [p.chave, p.troncos_id[i]]
 				if tirados.has(chave_da_arvore):

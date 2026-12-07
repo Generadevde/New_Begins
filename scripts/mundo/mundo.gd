@@ -8,6 +8,7 @@ var ceu: Ceu
 var planeta: Planeta
 var mapa_local: MapaLocal
 var fauna: Fauna
+var construcoes: Node3D  ## bancadas e o que mais o jogador construir
 var ponto_inicial := Vector3.RIGHT  ## onde o jogador começa e renasce
 var carregando := true
 
@@ -28,6 +29,9 @@ func _ready() -> void:
 	add_child(planeta)
 	planeta.preparar(semente)
 	mapa_local = MapaLocal.new(planeta.gerador)
+	construcoes = Node3D.new()
+	construcoes.name = "Construcoes"
+	add_child(construcoes)
 	jogador = Jogador.new()
 	jogador.name = "Jogador"
 	jogador.planeta = planeta
@@ -39,6 +43,7 @@ func _ready() -> void:
 	fauna.preparar(planeta, jogador, ceu)
 	planeta.fauna = fauna
 	jogador.fauna = fauna
+	jogador.construir = _construir
 	jogador.morreu.connect(_ao_jogador_morrer)
 
 	ponto_inicial = _ponto_de_partida()
@@ -52,6 +57,10 @@ func _ready() -> void:
 	if salvo.has("tirados"):
 		for chave: String in salvo["tirados"]:
 			planeta.tirados[chave] = true
+	for c: Dictionary in salvo.get("construcoes", []):
+		var cp: Array = c["posicao"]
+		if Construcao.TIPOS.has(c.get("tipo", "")):
+			_por_construcao(c["tipo"], Vector3(cp[0], cp[1], cp[2]))
 	for item: Dictionary in salvo.get("itens_no_chao", []):
 		var p: Array = item["posicao"]
 		fauna.repor_item(item["id"], Vector3(p[0], p[1], p[2]), int(item["quantidade"]), float(item["restante"]))
@@ -64,6 +73,31 @@ func _ready() -> void:
 		jogador.colocar(ponto_inicial)
 	jogador.set_physics_process(false)
 	planeta.foco = jogador.global_position
+
+
+## Segurando um item que constrói, o clique põe a construção no chão para
+## onde o jogador olha (até ALCANCE_DE_CONSTRUIR). Devolve true se construiu.
+const ALCANCE_DE_CONSTRUIR := 4.5
+
+func _construir(tipo: String) -> bool:
+	var camera := get_viewport().get_camera_3d()
+	var origem := camera.global_position
+	var pergunta := PhysicsRayQueryParameters3D.create(origem, origem - camera.global_basis.z * ALCANCE_DE_CONSTRUIR)
+	var achou := get_world_3d().direct_space_state.intersect_ray(pergunta)
+	if achou.is_empty():
+		return false
+	var ponto: Vector3 = achou["position"]
+	if ponto.length() < planeta.gerador.raio + 0.3:  # não constrói dentro d'água
+		return false
+	_por_construcao(tipo, ponto)
+	return true
+
+
+func _por_construcao(tipo: String, ponto: Vector3) -> void:
+	var c := Construcao.new()
+	c.name = "Construcao"
+	construcoes.add_child(c)
+	c.preparar(tipo, ponto)
 
 
 func _process(_delta: float) -> void:

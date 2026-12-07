@@ -23,6 +23,11 @@ const COMESTIVEIS := ["capim", "flores"]
 ## O que o jogador pega do chão com um clique, e o item que vira.
 const PEGAVEIS := {"pedra": "pedra"}
 
+## Plantas que quebram com golpe: vida e o que soltam (de x a y itens).
+const QUEBRAVEIS := {
+	"arbusto": {"vida": 10.0, "solta": "resina", "quantidade": Vector2i(2, 4)},
+}
+
 ## Árvores: vida, quando tombam, quando começam a soltar madeira e quanta.
 const ARVORE_VIDA := 100.0
 const ARVORE_TOMBA := 70.0  ## com a vida neste ponto ou abaixo, a árvore cai

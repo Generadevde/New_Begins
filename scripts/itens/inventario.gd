@@ -12,9 +12,10 @@ signal mudou
 const ESPACOS := 30
 const NA_BARRA := 10  ## os primeiros espaços, que ficam na barra de itens
 const EQUIPAMENTO := ["cabeca", "tronco", "pernas", "maos", "acessorio_1", "acessorio_2"]
-## Os 3 espaços de criação do painel ("bancada_0" a "bancada_2"): o que está
-## neles volta para a bolsa quando o painel fecha.
-const BANCADA := ["bancada_0", "bancada_1", "bancada_2"]
+## Os espaços de criação do painel ("bancada_0" a "bancada_3"; o 4º só vale
+## perto de uma bancada construída): o que está neles volta para a bolsa
+## quando o painel fecha.
+const BANCADA := ["bancada_0", "bancada_1", "bancada_2", "bancada_3"]
 
 var espacos: Array = []
 var equipamento := {}

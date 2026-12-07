@@ -44,6 +44,8 @@ var troncos_id := PackedStringArray()  ## "tipo/indice" de cada tronco, para a c
 var comiveis := {}
 ## Coisas que o jogador pega no chão (pedras): chave -> [tipo, indice, ponto]
 var pegaveis := {}
+## Plantas que quebram com golpe (arbustos): chave -> [tipo, indice, ponto]
+var quebraveis := {}
 var chave := ""  ## endereço do pedaço: face/ix/iy
 
 var _malha: MeshInstance3D
@@ -266,6 +268,9 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 		if tipo in Flora.PEGAVEIS:
 			for i in lugares.size():
 				pegaveis["%s/%s/%d" % [chave, tipo, i]] = [tipo, i, centro + (lugares[i] as Transform3D).origin]
+		if tipo in Flora.QUEBRAVEIS:
+			for i in lugares.size():
+				quebraveis["%s/%s/%d" % [chave, tipo, i]] = [tipo, i, centro + (lugares[i] as Transform3D).origin]
 		var visual := MultiMeshInstance3D.new()
 		visual.name = tipo.capitalize()
 		visual.multimesh = conjunto

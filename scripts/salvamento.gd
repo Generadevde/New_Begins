@@ -19,6 +19,9 @@ static func salvar(mundo: Node) -> void:
 	for item: ItemNoChao in mundo.fauna.itens_no_chao():
 		var p := item.global_position
 		no_chao.append({"id": item.id, "quantidade": item.quantidade, "posicao": [p.x, p.y, p.z], "restante": item.restante})
+	var construidas := []
+	for c: Construcao in mundo.construcoes.get_children():
+		construidas.append(c.para_salvar())
 	var dados := {
 		"versao_do_gerador": GeradorDoPlaneta.VERSAO,
 		"semente": mundo.planeta.gerador.semente,
@@ -31,6 +34,7 @@ static func salvar(mundo: Node) -> void:
 		"comidas": mundo.planeta.comidas,
 		"tirados": mundo.planeta.tirados,
 		"itens_no_chao": no_chao,
+		"construcoes": construidas,
 	}
 	var arquivo := FileAccess.open(CAMINHO, FileAccess.WRITE)
 	if arquivo != null:

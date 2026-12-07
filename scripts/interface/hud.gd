@@ -20,6 +20,9 @@ const CAMINHO_DO_GOLPE := Vector2(190, -45)  ## para onde a mão anda no golpe, 
 ## onde fica o "túnel" do punho fechado (onde o item passa), em pixels da arte
 const PEGA_ESQUERDA := Vector2(112, 52)
 const PEGA_DIREITA := Vector2(30, 40)
+## golpe com arma: quanto a mão anda (esquerda; a direita é espelhada) e quanto a arma gira
+const CAMINHO_DA_ARMA := Vector2(140, 10)
+const GIRO_DA_ARMA := 75.0
 
 var jogador: Jogador
 
@@ -78,7 +81,11 @@ func _process(delta: float) -> void:
 	# as mãos balançam com o passo
 	var balanco := jogador.balanco()
 	var golpe := jogador.golpe
-	if golpe.ativo:
+	if golpe.com_arma():
+		# com arma a mão fica fechada nela e avança para o meio da tela
+		_trocar_textura(_mao_esquerda, _textura_segurando)
+		_mao_esquerda.position = _base_mao(_mao_esquerda, true) + CAMINHO_DA_ARMA * golpe.avanco()
+	elif golpe.ativo:
 		# no golpe a mão troca pelos quadros da animação, com o canto da manga
 		# preso no canto da tela, e anda para o meio da tela
 		_trocar_textura(_mao_esquerda, golpe.textura())
@@ -90,7 +97,11 @@ func _process(delta: float) -> void:
 		_mao_esquerda.position = _base_mao(_mao_esquerda, true) + Vector2(balanco.x, balanco.y) * 9.0
 	# a mão direita usa os mesmos quadros do soco, espelhados
 	var golpe_d := jogador.golpe_direito
-	if golpe_d.ativo:
+	if golpe_d.com_arma():
+		_trocar_textura(_mao_direita, _textura_segurando_direita)
+		_mao_direita.flip_h = false
+		_mao_direita.position = _base_mao(_mao_direita, false) + Vector2(-CAMINHO_DA_ARMA.x, CAMINHO_DA_ARMA.y) * golpe_d.avanco()
+	elif golpe_d.ativo:
 		_trocar_textura(_mao_direita, golpe_d.textura())
 		_mao_direita.flip_h = true
 		var canto_d := Vector2(size.x + 14.0, size.y + 16.0)
@@ -103,8 +114,8 @@ func _process(delta: float) -> void:
 		_mao_direita.position = _base_mao(_mao_direita, false) + Vector2(-balanco.x, balanco.y) * 9.0
 	# o item de cada mão fica preso no punho fechado, desenhado atrás da mão:
 	# só as pontas aparecem, saindo por cima e por baixo dos dedos
-	_segurar(_na_mao, jogador.item_na_mao("esquerda"), golpe.ativo, _mao_esquerda, PEGA_ESQUERDA, false)
-	_segurar(_na_mao_direita, jogador.item_na_mao("direita"), golpe_d.ativo, _mao_direita, PEGA_DIREITA, true)
+	_segurar(_na_mao, jogador.item_na_mao("esquerda"), golpe.ativo and not golpe.com_arma(), _mao_esquerda, PEGA_ESQUERDA, false, golpe.avanco() if golpe.com_arma() else 0.0)
+	_segurar(_na_mao_direita, jogador.item_na_mao("direita"), golpe_d.ativo and not golpe_d.com_arma(), _mao_direita, PEGA_DIREITA, true, golpe_d.avanco() if golpe_d.com_arma() else 0.0)
 
 	_vida.size.x = MIOLO_VIDA.size.x * clampf(jogador.vida / jogador.vida_max, 0.0, 1.0)
 	var falta := 1.0 - clampf(jogador.folego / jogador.folego_max, 0.0, 1.0)
@@ -162,7 +173,7 @@ func _criar_maos() -> void:
 
 ## Põe o item no punho: tamanho, ângulo e ponto de pega vêm de Itens
 ## ("na_mao"); na mão direita tudo fica espelhado.
-func _segurar(figura: TextureRect, id: String, socando: bool, mao: TextureRect, pega: Vector2, direita: bool) -> void:
+func _segurar(figura: TextureRect, id: String, socando: bool, mao: TextureRect, pega: Vector2, direita: bool, golpe := 0.0) -> void:
 	figura.visible = not id.is_empty() and not socando
 	if not figura.visible:
 		return
@@ -176,7 +187,9 @@ func _segurar(figura: TextureRect, id: String, socando: bool, mao: TextureRect, 
 	figura.pivot_offset = figura.size * ponto
 	figura.flip_h = direita
 	figura.z_index = 1 if jeito.get("frente", false) else 0
-	figura.rotation = deg_to_rad(float(jeito["angulo"]) * (-1.0 if direita else 1.0))
+	# no golpe com arma ela gira para o meio da tela
+	var angulo := float(jeito["angulo"]) + GIRO_DA_ARMA * golpe
+	figura.rotation = deg_to_rad(angulo * (-1.0 if direita else 1.0))
 	figura.position = mao.position + pega * ESCALA_MAOS - figura.pivot_offset
 
 

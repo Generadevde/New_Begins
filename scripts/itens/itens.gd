@@ -10,6 +10,10 @@ extends RefCounted
 ##   equipa   onde se veste: "cabeca", "tronco", "pernas", "maos" ou
 ##            "acessorio" (anéis e brincos). Sem ele, não se equipa.
 ##   duas_maos  true se o item ocupa as duas mãos (a outra mão pega junto)
+##   arma     golpe com o item: {"dano", "recarga" (segundos entre golpes),
+##            "alcance" (metros a partir dos olhos; o soco alcança 1,9)}
+##   constroi o que vira quando, segurando o item, se clica no chão
+##            (ver Construcao)
 ##   na_mao   como a mão segura: {"imagem" (opcional: desenho maior para a
 ##            mão; sem ela usa o ícone), "escala", "angulo" (graus), "pega"
 ##            (ponto do desenho, de 0 a 1, que fica no meio do punho),
@@ -20,10 +24,28 @@ extends RefCounted
 const DADOS := {
 	"linguica": {"nome": "Linguiça", "icone": "res://arte/itens/linguica.png", "pilha": 20, "cura": 10.0,
 		"na_mao": {"imagem": "res://arte/itens/linguica_mao.png", "escala": 2.0, "angulo": -65.0, "pega": Vector2(0.5, 0.5)}},
-	"madeira": {"nome": "Madeira", "icone": "res://arte/itens/madeira.png", "pilha": 20,
+	"madeira": {"nome": "Tora de madeira", "icone": "res://arte/itens/madeira.png", "pilha": 20,
 		"na_mao": {"escala": 1.8, "angulo": -10.0, "pega": Vector2(0.55, 0.6), "frente": true}},
 	"pedra": {"nome": "Pedra", "icone": "res://arte/itens/pedra.png", "pilha": 20,
 		"na_mao": {"escala": 1.6, "angulo": 0.0, "pega": Vector2(0.5, 0.6), "frente": true}},
+	"madeira_refinada": {"nome": "Madeira refinada", "icone": "res://arte/itens/madeira_refinada.png", "pilha": 20,
+		"na_mao": {"escala": 1.6, "angulo": 0.0, "pega": Vector2(0.5, 0.6), "frente": true}},
+	"cabo": {"nome": "Cabo de madeira", "icone": "res://arte/itens/cabo.png", "pilha": 20,
+		"na_mao": {"escala": 2.0, "angulo": 45.0, "pega": Vector2(0.5, 0.5)}},
+	"resina": {"nome": "Resina vegetal", "icone": "res://arte/itens/resina.png", "pilha": 20,
+		"na_mao": {"escala": 2.0, "angulo": 0.0, "pega": Vector2(0.5, 0.6), "frente": true}},
+	"faca": {"nome": "Faca simples", "icone": "res://arte/itens/faca.png", "pilha": 1,
+		"arma": {"dano": 8.0, "recarga": 0.8, "alcance": 1.9},
+		"na_mao": {"imagem": "res://arte/itens/faca_mao.png", "escala": 2.0, "angulo": -20.0, "pega": Vector2(0.5, 0.8)}},
+	"machado_de_pedra": {"nome": "Machado de pedra", "icone": "res://arte/itens/machado.png", "pilha": 1,
+		"arma": {"dano": 20.0, "recarga": 1.5, "alcance": 2.9},
+		"na_mao": {"imagem": "res://arte/itens/machado_mao.png", "escala": 2.0, "angulo": -20.0, "pega": Vector2(0.4, 0.8)}},
+	"lanca": {"nome": "Lança", "icone": "res://arte/itens/lanca.png", "pilha": 1,
+		"arma": {"dano": 15.0, "recarga": 1.2, "alcance": 3.9},
+		"na_mao": {"imagem": "res://arte/itens/lanca_mao.png", "escala": 2.0, "angulo": -20.0, "pega": Vector2(0.5, 0.62)}},
+	"bancada": {"nome": "Bancada de trabalho primitiva", "icone": "res://arte/itens/bancada.png", "pilha": 1,
+		"constroi": "bancada",
+		"na_mao": {"escala": 1.4, "angulo": 0.0, "pega": Vector2(0.5, 0.6), "frente": true}},
 }
 
 ## Jeito de segurar quando o item não diz o seu.

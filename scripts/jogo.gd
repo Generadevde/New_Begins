@@ -15,7 +15,6 @@ var _depurador: DepuradorDeAtmosfera
 var _depurador_do_planeta: DepuradorDoPlaneta
 var _gradacao := ShaderMaterial.new()
 var _aviso: Label
-var _ascii: ColorRect
 var _ate_salvar := SALVAR_A_CADA
 
 
@@ -40,18 +39,6 @@ func _ready() -> void:
 	tela.add_child(_mundo)
 	_mundo.pronto.connect(_ao_ficar_pronto)
 	_mundo.jogador.morreu.connect(_ao_morrer)
-
-	# modo ASCII (teste): F7 liga e desliga. Fica por cima do mundo e embaixo do HUD.
-	_ascii = ColorRect.new()
-	_ascii.name = "ModoAscii"
-	_ascii.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_ascii.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var material_ascii := ShaderMaterial.new()
-	material_ascii.shader = preload("res://shaders/ascii.gdshader")
-	material_ascii.set_shader_parameter("glifos", preload("res://arte/ascii/glifos.png"))
-	_ascii.material = material_ascii
-	_ascii.visible = false
-	add_child(_ascii)
 
 	_hud = Hud.new()
 	_hud.name = "Hud"
@@ -104,8 +91,6 @@ func _process(delta: float) -> void:
 	_gradacao.set_shader_parameter("contraste", atmosfera.contraste)
 	_gradacao.set_shader_parameter("brilho", atmosfera.brilho)
 	_hud.aplicar_atmosfera(atmosfera)
-	if _ascii.visible:
-		(_ascii.material as ShaderMaterial).set_shader_parameter("tempo_da_agua", Time.get_ticks_msec() / 1500.0)
 	# com algum painel de depuração aberto, o mouse fica solto para clicar nele
 	var solto := _painel_aberto()
 	if solto != (Input.mouse_mode == Input.MOUSE_MODE_VISIBLE):
@@ -119,9 +104,6 @@ func _process(delta: float) -> void:
 
 func _input(evento: InputEvent) -> void:
 	var preso := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_F7:
-		_ascii.visible = not _ascii.visible
-		return
 	if evento is InputEventMouseMotion and preso and not _mundo.carregando:
 		_mundo.jogador.olhar(evento.relative)
 	elif evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT and preso and not _mundo.carregando:

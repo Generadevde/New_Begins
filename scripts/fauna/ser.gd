@@ -16,7 +16,7 @@ var vivo := true
 var frente := Vector3.FORWARD  ## rumo do corpo, rente ao chão
 var raio_do_corpo := 0.45  ## para empurrar e para ser acertado
 var giro_maximo := 4.0  ## radianos por segundo que consegue virar
-var visual: VisualDoSer
+var visual: CorpoDoSer
 
 
 func _ready() -> void:

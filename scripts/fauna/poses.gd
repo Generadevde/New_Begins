@@ -1,0 +1,159 @@
+class_name Poses
+extends RefCounted
+## Animações dos seres em 3D, feitas por código. Cada função recebe o nome da
+## animação e o tempo (segundos) e devolve, para cada parte que mexe,
+## [giro (x, y, z em radianos), desvio da posição (metros)].
+##
+## Dentro de cada parte: x é para o lado, y para cima e z para a frente.
+## Girar em x: uma parte que aponta para cima (tronco, cabeça) inclina para a
+## frente com valor positivo; uma que aponta para baixo (perna, braço) vai
+## para a frente com valor negativo.
+
+
+## Pose da espécie (nome da função aqui) na animação e no tempo dados.
+static func de(especie: String, animacao: String, t: float) -> Dictionary:
+	match especie:
+		"esqueleto":
+			return esqueleto(animacao, t)
+		"porco":
+			return porco(animacao, t)
+	return {}
+
+
+## Valor de uma curva feita de pontos [tempo, valor], com passagem suave.
+static func curva(t: float, pontos: Array) -> float:
+	if t <= pontos[0][0]:
+		return pontos[0][1]
+	for i in range(1, pontos.size()):
+		if t <= pontos[i][0]:
+			var a: Array = pontos[i - 1]
+			var b: Array = pontos[i]
+			var k := smoothstep(0.0, 1.0, (t - a[0]) / maxf(b[0] - a[0], 0.0001))
+			return lerpf(a[1], b[1], k)
+	return pontos[-1][1]
+
+
+static func esqueleto(animacao: String, t: float) -> Dictionary:
+	match animacao:
+		"parado":
+			var r := sin(t * 1.8)
+			return {
+				"tronco": [Vector3(0.08 + 0.03 * r, 0, 0)],
+				"cabeca": [Vector3(0.05 - 0.04 * r, sin(t * 0.7) * 0.25, 0.03 * r)],
+				"braco_e": [Vector3(0.02 * r, 0, -0.05)],
+				"braco_d": [Vector3(-0.1 - 0.02 * r, 0, 0.05)],
+				"antebraco_d": [Vector3(-0.35, 0, 0)],
+			}
+		"andar":
+			var w := t * TAU * 1.1
+			var s := sin(w)
+			return {
+				"quadril": [Vector3(0, 0.08 * s, 0), Vector3(0, 0.025 * absf(cos(w)), 0)],
+				"tronco": [Vector3(0.16, -0.1 * s, 0)],
+				"cabeca": [Vector3(0.0, 0.08 * s, 0)],
+				"coxa_e": [Vector3(-0.45 * s, 0, 0)],
+				"coxa_d": [Vector3(0.45 * s, 0, 0)],
+				"canela_e": [Vector3(0.55 * maxf(0.0, cos(w)), 0, 0)],
+				"canela_d": [Vector3(0.55 * maxf(0.0, -cos(w)), 0, 0)],
+				"braco_e": [Vector3(0.35 * s, 0, -0.05)],
+				"antebraco_e": [Vector3(-0.25, 0, 0)],
+				"braco_d": [Vector3(-0.2 - 0.15 * s, 0, 0.05)],
+				"antebraco_d": [Vector3(-0.45, 0, 0)],
+			}
+		"atacar":  # 0,75 s; a espada pega em 0,42 s
+			var braco := curva(t, [[0.0, -0.2], [0.3, -2.6], [0.4, -2.7], [0.5, 0.0], [0.58, 0.15], [0.75, -0.2]])
+			var cotovelo := curva(t, [[0.0, -0.4], [0.3, -1.1], [0.42, -0.2], [0.58, -0.3], [0.75, -0.4]])
+			var lomba := curva(t, [[0.0, 0.1], [0.3, -0.12], [0.45, 0.4], [0.75, 0.12]])
+			var torce := curva(t, [[0.0, 0.0], [0.3, -0.35], [0.45, 0.25], [0.75, 0.0]])
+			return {
+				"tronco": [Vector3(lomba, torce, 0)],
+				"cabeca": [Vector3(-lomba * 0.4, -torce * 0.5, 0)],
+				"braco_d": [Vector3(braco, 0, 0.15)],
+				"antebraco_d": [Vector3(cotovelo, 0, 0)],
+				"braco_e": [Vector3(0.3, 0, -0.35)],
+				"coxa_e": [Vector3(-0.3, 0, 0)],
+				"coxa_d": [Vector3(0.25, 0, 0)],
+				"canela_e": [Vector3(0.25, 0, 0)],
+			}
+		"dano":  # 0,42 s
+			var golpe := curva(t, [[0.0, 0.0], [0.1, 1.0], [0.42, 0.0]])
+			return {
+				"tronco": [Vector3(-0.35 * golpe, 0.15 * golpe, 0)],
+				"cabeca": [Vector3(-0.4 * golpe, 0, 0.2 * golpe)],
+				"braco_e": [Vector3(-0.5 * golpe, 0, -0.3 * golpe)],
+				"braco_d": [Vector3(-0.3 * golpe, 0, 0.3 * golpe)],
+				"quadril": [Vector3.ZERO, Vector3(0, 0, -0.08 * golpe)],
+			}
+		"morrer":  # desmonta: cai de joelhos e os ossos se espalham no chão
+			var c := curva(t, [[0.0, 0.0], [0.5, 0.45], [1.2, 1.0]])
+			var j := curva(t, [[0.0, 0.0], [0.5, 1.0], [1.2, 1.0]])
+			return {
+				"quadril": [Vector3(-0.3 * c, 0, 0.2 * c), Vector3(0, -0.85 * c, 0.05 * c)],
+				"tronco": [Vector3(1.25 * c, 0.3 * c, 0.2 * c), Vector3(0, -0.05 * c, 0)],
+				"cabeca": [Vector3(0.6 * c, 0.8 * c, 0.9 * c), Vector3(0.12 * c, -0.25 * c, 0.25 * c)],
+				"coxa_e": [Vector3(-1.4 * j, 0, -0.4 * c)],
+				"coxa_d": [Vector3(-1.2 * j, 0, 0.5 * c)],
+				"canela_e": [Vector3(1.6 * j, 0, 0)],
+				"canela_d": [Vector3(1.4 * j, 0, 0)],
+				"braco_e": [Vector3(-0.6 * c, 0, -1.2 * c)],
+				"braco_d": [Vector3(-1.0 * c, 0, 1.1 * c)],
+				"antebraco_d": [Vector3(0.4 * c, 0, 0)],
+			}
+	return {}
+
+
+static func porco(animacao: String, t: float) -> Dictionary:
+	match animacao:
+		"parado":
+			var r := sin(t * 1.6)
+			return {
+				"corpo": [Vector3.ZERO, Vector3(0, 0.006 * r, 0)],
+				"cabeca": [Vector3(0.05 + 0.05 * r, 0.25 * sin(t * 0.5), 0)],
+				"rabo": [Vector3(0, 0.4 * sin(t * 6.0), 0)],
+			}
+		"andar", "correr":
+			var correndo := animacao == "correr"
+			var w := t * TAU * (2.2 if correndo else 1.1)
+			var a := 0.65 if correndo else 0.35
+			var s := sin(w)
+			# andando: pares em diagonal; correndo: as da frente juntas e as de trás juntas
+			var frente_e := s
+			var frente_d := s if correndo else -s
+			var tras_e := -s if correndo else -s
+			var tras_d := -s if correndo else s
+			return {
+				"corpo": [Vector3((0.1 * cos(w)) if correndo else 0.0, 0, 0.03 * s), Vector3(0, (0.06 if correndo else 0.02) * absf(cos(w)), 0)],
+				"cabeca": [Vector3(0.06 * sin(w * 2.0) + (0.1 if correndo else 0.0), 0, 0)],
+				"pata_fe": [Vector3(-a * frente_e, 0, 0)],
+				"pata_fd": [Vector3(-a * frente_d, 0, 0)],
+				"pata_te": [Vector3(-a * tras_e, 0, 0)],
+				"pata_td": [Vector3(-a * tras_d, 0, 0)],
+				"rabo": [Vector3(0, 0.5 * sin(w * 2.0), 0)],
+			}
+		"comer":  # 1,5 s: abaixa, fuça o chão e levanta
+			var baixa := curva(t, [[0.0, 0.0], [0.3, 1.0], [1.2, 1.0], [1.5, 0.0]])
+			var fuca := sin(t * 18.0) * 0.08 * baixa
+			return {
+				"cabeca": [Vector3(0.75 * baixa + fuca, 0.1 * sin(t * 5.0) * baixa, 0)],
+				"corpo": [Vector3(0.08 * baixa, 0, 0)],
+				"pata_fe": [Vector3(0.12 * baixa, 0, 0)],
+				"pata_fd": [Vector3(0.12 * baixa, 0, 0)],
+				"rabo": [Vector3(0, 0.6 * sin(t * 9.0), 0)],
+			}
+		"dano":  # 0,43 s: encolhe e levanta a cabeça
+			var g := curva(t, [[0.0, 0.0], [0.1, 1.0], [0.43, 0.0]])
+			return {
+				"corpo": [Vector3(-0.2 * g, 0, 0.25 * g), Vector3(0, 0.05 * g, 0)],
+				"cabeca": [Vector3(-0.5 * g, 0.3 * g, 0)],
+				"pata_fe": [Vector3(-0.4 * g, 0, 0)],
+				"pata_fd": [Vector3(-0.3 * g, 0, 0)],
+			}
+		"morto":
+			return {
+				"pata_fe": [Vector3(-0.4, 0, -0.2)],
+				"pata_fd": [Vector3(-0.3, 0, 0.2)],
+				"pata_te": [Vector3(0.4, 0, -0.2)],
+				"pata_td": [Vector3(0.3, 0, 0.2)],
+				"cabeca": [Vector3(0.2, 0, 0)],
+			}
+	return {}

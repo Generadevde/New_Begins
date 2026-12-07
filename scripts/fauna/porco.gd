@@ -5,18 +5,18 @@ extends Ser
 ## e foge correndo para o lado contrário de quem bateu. Ao morrer, deixa de 2
 ## a 5 linguiças.
 
-## Arte do PixelLab (ver ferramentas/tratar_pixellab.py), cada animação nas
-## cinco vistas; o lado esquerdo é o direito espelhado.
+## Modelo low poly (ferramentas/lowpoly/seres_sombrios.py); as animações são
+## feitas por código em Poses.porco.
 const APARENCIA := {
-	"pasta": "res://arte/seres/porco/",
-	"pixels_por_metro": 70.0 / 0.95,  # o porco de lado tem 70 px de altura = 0,95 m
+	"modelo": "res://modelos/seres/porco.glb",
+	"poses": "porco",
 	"animacoes": {
-		"parado": {"vistas": {"lado": "parado_lado", "frente": "parado_frente", "tres_quartos_frente": "parado_tres_quartos_frente", "tres_quartos_costas": "parado_tres_quartos_costas", "costas": "parado_costas"}, "quadro": 0},
-		"andar": {"vistas": {"lado": "andar_lado", "frente": "andar_frente", "tres_quartos_frente": "andar_tres_quartos_frente", "tres_quartos_costas": "andar_tres_quartos_costas", "costas": "andar_costas"}, "fps": 9.0},
-		"correr": {"vistas": {"lado": "correr_lado", "frente": "correr_frente", "tres_quartos_frente": "correr_tres_quartos_frente", "tres_quartos_costas": "correr_tres_quartos_costas", "costas": "correr_costas"}, "fps": 16.0},
-		"comer": {"vistas": {"lado": "comer_lado", "frente": "comer_frente", "tres_quartos_frente": "comer_tres_quartos_frente", "tres_quartos_costas": "comer_tres_quartos_costas", "costas": "comer_costas"}, "fps": 6.0, "repete": false},
-		"dano": {"vistas": {"lado": "dano_lado", "frente": "dano_frente", "tres_quartos_frente": "dano_tres_quartos_frente", "tres_quartos_costas": "dano_tres_quartos_costas", "costas": "dano_costas"}, "fps": 14.0, "repete": false},
-		"morto": {"vistas": {"lado": "parado_lado", "frente": "parado_frente", "tres_quartos_frente": "parado_tres_quartos_frente", "tres_quartos_costas": "parado_tres_quartos_costas", "costas": "parado_costas"}, "quadro": 0},
+		"parado": {"fps": 1.0},
+		"andar": {"fps": 9.0},
+		"correr": {"fps": 16.0},
+		"comer": {"fps": 6.0, "quadros": 9, "repete": false},
+		"dano": {"fps": 14.0, "quadros": 6, "repete": false},
+		"morto": {"fps": 1.0},
 	},
 }
 
@@ -53,7 +53,7 @@ func _ready() -> void:
 	raio_do_corpo = 0.55
 	giro_maximo = 3.0
 	fome = randf_range(0.0, 45.0)
-	visual = VisualDoSer.new()
+	visual = CorpoDoSer.new()
 	visual.name = "Visual"
 	add_child(visual)
 	visual.preparar(self, APARENCIA)

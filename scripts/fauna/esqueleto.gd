@@ -4,17 +4,17 @@ extends Ser
 ## ele chega a menos de 20 m; sem jogador por perto, caça porcos. Bate com a
 ## espada. Quando o sol nasce, desmorona.
 
-## Arte do PixelLab (ver ferramentas/tratar_pixellab.py), cada animação nas
-## cinco vistas; o lado esquerdo é o direito espelhado.
+## Modelo low poly (ferramentas/lowpoly/seres_sombrios.py); as animações são
+## feitas por código em Poses.esqueleto.
 const APARENCIA := {
-	"pasta": "res://arte/seres/esqueleto/",
-	"pixels_por_metro": 123.0 / 1.75,  # 123 px de altura = 1,75 m
+	"modelo": "res://modelos/seres/esqueleto.glb",
+	"poses": "esqueleto",
 	"animacoes": {
-		"parado": {"vistas": {"lado": "parado_lado", "frente": "parado_frente", "tres_quartos_frente": "parado_tres_quartos_frente", "tres_quartos_costas": "parado_tres_quartos_costas", "costas": "parado_costas"}, "fps": 6.0},
-		"andar": {"vistas": {"lado": "andar_lado", "frente": "andar_frente", "tres_quartos_frente": "andar_tres_quartos_frente", "tres_quartos_costas": "andar_tres_quartos_costas", "costas": "andar_costas"}, "fps": 8.0},
-		"atacar": {"vistas": {"lado": "atacar_lado", "frente": "atacar_frente", "tres_quartos_frente": "atacar_tres_quartos_frente", "tres_quartos_costas": "atacar_tres_quartos_costas", "costas": "atacar_costas"}, "fps": 12.0, "repete": false},
-		"dano": {"vistas": {"lado": "dano_lado", "frente": "dano_frente", "tres_quartos_frente": "dano_tres_quartos_frente", "tres_quartos_costas": "dano_tres_quartos_costas", "costas": "dano_costas"}, "fps": 12.0, "repete": false},
-		"morrer": {"vistas": {"lado": "morrer_lado", "frente": "morrer_frente", "tres_quartos_frente": "morrer_tres_quartos_frente", "tres_quartos_costas": "morrer_tres_quartos_costas", "costas": "morrer_costas"}, "fps": 9.0, "repete": false},
+		"parado": {"fps": 6.0},
+		"andar": {"fps": 8.0},
+		"atacar": {"fps": 12.0, "quadros": 9, "repete": false},
+		"dano": {"fps": 12.0, "quadros": 5, "repete": false},
+		"morrer": {"fps": 10.0, "quadros": 12, "repete": false},
 	},
 }
 
@@ -44,7 +44,7 @@ func _ready() -> void:
 	vida_max = VIDA
 	raio_do_corpo = 0.4
 	giro_maximo = 5.0
-	visual = VisualDoSer.new()
+	visual = CorpoDoSer.new()
 	visual.name = "Visual"
 	add_child(visual)
 	visual.preparar(self, APARENCIA)

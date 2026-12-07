@@ -39,7 +39,7 @@ const DADOS := {
 	"faca": {"nome": "Faca simples", "icone": "res://arte/itens/faca.png", "pilha": 1,
 		"arma": {"dano": 8.0, "recarga": 0.8, "alcance": 1.9, "golpe": "estocada"},
 		"modelo": "res://modelos/itens/faca.glb", "na_mao": {"giro": Vector3(-25, 0, 0)}},
-	"machado_de_pedra": {"nome": "Machado de pedra", "icone": "res://arte/itens/machado.png", "pilha": 1, "duas_maos": true,
+	"machado_de_pedra": {"nome": "Machado de pedra", "icone": "res://arte/itens/machado_de_pedra.png", "pilha": 1, "duas_maos": true,
 		"arma": {"dano": 20.0, "recarga": 1.5, "alcance": 2.9, "golpe": "diagonal", "bonus_madeira": 1.3},
 		"modelo": "res://modelos/itens/machado_de_pedra.glb", "na_mao": {"entre_maos": 0.34}},
 	"lanca": {"nome": "Lança", "icone": "res://arte/itens/lanca.png", "pilha": 1, "duas_maos": true,

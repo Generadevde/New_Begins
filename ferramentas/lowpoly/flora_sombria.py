@@ -164,24 +164,35 @@ def outono():
 # ---------------------------------------------------------------- arbusto (dá resina)
 def arbusto():
     m.limpar()
-    folhas = [s.mat("a%d" % i, c, 0.95) for i, c in enumerate(["#2a3a2c", "#324330", "#243026", "#3a4733"])]
-    galho = s.mat("galho", "#2f2624")
+    folhas = [s.mat("a%d" % i, c, 0.95) for i, c in enumerate(["#2f4430", "#3a5236", "#28392a", "#456040", "#34492f"])]
+    galho = s.mat("galho", "#3a2e28")
     resina = s.brilho("resina", "#4fd86a", 1.2)
     partes = []
     rnd = random.Random(21)
-    for i in range(9):
-        a = i * 0.75 + rnd.uniform(-0.2, 0.2)
-        d = rnd.uniform(0.15, 0.5)
-        c = Vector((math.cos(a) * d, math.sin(a) * d, rnd.uniform(0.25, 0.75)))
-        partes.append(m.objeto("tufo", s.tufo(rnd.uniform(0.24, 0.38), c, (1.1, 1.1, 0.9), 200 + i, 0.25),
-                               folhas[i % len(folhas)]))
-    for k in range(4):
-        a = k * 1.6 + 0.6
-        gp = s.caminho((0, 0, 0.1), (math.cos(a), math.sin(a), 1.2), 1.1, 3, 0.3, 220 + k)
-        partes.append(m.objeto("graveto", s.tubo(gp, [0.035, 0.025, 0.015, 0.006], 4, 0.1, 230 + k), galho))
+    # muitas folhas pequenas em leque (lê como planta, não como pedra)
+    for i in range(26):
+        a = rnd.uniform(0, 6.28)
+        alto = rnd.uniform(0.25, 0.95)
+        d = rnd.uniform(0.15, 0.55) * (1.0 - alto * 0.35)
+        c = Vector((math.cos(a) * d, math.sin(a) * d, alto))
+        tam = rnd.uniform(0.16, 0.26)
+        fora = Vector((math.cos(a), math.sin(a), 0.6)).normalized()
+        lado = Vector((-math.sin(a), math.cos(a), 0)) * tam * 0.45
+        bm = bmesh.new()
+        v = [bm.verts.new(c - fora * tam * 0.4), bm.verts.new(c + lado), bm.verts.new(c + fora * tam + Vector((0, 0, -0.05))), bm.verts.new(c - lado)]
+        bm.faces.new(v)
+        partes.append(m.objeto("folha", s.facetado(bm), folhas[i % len(folhas)]))
+    for i in range(4):
+        a = i * 1.6 + 0.3
+        c = Vector((math.cos(a) * 0.2, math.sin(a) * 0.2, 0.45))
+        partes.append(m.objeto("miolo", s.tufo(0.22, c, (1.1, 1.1, 1.0), 200 + i, 0.25), folhas[2]))
+    for k in range(5):
+        a = k * 1.3 + 0.6
+        gp = s.caminho((0, 0, 0.05), (math.cos(a), math.sin(a), 1.6), 1.05, 3, 0.3, 220 + k)
+        partes.append(m.objeto("graveto", s.tubo(gp, [0.03, 0.022, 0.014, 0.006], 4, 0.1, 230 + k), galho))
     for k in range(5):
         a = rnd.uniform(0, 6.28)
-        c = Vector((math.cos(a) * 0.55, math.sin(a) * 0.55, rnd.uniform(0.4, 0.8)))
+        c = Vector((math.cos(a) * 0.45, math.sin(a) * 0.45, rnd.uniform(0.4, 0.8)))
         partes.append(m.objeto("gota", s.pedra(0.045, c, (1, 1, 1.4), 240 + k, 0.2), resina))
     return m.juntar("arbusto", partes)
 

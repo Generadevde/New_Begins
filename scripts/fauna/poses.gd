@@ -84,6 +84,29 @@ static func esqueleto(animacao: String, t: float) -> Dictionary:
 				"braco_d": [Vector3(-0.3 * golpe, 0, 0.3 * golpe)],
 				"quadril": [Vector3.ZERO, Vector3(0, 0, -0.08 * golpe)],
 			}
+		"desmontar", "cranio", "levantar":
+			# o sol nasceu: a ossada desaba e afunda no chão; o crânio cai e
+			# fica rolado de lado. "levantar" é o mesmo ao contrário.
+			var u := t
+			if animacao == "cranio":
+				u = 1.4
+			elif animacao == "levantar":
+				u = 1.4 - t
+			var c := curva(u, [[0.0, 0.0], [0.35, 0.25], [1.1, 1.0], [1.4, 1.0]])
+			var j := curva(u, [[0.0, 0.0], [0.4, 1.0], [1.4, 1.0]])
+			var rola := curva(u, [[0.0, 0.0], [0.8, 0.0], [1.25, 1.0], [1.4, 1.0]])
+			return {
+				"quadril": [Vector3(0, 0, 0.1 * c), Vector3(0, -1.47 * c, 0)],
+				"tronco": [Vector3(0.3 * j - 0.3 * c, 0, 0)],
+				"cabeca": [Vector3(0.25 * rola, 0.6 * rola, 1.3 * rola), Vector3(0.03 * rola, 0, 0.03 * rola)],
+				"coxa_e": [Vector3(-1.2 * j, 0, -0.6 * j)],
+				"coxa_d": [Vector3(-1.1 * j, 0, 0.7 * j)],
+				"canela_e": [Vector3(1.5 * j, 0, 0)],
+				"canela_d": [Vector3(1.4 * j, 0, 0)],
+				"braco_e": [Vector3(-0.3 * j, 0, -1.3 * j)],
+				"braco_d": [Vector3(-0.5 * j, 0, 1.3 * j)],
+				"antebraco_d": [Vector3(0.3 * j, 0, 0)],
+			}
 		"morrer":  # desmonta: cai de joelhos e os ossos se espalham no chão
 			var c := curva(t, [[0.0, 0.0], [0.5, 0.45], [1.2, 1.0]])
 			var j := curva(t, [[0.0, 0.0], [0.5, 1.0], [1.2, 1.0]])

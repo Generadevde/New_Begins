@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0t4idqhq6ktu"
-path="res://.godot/imported/machado.png-af043e0c99f834edfce3d79803b37160.ctex"
+uid="uid://dwm1sy7hh7884"
+path="res://.godot/imported/machado_de_pedra.png-ae8658536434bf79c6db97373ae3849c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://arte/itens/machado.png"
-dest_files=["res://.godot/imported/machado.png-af043e0c99f834edfce3d79803b37160.ctex"]
+source_file="res://arte/itens/machado_de_pedra.png"
+dest_files=["res://.godot/imported/machado_de_pedra.png-ae8658536434bf79c6db97373ae3849c.ctex"]
 
 [params]
 

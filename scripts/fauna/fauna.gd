@@ -53,6 +53,10 @@ func _physics_process(delta: float) -> void:
 	if _contar(Porco) < PORCOS_MAXIMO and randf() < 0.35:
 		_nascer_porcos()
 	if noite():
+		# os crânios que ficaram no chão se levantam
+		for ser in seres:
+			if ser is Esqueleto:
+				(ser as Esqueleto).levantar()
 		_proximo_bando -= 2.0
 		if _proximo_bando <= 0.0 and _contar(Esqueleto) < ESQUELETOS_MAXIMO:
 			_proximo_bando = randf_range(INTERVALO_DE_ESQUELETOS.x, INTERVALO_DE_ESQUELETOS.y)

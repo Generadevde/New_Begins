@@ -1,4 +1,5 @@
-// Minimapa: mostra um círculo do mapa do mundo em volta do jogador.
+// Minimapa: mostra um círculo do mapa do mundo em volta do jogador, com as
+// cores apagadas e escuras do estilo sombrio.
 shader_type canvas_item;
 
 uniform sampler2D mapa : filter_nearest, repeat_disable;
@@ -10,5 +11,10 @@ void fragment() {
 	if (length(p) > 0.5) {
 		discard;
 	}
-	COLOR = texture(mapa, centro + p * alcance);
+	vec3 cor = texture(mapa, centro + p * alcance).rgb;
+	float luz = dot(cor, vec3(0.3, 0.59, 0.11));
+	cor = mix(cor, vec3(luz), 0.55) * 0.62;
+	// borda de dentro mais escura
+	cor *= 1.0 - smoothstep(0.38, 0.5, length(p)) * 0.5;
+	COLOR = vec4(cor, 1.0);
 }

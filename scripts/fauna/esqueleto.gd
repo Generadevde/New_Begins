@@ -2,7 +2,9 @@ class_name Esqueleto
 extends Ser
 ## Esqueleto: aparece à noite em bandos de 2 a 4. Persegue o jogador quando
 ## ele chega a menos de 20 m; sem jogador por perto, caça porcos. Bate com a
-## espada. Quando o sol nasce, desmorona.
+## espada. Quando o sol nasce, a ossada desmorona e afunda e fica só o crânio
+## no chão, com metade da vida, sem fazer nada (dá para quebrar). Quando a
+## noite volta, ele se levanta de novo com a vida cheia.
 
 ## Modelo low poly (ferramentas/lowpoly/seres_sombrios.py); as animações são
 ## feitas por código em Poses.esqueleto.
@@ -15,6 +17,9 @@ const APARENCIA := {
 		"atacar": {"fps": 12.0, "quadros": 9, "repete": false},
 		"dano": {"fps": 12.0, "quadros": 5, "repete": false},
 		"morrer": {"fps": 10.0, "quadros": 12, "repete": false},
+		"desmontar": {"fps": 10.0, "quadros": 14, "repete": false},
+		"cranio": {"fps": 1.0},
+		"levantar": {"fps": 10.0, "quadros": 14, "repete": false},
 	},
 }
 
@@ -27,7 +32,7 @@ const ALCANCE_DO_GOLPE := 2.0  ## o golpe acerta se o alvo ainda estiver a esta 
 const QUADRO_DO_GOLPE := 5  ## quadro da animação de ataque em que a espada pega
 const DESCANSO := 0.7  ## segundos entre um golpe e outro
 
-enum Estado { VAGANDO, PERSEGUINDO, ATACANDO, DOR, MORRENDO }
+enum Estado { VAGANDO, PERSEGUINDO, ATACANDO, DOR, MORRENDO, DESMONTANDO, CRANIO, LEVANTANDO }
 
 var estado := Estado.VAGANDO
 var alvo: Node3D  ## o jogador ou um porco
@@ -96,14 +101,34 @@ func _physics_process(delta: float) -> void:
 						(alvo as Jogador).receber_dano(ATAQUE, global_position)
 					else:
 						(alvo as Ser).receber_golpe(ATAQUE, global_position)
-		Estado.DOR, Estado.MORRENDO:
-			pass  # espera a animação terminar
+		Estado.DOR, Estado.MORRENDO, Estado.DESMONTANDO, Estado.CRANIO, Estado.LEVANTANDO:
+			pass  # espera a animação terminar (o crânio no chão não faz nada)
 
 
-## Desmorona sem deixar nada (o sol nasceu).
+## O sol nasceu: a ossada desmorona e fica só o crânio, com metade da vida.
 func desmoronar() -> void:
-	if vivo:
-		receber_golpe(vida, global_position)
+	if not vivo or estado in [Estado.DESMONTANDO, Estado.CRANIO, Estado.MORRENDO]:
+		return
+	alvo = null
+	estado = Estado.DESMONTANDO
+	vida = VIDA / 2.0
+	raio_do_corpo = 0.2
+	visual.tocar("desmontar", true)
+
+
+## A noite voltou: o crânio puxa a ossada de volta e ele se levanta inteiro.
+func levantar() -> void:
+	if not vivo or estado != Estado.CRANIO:
+		return
+	estado = Estado.LEVANTANDO
+	vida = VIDA
+	raio_do_corpo = 0.4
+	visual.mostrar_partes()
+	visual.tocar("levantar", true)
+
+
+func caido() -> bool:
+	return estado in [Estado.DESMONTANDO, Estado.CRANIO]
 
 
 ## O jogador, se estiver perto; senão o porco mais perto.
@@ -135,6 +160,15 @@ func _alvo_valido() -> bool:
 
 
 func _ao_terminar_animacao(nome: String) -> void:
+	if nome == "desmontar" and estado == Estado.DESMONTANDO:
+		estado = Estado.CRANIO
+		visual.so_a_parte("cabeca")
+		visual.tocar("cranio")
+		return
+	if nome == "levantar" and estado == Estado.LEVANTANDO:
+		estado = Estado.VAGANDO
+		_espera = 0.5
+		return
 	if nome == "atacar" and estado == Estado.ATACANDO:
 		_descanso = DESCANSO
 		estado = Estado.PERSEGUINDO if _alvo_valido() else Estado.VAGANDO
@@ -143,6 +177,8 @@ func _ao_terminar_animacao(nome: String) -> void:
 
 
 func _ao_levar_golpe(de_onde: Vector3) -> void:
+	if estado in [Estado.DESMONTANDO, Estado.CRANIO, Estado.LEVANTANDO]:
+		return  # o crânio no chão só leva o golpe (o clarão vermelho)
 	# apanhando, vira para quem bateu
 	if de_onde.distance_to(fauna.jogador.global_position) < 3.0 and fauna.jogador.vivo:
 		alvo = fauna.jogador
@@ -151,6 +187,11 @@ func _ao_levar_golpe(de_onde: Vector3) -> void:
 
 
 func _ao_morrer(_de_onde: Vector3) -> void:
+	if estado in [Estado.DESMONTANDO, Estado.CRANIO]:
+		# o crânio quebrou: some de vez
+		estado = Estado.MORRENDO
+		_sumir(0.2)
+		return
 	estado = Estado.MORRENDO
 	visual.tocar("morrer", true)
 	_sumir(4.0)

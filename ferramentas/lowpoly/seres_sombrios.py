@@ -228,10 +228,11 @@ def esqueleto():
 # ---------------------------------------------------------------- porco
 def porco():
     m.limpar()
-    pele = [s.mat("pele%d" % i, c, 0.9) for i, c in enumerate(["#5d4f4b", "#524541", "#665651", "#4a3e3b"])]
+    pele = [s.mat("pele%d" % i, c, 0.9) for i, c in enumerate(["#6e5853", "#634f4a", "#77605a", "#5a4743"])]
     mancha = s.mat("mancha", "#332a28", 0.95)
     cerda = s.mat("cerda", "#2c2422", 0.95)
-    focinho = s.mat("focinho", "#6e5450", 0.85)
+    focinho = s.mat("focinho", "#8c605a", 0.8)
+    ponta_focinho = s.mat("ponta_focinho", "#a06e66", 0.75)
     narina = s.mat("narina", "#1c1414")
     casco = s.mat("casco", "#2a2321", 0.8)
     presa = s.mat("presa", "#b8ad94", 0.7)
@@ -245,42 +246,56 @@ def porco():
         C.parte("pata_%s%s" % (ft, l), Vector((x, y, 0.45)), "corpo")
     C.parte("rabo", Vector((0, 0.6, 0.66)), "corpo")
 
-    # corpo: barril facetado, com tons variados e manchas
-    bm = s.tufo(0.42, centro, (0.88, 1.45, 0.82), 5, 0.1)
+    # corpo: barril redondo (mais faces, para ler como porco de longe)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.4)
+    rnd = random.Random(5)
+    for v in bm.verts:
+        v.co *= 1 + rnd.uniform(-0.04, 0.04)
+        v.co = Vector((v.co.x * 0.92, v.co.y * 1.42, v.co.z * 0.85))
+        if v.co.z < -0.15:  # barriga um pouco caída
+            v.co.z -= 0.03
+    m.bm_transformar(bm, Matrix.Translation(centro))
     corpo = m.objeto("barril", s.facetado(bm), pele[0])
     for mt in pele[1:] + [mancha]:
         corpo.data.materials.append(mt)
-    rnd = random.Random(6)
     for p in corpo.data.polygons:
-        p.material_index = 4 if (p.center.z > 0.2 and rnd.random() < 0.18) else rnd.randrange(4)
+        p.material_index = 4 if (p.center.z > 0.15 and p.center.y > -0.1 and rnd.random() < 0.25) else rnd.randrange(4)
     C.por("corpo", corpo)
-    # cerdas no lombo
+    # cerdas no lombo (javali)
     for i in range(9):
         y = -0.4 + i * 0.1
-        z = centro.z + 0.32 * math.sqrt(max(0.0, 1 - (y / 0.62) ** 2)) + 0.02
-        bm = m.bm_cilindro(0.04, 0.0, rnd.uniform(0.07, 0.13), 4, Vector((rnd.uniform(-0.02, 0.02), y, z)), Vector((0, 0.5, 1)))
+        z = centro.z + 0.34 * math.sqrt(max(0.0, 1 - (y / 0.6) ** 2)) + 0.01
+        bm = m.bm_cilindro(0.035, 0.0, rnd.uniform(0.06, 0.11), 4, Vector((rnd.uniform(-0.02, 0.02), y, z)), Vector((0, 0.5, 1)))
         C.por("corpo", m.objeto("cerda", s.facetado(bm), cerda))
-    # cabeça
-    cab = Vector((0, -0.68, 0.6))
-    C.por("cabeca", m.objeto("cabeca", s.facetado(s.tufo(0.21, cab, (1.0, 1.15, 0.95), 7, 0.1)), pele[1]))
-    C.por("cabeca", m.objeto("focinho", s.facetado(m.bm_cilindro(0.085, 0.075, 0.16, 6, cab + Vector((0, -0.14, -0.04)), Vector((0, -1, -0.15)))), focinho))
-    for x in (-0.03, 0.03):
-        C.por("cabeca", m.objeto("narina", s.pedra(0.015, cab + Vector((x, -0.305, -0.06)), (1, 0.4, 1), 8, 0), narina))
-        C.por("cabeca", m.objeto("presa", s.facetado(m.bm_cilindro(0.012, 0.0, 0.07, 4, cab + Vector((x * 2.2, -0.24, -0.1)), Vector((x * 4, -0.3, 1)))), presa))
+    # cabeça: redonda, focinho grande e chato (a marca do porco)
+    cab = Vector((0, -0.66, 0.6))
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.21)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * 1.0, v.co.y * 1.1, v.co.z * 0.95))
+    m.bm_transformar(bm, Matrix.Translation(cab))
+    C.por("cabeca", m.objeto("cabeca", s.facetado(bm), pele[1]))
+    C.por("cabeca", m.objeto("focinho", s.facetado(m.bm_cilindro(0.1, 0.095, 0.15, 8, cab + Vector((0, -0.15, -0.05)), Vector((0, -1, -0.1)))), focinho))
+    C.por("cabeca", m.objeto("ponta", s.facetado(m.bm_cilindro(0.097, 0.097, 0.012, 8, cab + Vector((0, -0.3, -0.065)), Vector((0, -1, -0.1)))), ponta_focinho))
+    for x in (-0.035, 0.035):
+        C.por("cabeca", m.objeto("narina", s.pedra(0.02, cab + Vector((x, -0.315, -0.065)), (1, 0.4, 1.3), 8, 0), narina))
+        C.por("cabeca", m.objeto("presa", s.facetado(m.bm_cilindro(0.013, 0.0, 0.08, 4, cab + Vector((x * 2.4, -0.25, -0.12)), Vector((x * 4, -0.3, 1)))), presa))
     for l in (-1, 1):
-        C.por("cabeca", m.objeto("olho", s.pedra(0.018, cab + Vector((0.1 * l, -0.14, 0.06)), (1, 1, 1), 9, 0), olho))
+        C.por("cabeca", m.objeto("olho", s.pedra(0.022, cab + Vector((0.1 * l, -0.15, 0.06)), (1, 1, 1), 9, 0), olho))
+        # orelhas grandes e caídas para a frente
         bm = bmesh.new()
-        base = cab + Vector((0.12 * l, 0.02, 0.15))
-        v = [bm.verts.new(base + Vector((-0.04, 0, 0))), bm.verts.new(base + Vector((0.04, 0, 0))),
-             bm.verts.new(base + Vector((0.1 * l, -0.06, -0.06)))]
+        base = cab + Vector((0.13 * l, -0.02, 0.15))
+        v = [bm.verts.new(base + Vector((-0.06, 0.02, 0))), bm.verts.new(base + Vector((0.06, 0.02, 0))),
+             bm.verts.new(base + Vector((0.1 * l, -0.13, -0.04)))]
         bm.faces.new(v)
-        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.015)
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.018)
         C.por("cabeca", m.objeto("orelha", bm, pele[2]))
     # patas
     for (l, ft), (x, y) in patas.items():
         topo = Vector((x, y, 0.5))
         C.por("pata_%s%s" % (ft, l), m.objeto("perna", s.tubo([topo, topo + Vector((0, 0, -0.24)), topo + Vector((0, 0.01, -0.44))],
-                                                              [0.075, 0.055, 0.045], 5, 0.1, 20), pele[3]))
+                                                              [0.085, 0.065, 0.055], 6, 0.1, 20), pele[3]))
         C.por("pata_%s%s" % (ft, l), m.objeto("casco", s.facetado(m.bm_cilindro(0.05, 0.045, 0.06, 5, topo + Vector((0, 0.01, -0.5)))), casco))
     # rabinho enrolado
     pts = [Vector((0, 0.6, 0.66)) + Vector((0.04 * math.sin(a), 0.04 + 0.03 * a, 0.04 * math.cos(a) - 0.03 * a)) for a in [k * 0.9 for k in range(6)]]

@@ -27,6 +27,7 @@ var _tombo: Node3D
 var _partes := {}  ## nome -> Node3D
 var _descanso := {}  ## nome -> Transform3D
 var _materiais: Array[ShaderMaterial] = []
+var _malhas_escondidas := {}  ## parte -> malha tirada (so_a_parte)
 
 
 func preparar(o_ser: Node3D, a_aparencia: Dictionary) -> void:
@@ -59,6 +60,23 @@ func _guardar(no: Node, corpo: ShaderMaterial, brilho: ShaderMaterial) -> void:
 		_descanso[String(no.name)] = (no as Node3D).transform
 	for filho in no.get_children():
 		_guardar(filho, corpo, brilho)
+
+
+## Esconde todas as partes menos uma (o crânio do esqueleto no chão). As
+## partes de dentro continuam lá, só sem malha.
+func so_a_parte(nome: String) -> void:
+	for parte: String in _partes:
+		var no: Node3D = _partes[parte]
+		if no is MeshInstance3D and parte != nome and (no as MeshInstance3D).mesh != null:
+			_malhas_escondidas[parte] = (no as MeshInstance3D).mesh
+			(no as MeshInstance3D).mesh = null
+
+
+## Volta a mostrar as partes escondidas.
+func mostrar_partes() -> void:
+	for parte: String in _malhas_escondidas:
+		(_partes[parte] as MeshInstance3D).mesh = _malhas_escondidas[parte]
+	_malhas_escondidas.clear()
 
 
 ## Começa uma animação. Pedir a mesma que já está tocando não reinicia,

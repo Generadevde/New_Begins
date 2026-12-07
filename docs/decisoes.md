@@ -190,7 +190,9 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 - "Madeira" passou a se chamar Tora de madeira (o id continua `madeira`).
 - Receitas: 1 tora -> 2 madeiras refinadas; 1 madeira refinada -> 4 cabos; 1 cabo + 1 pedra + 1 resina -> faca simples; 4 madeiras refinadas + 3 pedras -> bancada de trabalho primitiva; perto da bancada: 2 cabos + 4 pedras + 4 resinas -> machado de pedra, e 4 cabos + 1 pedra + 2 resinas -> lança.
-- Se mais de uma receita servir com os mesmos itens, vale a que pede mais (a faca e o machado usam os mesmos itens).
+- Se mais de uma receita servir com os mesmos itens (a faca e o machado usam os mesmos), aparecem setinhas dos lados do resultado para escolher; começa pela que pede mais.
 - Resina vegetal: sai dos arbustos no golpe. Arbusto tem 10 de vida e solta de 2 a 4 resinas; some de vez.
 - Armas (dano / recarga / alcance a partir dos olhos): faca 8 / 0,8 s / 1,9 m (corpo a corpo, como o soco); machado de pedra 20 / 1,5 s / 2,9 m; lança 15 / 1,2 s / 3,9 m. Na mão, o braço avança e a arma gira no golpe. Valem contra bichos, árvores e arbustos.
 - Bancada: segurando o item e clicando no chão (até 4,5 m), ela é construída ali e o item é gasto. Fica salva. A até 3,5 m dela, a criação ganha o 4º espaço (2 por 2) e as receitas de bancada.
+- Itens na mão em tamanho de verdade: cada item tem um desenho grande só para a mão (`*_mao.png`, PixelLab), no mesmo pixel das mãos. Os pequenos (pedra, tora, tábuas, resina, bancada) ficam por cima do punho.
+- Desmontar ou pegar de volta a bancada: fica para quando fizermos a parte de construção.

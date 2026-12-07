@@ -12,6 +12,9 @@ extends Control
 ##                  bolsa; o que está equipado volta para a bolsa
 ##   soltar fora    joga o item no chão
 ##
+## Se os itens servirem para mais de uma receita, aparecem setinhas dos dois
+## lados do resultado para escolher qual criar.
+##
 ## Criação: põe os itens nos 3 espaços (4 perto de uma bancada de trabalho
 ## construída), em qualquer ordem e quantidade. Se
 ## bater com uma receita (Receitas), o resultado aparece e o botão Criar
@@ -58,6 +61,7 @@ var _painel: Texture2D
 var _textura_botao: Texture2D
 var _fundo_espaco: Texture2D
 var _marcas := {}
+var _escolha := 0  ## qual das receitas possíveis (setinhas do resultado)
 var _segurando: Variant = null  ## pilha presa no mouse
 var _origem: Variant = null  ## de onde ela saiu
 
@@ -175,8 +179,21 @@ func _na_bancada() -> Dictionary:
 	return soma
 
 
+func _receitas() -> Array[Dictionary]:
+	return Receitas.todas(_na_bancada(), _na_bancada_de_trabalho())
+
+
 func _receita() -> Dictionary:
-	return Receitas.achar(_na_bancada(), _na_bancada_de_trabalho())
+	var lista := _receitas()
+	if lista.is_empty():
+		return {}
+	return lista[posmod(_escolha, lista.size())]
+
+
+func _setinhas() -> Array[Rect2]:
+	var r := _retangulo_do_resultado()
+	var tam := Vector2(26, r.size.y)
+	return [Rect2(r.position - Vector2(tam.x + 6, 0), tam), Rect2(Vector2(r.end.x + 6, r.position.y), tam)]
 
 
 ## Botão Criar: gasta o que a receita pede e põe o resultado na bolsa (ou no
@@ -215,6 +232,13 @@ func _gui_input(evento: InputEvent) -> void:
 		criar()
 		queue_redraw()
 		return
+	if evento.pressed and _segurando == null and _receitas().size() > 1:
+		var setas := _setinhas()
+		for k in 2:
+			if setas[k].has_point(evento.position):
+				_escolha += -1 if k == 0 else 1
+				queue_redraw()
+				return
 	var lugar: Variant = _lugar_em(evento.position)
 	if evento.pressed:
 		if evento.double_click:
@@ -374,6 +398,16 @@ func _desenhar_criacao(canto: Vector2, mouse: Vector2) -> void:
 	if not receita.is_empty():
 		var sai: Dictionary = receita["sai"]
 		_desenhar_pilha({"id": sai["id"], "quantidade": int(sai.get("quantidade", 1))}, resultado, true)
+	# mais de uma receita possível: setinhas para escolher
+	if _receitas().size() > 1:
+		var setas := _setinhas()
+		for k in 2:
+			var a := setas[k]
+			var sobre_seta := a.has_point(mouse)
+			var cor := Color("ffd76a") if sobre_seta else ouro
+			var m := a.get_center()
+			var d := -1.0 if k == 0 else 1.0
+			draw_colored_polygon(PackedVector2Array([m + Vector2(-8 * d, -12), m + Vector2(-8 * d, 12), m + Vector2(9 * d, 0)]), cor)
 	var botao := _retangulo_do_botao()
 	var pode := not receita.is_empty()
 	var sobre := pode and botao.has_point(mouse)

@@ -6,7 +6,8 @@ extends RefCounted
 ## Uma combinação vale quando os itens da bancada são exatamente os da receita
 ## (nenhum a mais) e há pelo menos a quantidade pedida de cada um. Ao criar,
 ## gasta só o pedido; o que sobrar fica na bancada. Se mais de uma receita
-## servir (a faca e o machado usam os mesmos itens), vale a que pede mais.
+## servir (a faca e o machado usam os mesmos itens), o jogador escolhe com
+## as setinhas ao lado do resultado; a primeira é a que pede mais.
 ##
 ## "precisa_bancada": true quer dizer que só sai perto de uma bancada de
 ## trabalho construída (lá a criação ganha o 4º espaço).
@@ -21,12 +22,12 @@ static var lista: Array[Dictionary] = [
 ]
 
 
-## A receita que bate com o que está na bancada (id -> quantidade somada), ou {}.
-static func achar(na_bancada: Dictionary, perto_da_bancada := false) -> Dictionary:
+## Todas as receitas que batem com o que está na bancada (id -> quantidade
+## somada), da que pede mais para a que pede menos.
+static func todas(na_bancada: Dictionary, perto_da_bancada := false) -> Array[Dictionary]:
+	var achadas: Array[Dictionary] = []
 	if na_bancada.is_empty():
-		return {}
-	var melhor := {}
-	var maior := -1
+		return achadas
 	for receita in lista:
 		if receita.get("precisa_bancada", false) and not perto_da_bancada:
 			continue
@@ -34,13 +35,24 @@ static func achar(na_bancada: Dictionary, perto_da_bancada := false) -> Dictiona
 		if entra.size() != na_bancada.size():
 			continue
 		var bate := true
-		var total := 0
 		for id: String in entra:
-			total += int(entra[id])
 			if int(na_bancada.get(id, 0)) < int(entra[id]):
 				bate = false
 				break
-		if bate and total > maior:
-			maior = total
-			melhor = receita
-	return melhor
+		if bate:
+			achadas.append(receita)
+	achadas.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _total(a) > _total(b))
+	return achadas
+
+
+## A primeira das que batem, ou {}.
+static func achar(na_bancada: Dictionary, perto_da_bancada := false) -> Dictionary:
+	var achadas := todas(na_bancada, perto_da_bancada)
+	return achadas[0] if not achadas.is_empty() else {}
+
+
+static func _total(receita: Dictionary) -> int:
+	var total := 0
+	for id: String in receita["entra"]:
+		total += int(receita["entra"][id])
+	return total

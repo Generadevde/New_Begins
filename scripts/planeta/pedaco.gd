@@ -265,7 +265,7 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 	pronto = true
 
 
-## Esconde (comida) ou mostra de novo (rebrotou) uma planta do pedaço.
+## Esconde (comida) ou mostra uma planta do pedaço.
 func mostrar_planta(tipo: String, indice: int, sim: bool) -> void:
 	if not _conjuntos.has(tipo):
 		return

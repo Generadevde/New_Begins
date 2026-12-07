@@ -47,7 +47,7 @@ func _ready() -> void:
 		jogador.inventario.carregar(salvo["inventario"])
 	if salvo.has("comidas"):
 		for chave: String in salvo["comidas"]:
-			planeta.comidas[chave] = float(salvo["comidas"][chave])
+			planeta.comidas[chave] = true
 	for item: Dictionary in salvo.get("itens_no_chao", []):
 		var p: Array = item["posicao"]
 		fauna.repor_item(item["id"], Vector3(p[0], p[1], p[2]), int(item["quantidade"]), float(item["restante"]))

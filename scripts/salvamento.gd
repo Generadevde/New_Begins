@@ -3,7 +3,7 @@ extends RefCounted
 ## Guarda o mundo em disco. O terreno não é salvo: ele sai inteiro da semente
 ## e da versão do gerador. Ficam guardados a semente, onde o jogador está, a
 ## vida e os itens dele, os itens largados no chão, a hora do mundo e as
-## plantas comidas (com o tempo que falta para rebrotar). Os bichos não são
+## plantas comidas. Os bichos não são
 ## salvos: nascem de novo em volta.
 
 const CAMINHO := "user://mundo.json"

@@ -151,5 +151,7 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - A régua de estilo é `docs/referencias/regua_de_estilo.png` (a cena 6, "HD quente": pixel pequeno e detalhado, cores quentes, sol dourado, contorno seletivo). Toda arte nova segue ela.
 - A arte passa a ser gerada no PixelLab: o personagem é criado uma vez, e as direções e animações saem dele. A chave da API fica fora do repositório.
 - `ferramentas/tratar_pixellab.py` converte o zip de um personagem do PixelLab para os arquivos do jogo.
-- Porco refeito no PixelLab: 5 vistas paradas e andar nas 5 vistas. Comer e dano ainda repetem a pose parada; correr é o andar mais rápido.
-- Pendente: refazer o esqueleto; animações de comer, dano e morrer do porco; árvore nova (achou baixa); queda das árvores por código.
+- Porco refeito no PixelLab: parado, andar, correr, comer e dano, cada um nas 5 vistas.
+- Esqueleto refeito no PixelLab: parado, andar, atacar, dano e morrer, cada um nas 5 vistas.
+- Árvores refeitas no PixelLab, com a mesma régua: `carvalho_03` (11 m), `pinheiro_02` (14 m) e `arvore_outono_02` (12 m). As antigas saíram.
+- Pendente: arbusto, capim, flores e linguiça ainda são da arte antiga; queda das árvores por código (quando houver machado).

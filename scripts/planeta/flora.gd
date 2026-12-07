@@ -8,9 +8,9 @@ const SHADER := preload("res://shaders/sprite_mundo.gdshader")
 ## altura em metros, balanço do vento, quanto afunda no chão e raio do tronco
 ## (0 = não bloqueia o jogador).
 const TIPOS := {
-	"carvalho": {"textura": "res://arte/arvores/carvalho_02.png", "altura": 9.0, "balanco": 0.0, "afunda": 0.25, "tronco": 0.9},
-	"pinheiro": {"textura": "res://arte/arvores/pinheiro_01.png", "altura": 11.0, "balanco": 0.0, "afunda": 0.15, "tronco": 0.5},
-	"arvore_outono": {"textura": "res://arte/arvores/arvore_outono_01.png", "altura": 12.0, "balanco": 0.0, "afunda": 0.15, "tronco": 0.4},
+	"carvalho": {"textura": "res://arte/arvores/carvalho_03.png", "altura": 11.0, "balanco": 0.0, "afunda": 0.25, "tronco": 0.9},
+	"pinheiro": {"textura": "res://arte/arvores/pinheiro_02.png", "altura": 14.0, "balanco": 0.0, "afunda": 0.15, "tronco": 0.5},
+	"arvore_outono": {"textura": "res://arte/arvores/arvore_outono_02.png", "altura": 12.0, "balanco": 0.0, "afunda": 0.15, "tronco": 0.4},
 	"arbusto": {"textura": "res://arte/vegetacao/arbusto_01.png", "altura": 1.7, "balanco": 0.03, "afunda": 0.05, "tronco": 0.0},
 	"capim": {"textura": "res://arte/vegetacao/capim_01.png", "altura": 0.8, "balanco": 0.06, "afunda": 0.03, "tronco": 0.0},
 	"flores": {"textura": "res://arte/vegetacao/flores_01.png", "altura": 0.55, "balanco": 0.02, "afunda": 0.04, "tronco": 0.0},

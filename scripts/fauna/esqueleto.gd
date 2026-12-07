@@ -4,15 +4,17 @@ extends Ser
 ## ele chega a menos de 20 m; sem jogador por perto, caça porcos. Bate com a
 ## espada. Quando o sol nasce, desmorona.
 
+## Arte do PixelLab (ver ferramentas/tratar_pixellab.py), cada animação nas
+## cinco vistas; o lado esquerdo é o direito espelhado.
 const APARENCIA := {
 	"pasta": "res://arte/seres/esqueleto/",
-	"pixels_por_metro": 112.0 / 1.75,  # 112 px de altura (ver tratar_seres.py) = 1,75 m
+	"pixels_por_metro": 123.0 / 1.75,  # 123 px de altura = 1,75 m
 	"animacoes": {
-		"parado": {"vistas": {"frente": "parado", "tres_quartos_frente": "parado", "lado": "lado", "tres_quartos_costas": "costas", "costas": "costas"}, "fps": 4.0},
-		"andar": {"vistas": {"frente": "andar", "tres_quartos_frente": "andar", "lado": "lado", "tres_quartos_costas": "costas", "costas": "costas"}, "fps": 7.0},
-		"atacar": {"vistas": {"frente": "atacar", "tres_quartos_frente": "atacar", "lado": "atacar", "tres_quartos_costas": "atacar_costas", "costas": "atacar_costas"}, "fps": 10.0, "repete": false},
-		"dano": {"vistas": {"frente": "dano", "tres_quartos_frente": "dano", "lado": "dano", "tres_quartos_costas": "costas", "costas": "costas"}, "fps": 10.0, "repete": false},
-		"morrer": {"vistas": {"frente": "morrer", "tres_quartos_frente": "morrer", "lado": "morrer", "tres_quartos_costas": "morrer", "costas": "morrer"}, "fps": 8.0, "repete": false},
+		"parado": {"vistas": {"lado": "parado_lado", "frente": "parado_frente", "tres_quartos_frente": "parado_tres_quartos_frente", "tres_quartos_costas": "parado_tres_quartos_costas", "costas": "parado_costas"}, "fps": 6.0},
+		"andar": {"vistas": {"lado": "andar_lado", "frente": "andar_frente", "tres_quartos_frente": "andar_tres_quartos_frente", "tres_quartos_costas": "andar_tres_quartos_costas", "costas": "andar_costas"}, "fps": 8.0},
+		"atacar": {"vistas": {"lado": "atacar_lado", "frente": "atacar_frente", "tres_quartos_frente": "atacar_tres_quartos_frente", "tres_quartos_costas": "atacar_tres_quartos_costas", "costas": "atacar_costas"}, "fps": 12.0, "repete": false},
+		"dano": {"vistas": {"lado": "dano_lado", "frente": "dano_frente", "tres_quartos_frente": "dano_tres_quartos_frente", "tres_quartos_costas": "dano_tres_quartos_costas", "costas": "dano_costas"}, "fps": 12.0, "repete": false},
+		"morrer": {"vistas": {"lado": "morrer_lado", "frente": "morrer_frente", "tres_quartos_frente": "morrer_tres_quartos_frente", "tres_quartos_costas": "morrer_tres_quartos_costas", "costas": "morrer_costas"}, "fps": 9.0, "repete": false},
 	},
 }
 

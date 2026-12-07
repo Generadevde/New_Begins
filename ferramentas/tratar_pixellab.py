@@ -9,6 +9,9 @@ Direções do PixelLab -> vistas do jogo (o lado esquerdo é espelhado no jogo):
   north-east = três-quartos de costas, north = costas.
 
 Uso: python3 ferramentas/tratar_pixellab.py <pasta_do_zip_aberto> <especie>
+     python3 ferramentas/tratar_pixellab.py arvore <imagem.png> <nome>
+       (recorta a árvore, tira os pontinhos brancos soltos da borda e grava
+       em arte/arvores/<nome>.png)
 """
 import glob
 import os
@@ -25,14 +28,22 @@ VISTAS = {
     "north": "costas",
 }
 
+## O PixelLab devolve a pose de partida mais os quadros pedidos. Nas animações
+## que repetem, o último quadro volta à pose de partida e sai, para o laço não
+## mostrar a mesma pose duas vezes. Nas que não repetem, todos ficam.
 ## Por espécie: pasta da animação no zip do PixelLab (o nome vem da
 ## descrição pedida, por isso aceita *) -> nome no jogo, e conjuntos que repetem
 ## a pose parada (enquanto não há animação própria). quadros = cópias.
 ESPECIES = {
     "porco": {
-        "animacoes": {"*walking*": "andar"},  # pasta da animação no zip (aceita *)
-        "quadros_por_animacao": 8,
-        "copias_paradas": {"comer": 8, "dano": 8},
+        "animacoes": {"*walking*": "andar", "comer": "comer", "dano": "dano", "correr": "correr"},
+        "repetem": ["andar", "comer", "correr"],
+        "copias_paradas": {},
+    },
+    "esqueleto": {
+        "animacoes": {"parado": "parado", "andar": "andar", "atacar": "atacar", "dano": "dano", "morrer": "morrer"},
+        "repetem": ["parado", "andar"],
+        "copias_paradas": {},
     },
 }
 
@@ -49,7 +60,29 @@ def gravar(imagens, destino, conjunto):
         im.crop(caixa).save(os.path.join(destino, "%s_%02d.png" % (conjunto, n + 1)))
 
 
+def arvore(origem, nome):
+    import numpy as np
+    im = np.array(Image.open(origem).convert("RGBA"))
+    a = im[..., 3]
+    rgb = im[..., :3].astype(int)
+    branco = (a > 0) & (rgb.min(-1) > 200) & (rgb.max(-1) - rgb.min(-1) < 40)
+    for y, x in np.argwhere(branco):
+        viz = [rgb[yy, xx] for yy in range(max(y - 1, 0), min(y + 2, im.shape[0]))
+               for xx in range(max(x - 1, 0), min(x + 2, im.shape[1]))
+               if a[yy, xx] > 0 and not branco[yy, xx]]
+        if viz:
+            im[y, x, :3] = np.max(viz, axis=0)
+    img = Image.fromarray(im)
+    img = img.crop(img.getbbox())
+    destino = os.path.join(os.path.dirname(__file__), "..", "arte", "arvores", nome + ".png")
+    img.save(destino)
+    print("pronto:", destino, img.size)
+
+
 def main():
+    if sys.argv[1] == "arvore":
+        arvore(sys.argv[2], sys.argv[3])
+        return
     origem, especie = sys.argv[1], sys.argv[2]
     regras = ESPECIES[especie]
     raiz = os.path.join(os.path.dirname(__file__), "..")
@@ -63,7 +96,8 @@ def main():
         gravar([parado], destino, "parado_" + vista)
         for de, para in regras["animacoes"].items():
             quadros = sorted(glob.glob(os.path.join(origem, "Idle", "animations", de, direcao, "*.png")))
-            quadros = quadros[: regras["quadros_por_animacao"]]
+            if para in regras["repetem"] and len(quadros) > 2:
+                quadros = quadros[:-1]
             gravar([Image.open(q).convert("RGBA") for q in quadros], destino, para + "_" + vista)
         if vista == "lado":
             for conjunto, copias in regras["copias_paradas"].items():

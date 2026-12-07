@@ -231,5 +231,5 @@ def itens():
 if __name__ == "__main__":
     # o porco agora vem do PixelLab: ferramentas/tratar_pixellab.py
     # porco()
-    esqueleto()
+    # esqueleto()  # também vem do PixelLab agora
     itens()

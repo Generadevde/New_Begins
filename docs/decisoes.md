@@ -172,3 +172,4 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Roda do mouse e teclas 1 a 0 trocam o espaço da mão esquerda; com Ctrl, da direita.
 - As duas mãos podem ficar no mesmo espaço. Item de duas mãos (`duas_maos` em Itens) puxa a outra mão junto; quando a mão sai dele, a outra volta para onde estava.
 - Na barra: marca dourada com E (esquerda) e azul com D (direita).
+- Com item, a mão fecha o punho (arte feita no PixelLab a partir das mãos) e o item passa por dentro dele, desenhado atrás da mão. Cada item diz como é segurado (`na_mao` em Itens: desenho, escala, ângulo e ponto de pega). A linguiça tem um desenho maior só para a mão, no mesmo pixel das mãos.

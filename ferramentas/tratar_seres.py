@@ -226,6 +226,10 @@ def itens():
     (SAIDA / "itens").mkdir(parents=True, exist_ok=True)
     Image.fromarray(q, "RGBA").save(SAIDA / "itens" / "linguica.png")
     print(f"  itens/linguica.png  {q.shape[1]}x{q.shape[0]}")
+    # versão maior para a mão (desenhada no mesmo pixel das mãos, 2x)
+    q = reduzir(rgb[y0:y1, x0:x1], solido[y0:y1, x0:x1], (x1 - x0) / 96)
+    Image.fromarray(q, "RGBA").save(SAIDA / "itens" / "linguica_mao.png")
+    print(f"  itens/linguica_mao.png  {q.shape[1]}x{q.shape[0]}")
 
 
 if __name__ == "__main__":

@@ -20,9 +20,14 @@ const CAMINHO_DO_GOLPE := Vector2(190, -45)  ## para onde a mão anda no golpe, 
 ## onde fica o "túnel" do punho fechado (onde o item passa), em pixels da arte
 const PEGA_ESQUERDA := Vector2(112, 52)
 const PEGA_DIREITA := Vector2(30, 40)
+## a mão esquerda fechada tem folga à esquerda (a manga comprida vai para o
+## canto da tela): o desenho começa esta quantidade de pixels antes
+const FOLGA_ESQUERDA := 90.0
 ## golpe com arma: quanto a mão anda (esquerda; a direita é espelhada) e quanto a arma gira
 const CAMINHO_DA_ARMA := Vector2(140, 10)
 const GIRO_DA_ARMA := 75.0
+## estocada (faca): quanto a mão vai para a frente (esquerda; a direita espelha)
+const ESTOCADA := Vector2(120, -110)
 
 var jogador: Jogador
 
@@ -81,41 +86,14 @@ func _process(delta: float) -> void:
 	# as mãos balançam com o passo
 	var balanco := jogador.balanco()
 	var golpe := jogador.golpe
-	if golpe.com_arma():
-		# com arma a mão fica fechada nela e avança para o meio da tela
-		_trocar_textura(_mao_esquerda, _textura_segurando)
-		_mao_esquerda.position = _base_mao(_mao_esquerda, true) + CAMINHO_DA_ARMA * golpe.avanco()
-	elif golpe.ativo:
-		# no golpe a mão troca pelos quadros da animação, com o canto da manga
-		# preso no canto da tela, e anda para o meio da tela
-		_trocar_textura(_mao_esquerda, golpe.textura())
-		var canto := Vector2(-14.0, size.y + 16.0)  # o mesmo canto de baixo da mão parada
-		_mao_esquerda.position = canto - golpe.ancora() * ESCALA_MAOS + CAMINHO_DO_GOLPE * golpe.avanco()
-	else:
-		var segura := not jogador.item_na_mao("esquerda").is_empty()
-		_trocar_textura(_mao_esquerda, _textura_segurando if segura else _textura_parada)
-		_mao_esquerda.position = _base_mao(_mao_esquerda, true) + Vector2(balanco.x, balanco.y) * 9.0
-	# a mão direita usa os mesmos quadros do soco, espelhados
 	var golpe_d := jogador.golpe_direito
-	if golpe_d.com_arma():
-		_trocar_textura(_mao_direita, _textura_segurando_direita)
-		_mao_direita.flip_h = false
-		_mao_direita.position = _base_mao(_mao_direita, false) + Vector2(-CAMINHO_DA_ARMA.x, CAMINHO_DA_ARMA.y) * golpe_d.avanco()
-	elif golpe_d.ativo:
-		_trocar_textura(_mao_direita, golpe_d.textura())
-		_mao_direita.flip_h = true
-		var canto_d := Vector2(size.x + 14.0, size.y + 16.0)
-		var ancora := Vector2(_mao_direita.size.x / ESCALA_MAOS - golpe_d.ancora().x, golpe_d.ancora().y)
-		_mao_direita.position = canto_d - ancora * ESCALA_MAOS + Vector2(-CAMINHO_DO_GOLPE.x, CAMINHO_DO_GOLPE.y) * golpe_d.avanco()
+	var id_e := jogador.item_na_mao("esquerda")
+	var id_d := jogador.item_na_mao("direita")
+	if not id_e.is_empty() and jogador.espaco == jogador.espaco_direito and Itens.dados(id_e).get("duas_maos", false):
+		_duas_maos(id_e, golpe, balanco)
 	else:
-		var segura_d := not jogador.item_na_mao("direita").is_empty()
-		_trocar_textura(_mao_direita, _textura_segurando_direita if segura_d else _textura_parada_direita)
-		_mao_direita.flip_h = false
-		_mao_direita.position = _base_mao(_mao_direita, false) + Vector2(-balanco.x, balanco.y) * 9.0
-	# o item de cada mão fica preso no punho fechado, desenhado atrás da mão:
-	# só as pontas aparecem, saindo por cima e por baixo dos dedos
-	_segurar(_na_mao, jogador.item_na_mao("esquerda"), golpe.ativo and not golpe.com_arma(), _mao_esquerda, PEGA_ESQUERDA, false, golpe.avanco() if golpe.com_arma() else 0.0)
-	_segurar(_na_mao_direita, jogador.item_na_mao("direita"), golpe_d.ativo and not golpe_d.com_arma(), _mao_direita, PEGA_DIREITA, true, golpe_d.avanco() if golpe_d.com_arma() else 0.0)
+		_mao_sozinha(true, golpe, id_e, balanco)
+		_mao_sozinha(false, golpe_d, id_d, balanco)
 
 	_vida.size.x = MIOLO_VIDA.size.x * clampf(jogador.vida / jogador.vida_max, 0.0, 1.0)
 	var falta := 1.0 - clampf(jogador.folego / jogador.folego_max, 0.0, 1.0)
@@ -164,8 +142,8 @@ func _criar_maos() -> void:
 	_material_maos.shader = SHADER_ATMOSFERA
 	_mao_esquerda.material = _material_maos
 	_mao_direita.material = _material_maos
-	_textura_segurando = load(PASTA + "mao_esquerda_segurando.png")
-	_textura_segurando_direita = load(PASTA + "mao_direita_segurando.png")
+	_textura_segurando = load(PASTA + "mao_esquerda_segurando_longa.png")
+	_textura_segurando_direita = load(PASTA + "mao_direita_segurando_longa.png")
 	# o item fica atrás da mão
 	move_child(_na_mao, _mao_esquerda.get_index())
 	move_child(_na_mao_direita, _mao_direita.get_index())
@@ -173,22 +151,22 @@ func _criar_maos() -> void:
 
 ## Põe o item no punho: tamanho, ângulo e ponto de pega vêm de Itens
 ## ("na_mao"); na mão direita tudo fica espelhado.
-func _segurar(figura: TextureRect, id: String, socando: bool, mao: TextureRect, pega: Vector2, direita: bool, golpe := 0.0) -> void:
+func _segurar(figura: TextureRect, id: String, socando: bool, mao: TextureRect, pega: Vector2, direita: bool, giro := 0.0, encolhe := 1.0) -> void:
 	figura.visible = not id.is_empty() and not socando
 	if not figura.visible:
 		return
 	var jeito := Itens.jeito_na_mao(id)
 	var textura := Itens.imagem_na_mao(id)
 	_trocar_textura(figura, textura)
-	figura.size = textura.get_size() * float(jeito["escala"])
+	figura.size = textura.get_size() * float(jeito["escala"]) * encolhe
 	var ponto: Vector2 = jeito["pega"]
 	if direita:
 		ponto.x = 1.0 - ponto.x
 	figura.pivot_offset = figura.size * ponto
 	figura.flip_h = direita
 	figura.z_index = 1 if jeito.get("frente", false) else 0
-	# no golpe com arma ela gira para o meio da tela
-	var angulo := float(jeito["angulo"]) + GIRO_DA_ARMA * golpe
+	# no golpe com arma ela gira
+	var angulo := float(jeito["angulo"]) + giro
 	figura.rotation = deg_to_rad(angulo * (-1.0 if direita else 1.0))
 	figura.position = mao.position + pega * ESCALA_MAOS - figura.pivot_offset
 
@@ -205,9 +183,105 @@ func aplicar_atmosfera(atmosfera: PeriodoDoDia) -> void:
 
 ## Lugar de descanso da mão: encostada no canto de baixo, um pouco para fora
 ## da tela, para a borda da imagem nunca aparecer quando ela balança.
-func _base_mao(mao: TextureRect, esquerda: bool) -> Vector2:
-	var x := -14.0 if esquerda else size.x - mao.size.x + 14.0
-	return Vector2(x, size.y - mao.size.y + 16.0)
+## Canto da mão parada. Conta pelo tamanho da mão aberta: a mão fechada tem
+## a manga comprida (para subir no golpe sem aparecer o corte), e o resto
+## dela fica para fora da tela.
+func _base_mao(_mao: TextureRect, esquerda: bool) -> Vector2:
+	var aberta := (_textura_parada if esquerda else _textura_parada_direita).get_size() * ESCALA_MAOS
+	var x := -14.0 if esquerda else size.x - aberta.x + 14.0
+	return Vector2(x, size.y - aberta.y + 16.0)
+
+
+## Uma mão com o seu próprio item (ou vazia).
+func _mao_sozinha(esquerda: bool, golpe: Golpe, id: String, balanco: Vector2) -> void:
+	var mao := _mao_esquerda if esquerda else _mao_direita
+	var figura := _na_mao if esquerda else _na_mao_direita
+	var pega := PEGA_ESQUERDA if esquerda else PEGA_DIREITA
+	# mão esquerda fechada: o desenho tem a folga da manga à esquerda
+	var folga := Vector2(FOLGA_ESQUERDA * ESCALA_MAOS, 0.0) if esquerda else Vector2.ZERO
+	var lado := 1.0 if esquerda else -1.0  # a direita anda espelhada
+	var giro := 0.0
+	var encolhe := 1.0
+	if golpe.com_arma():
+		var a := golpe.avanco()
+		_trocar_textura(mao, _textura_segurando if esquerda else _textura_segurando_direita)
+		mao.flip_h = false
+		if golpe.estilo() == "diagonal":
+			mao.position = _base_mao(mao, esquerda) - folga + Vector2(CAMINHO_DA_ARMA.x * lado, CAMINHO_DA_ARMA.y) * a
+			giro = GIRO_DA_ARMA * a
+		else:
+			# estocada: a mão vai para a frente e a ponta aponta para onde se olha
+			mao.position = _base_mao(mao, esquerda) - folga + Vector2(ESTOCADA.x * lado, ESTOCADA.y) * a
+			giro = -float(Itens.jeito_na_mao(id)["angulo"]) * a
+			encolhe = 1.0 - 0.25 * a
+	elif golpe.ativo:
+		# soco: a mão troca pelos quadros da animação, com o canto da manga
+		# preso no canto da tela, e anda para o meio da tela (a direita espelha)
+		_trocar_textura(mao, golpe.textura())
+		mao.flip_h = not esquerda
+		if esquerda:
+			var canto := Vector2(-14.0, size.y + 16.0)
+			mao.position = canto - golpe.ancora() * ESCALA_MAOS + CAMINHO_DO_GOLPE * golpe.avanco()
+		else:
+			var canto_d := Vector2(size.x + 14.0, size.y + 16.0)
+			var ancora := Vector2(mao.size.x / ESCALA_MAOS - golpe.ancora().x, golpe.ancora().y)
+			mao.position = canto_d - ancora * ESCALA_MAOS + Vector2(-CAMINHO_DO_GOLPE.x, CAMINHO_DO_GOLPE.y) * golpe.avanco()
+	else:
+		var segura := not id.is_empty()
+		if esquerda:
+			_trocar_textura(mao, _textura_segurando if segura else _textura_parada)
+		else:
+			_trocar_textura(mao, _textura_segurando_direita if segura else _textura_parada_direita)
+		mao.flip_h = false
+		mao.position = _base_mao(mao, esquerda) + Vector2(balanco.x * lado, balanco.y) * 9.0
+		if segura:
+			mao.position -= folga
+	# o item fica preso no punho fechado
+	var fechada := golpe.com_arma() or (not golpe.ativo and not id.is_empty())
+	if fechada and esquerda:
+		pega += Vector2(FOLGA_ESQUERDA, 0.0)
+	_segurar(figura, id, golpe.ativo and not golpe.com_arma(), mao, pega, not esquerda, giro, encolhe)
+
+
+## Arma de duas mãos (as duas no mesmo espaço): a mão direita segura perto
+## do fim do cabo, a esquerda mais acima; o golpe mexe as duas juntas.
+func _duas_maos(id: String, golpe: Golpe, balanco: Vector2) -> void:
+	var jeito := Itens.jeito_na_mao(id)
+	var a := golpe.avanco() if golpe.com_arma() else 0.0
+	var estilo := golpe.estilo() if golpe.com_arma() else ""
+	var angulo := float(jeito["angulo"])
+	var desloca := Vector2(balanco.x, balanco.y) * 9.0
+	var encolhe := 1.0
+	if estilo == "diagonal":
+		# o machado desce em diagonal, de cima à direita para baixo à esquerda
+		angulo -= 60.0 * a
+		desloca += Vector2(-200.0, 90.0) * a
+	elif estilo == "estocada":
+		# a lança vai para a frente, apontando para onde se olha
+		angulo *= 1.0 - 0.8 * a
+		desloca += Vector2(-110.0, -150.0) * a
+		encolhe = 1.0 - 0.25 * a
+	var direita := Vector2(size.x * 0.70, size.y * 0.82) + desloca
+	var r := deg_to_rad(angulo)
+	var cabo := Vector2(sin(r), -cos(r))  # do fim do cabo para a ponta
+	var esquerda := direita + cabo * float(jeito.get("entre_maos", 150.0)) * encolhe
+	_trocar_textura(_mao_direita, _textura_segurando_direita)
+	_mao_direita.flip_h = false
+	_mao_direita.position = direita - PEGA_DIREITA * ESCALA_MAOS
+	_trocar_textura(_mao_esquerda, _textura_segurando)
+	_mao_esquerda.flip_h = false
+	_mao_esquerda.position = esquerda - (PEGA_ESQUERDA + Vector2(FOLGA_ESQUERDA, 0.0)) * ESCALA_MAOS
+	# um desenho só, atrás das duas mãos (o _na_mao fica antes delas)
+	_na_mao_direita.visible = false
+	var textura := Itens.imagem_na_mao(id)
+	_trocar_textura(_na_mao, textura)
+	_na_mao.visible = true
+	_na_mao.size = textura.get_size() * float(jeito["escala"]) * encolhe
+	_na_mao.pivot_offset = _na_mao.size * (jeito["pega"] as Vector2)
+	_na_mao.flip_h = false
+	_na_mao.z_index = 0
+	_na_mao.rotation = r
+	_na_mao.position = direita - _na_mao.pivot_offset
 
 
 func _trocar_textura(mao: TextureRect, textura: Texture2D) -> void:

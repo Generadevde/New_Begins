@@ -163,7 +163,9 @@ func golpear(mao := "esquerda") -> void:
 		return
 	var dados := Itens.dados(id)
 	if dados.has("arma"):
-		golpe_da(mao).comecar(id, Golpe.dados_da_arma(id))
+		# arma de duas mãos: os dois botões usam o mesmo golpe (o da esquerda)
+		var qual := golpe if dados.get("duas_maos", false) else golpe_da(mao)
+		qual.comecar(id, Golpe.dados_da_arma(id))
 		return
 	if dados.has("constroi"):
 		if construir != null and construir.call(dados["constroi"]):

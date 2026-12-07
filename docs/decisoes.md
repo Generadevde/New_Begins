@@ -196,3 +196,7 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Bancada: segurando o item e clicando no chão (até 4,5 m), ela é construída ali e o item é gasto. Fica salva. A até 3,5 m dela, a criação ganha o 4º espaço (2 por 2) e as receitas de bancada.
 - Itens na mão em tamanho de verdade: cada item tem um desenho grande só para a mão (`*_mao.png`, PixelLab), no mesmo pixel das mãos. Os pequenos (pedra, tora, tábuas, resina, bancada) ficam por cima do punho.
 - Desmontar ou pegar de volta a bancada: fica para quando fizermos a parte de construção.
+- Machado de pedra e lança são de duas mãos, com desenhos maiores. Com as duas mãos no mesmo espaço, a direita segura perto do fim do cabo e a esquerda mais acima; qualquer botão ataca.
+- Animações de ataque por arma: machado golpeia em diagonal (de cima à direita para baixo à esquerda), lança e faca furam para a frente (estocada).
+- Machado: +30% de dano em árvores (em pé e caídas). Quando houver outras coisas de madeira, entram no bônus.
+- A mão fechada tem a manga comprida e inclinada (vindo do canto da tela), para poder subir no golpe sem aparecer o corte.

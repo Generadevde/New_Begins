@@ -11,14 +11,19 @@ extends RefCounted
 ##            "acessorio" (anéis e brincos). Sem ele, não se equipa.
 ##   duas_maos  true se o item ocupa as duas mãos (a outra mão pega junto)
 ##   arma     golpe com o item: {"dano", "recarga" (segundos entre golpes),
-##            "alcance" (metros a partir dos olhos; o soco alcança 1,9)}
+##            "alcance" (metros a partir dos olhos; o soco alcança 1,9),
+##            "golpe" (animação: "estocada" fura para a frente, "diagonal"
+##            corta de cima para baixo), "bonus_madeira" (opcional: dano vezes
+##            isso em árvores e coisas de madeira)}
 ##   constroi o que vira quando, segurando o item, se clica no chão
 ##            (ver Construcao)
 ##   na_mao   como a mão segura: {"imagem" (opcional: desenho maior para a
 ##            mão; sem ela usa o ícone), "escala", "angulo" (graus), "pega"
 ##            (ponto do desenho, de 0 a 1, que fica no meio do punho),
 ##            "frente" (opcional: true desenha na frente dos dedos, para
-##            coisas pequenas como a pedra; sem ele, o item passa por trás)}.
+##            coisas pequenas como a pedra; sem ele, o item passa por trás),
+##            "entre_maos" (itens de duas mãos: distância na tela, ao longo do
+##            cabo, da mão direita até a esquerda)}.
 ##            Sem ele, NA_MAO.
 
 const DADOS := {
@@ -35,14 +40,14 @@ const DADOS := {
 	"resina": {"nome": "Resina vegetal", "icone": "res://arte/itens/resina.png", "pilha": 20,
 		"na_mao": {"imagem": "res://arte/itens/resina_mao.png", "escala": 2.0, "angulo": 0.0, "pega": Vector2(0.5, 0.8), "frente": true}},
 	"faca": {"nome": "Faca simples", "icone": "res://arte/itens/faca.png", "pilha": 1,
-		"arma": {"dano": 8.0, "recarga": 0.8, "alcance": 1.9},
+		"arma": {"dano": 8.0, "recarga": 0.8, "alcance": 1.9, "golpe": "estocada"},
 		"na_mao": {"imagem": "res://arte/itens/faca_mao.png", "escala": 2.0, "angulo": -20.0, "pega": Vector2(0.5, 0.8)}},
-	"machado_de_pedra": {"nome": "Machado de pedra", "icone": "res://arte/itens/machado.png", "pilha": 1,
-		"arma": {"dano": 20.0, "recarga": 1.5, "alcance": 2.9},
-		"na_mao": {"imagem": "res://arte/itens/machado_mao.png", "escala": 2.0, "angulo": -20.0, "pega": Vector2(0.45, 0.78)}},
-	"lanca": {"nome": "Lança", "icone": "res://arte/itens/lanca.png", "pilha": 1,
-		"arma": {"dano": 15.0, "recarga": 1.2, "alcance": 3.9},
-		"na_mao": {"imagem": "res://arte/itens/lanca_mao.png", "escala": 2.0, "angulo": -20.0, "pega": Vector2(0.5, 0.62)}},
+	"machado_de_pedra": {"nome": "Machado de pedra", "icone": "res://arte/itens/machado.png", "pilha": 1, "duas_maos": true,
+		"arma": {"dano": 20.0, "recarga": 1.5, "alcance": 2.9, "golpe": "diagonal", "bonus_madeira": 1.3},
+		"na_mao": {"imagem": "res://arte/itens/machado_mao.png", "escala": 2.0, "angulo": -25.0, "pega": Vector2(0.5, 0.9), "entre_maos": 170.0}},
+	"lanca": {"nome": "Lança", "icone": "res://arte/itens/lanca.png", "pilha": 1, "duas_maos": true,
+		"arma": {"dano": 15.0, "recarga": 1.2, "alcance": 3.9, "golpe": "estocada"},
+		"na_mao": {"imagem": "res://arte/itens/lanca_mao.png", "escala": 2.0, "angulo": -30.0, "pega": Vector2(0.5, 0.78), "entre_maos": 230.0}},
 	"bancada": {"nome": "Bancada de trabalho primitiva", "icone": "res://arte/itens/bancada.png", "pilha": 1,
 		"constroi": "bancada",
 		"na_mao": {"imagem": "res://arte/itens/bancada_mao.png", "escala": 2.0, "angulo": 0.0, "pega": Vector2(0.5, 0.9), "frente": true}},

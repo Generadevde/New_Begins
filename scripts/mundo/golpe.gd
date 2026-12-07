@@ -61,7 +61,13 @@ static func dados_da_arma(id: String) -> Dictionary:
 	for parte: float in PARTES_DA_ARMA:
 		duracoes.append(parte * recarga)
 	return {"arma": id, "duracoes": duracoes, "impacto": IMPACTO_DA_ARMA, "dano": arma["dano"],
-		"alcance": arma["alcance"], "folego": FOLEGO_DA_ARMA, "avanco": AVANCO_DA_ARMA}
+		"alcance": arma["alcance"], "folego": FOLEGO_DA_ARMA, "avanco": AVANCO_DA_ARMA,
+		"estilo": arma.get("golpe", "estocada"), "bonus_madeira": arma.get("bonus_madeira", 1.0)}
+
+
+## Animação do golpe com arma ("estocada" ou "diagonal").
+func estilo() -> String:
+	return String(_atual.get("estilo", "estocada"))
 
 
 ## Começa o golpe (o soco da tabela, ou o de uma arma com os dados dela). Se
@@ -161,8 +167,10 @@ func _acertar(dados: Dictionary) -> bool:
 		if d < alcance and d < mais_perto and rad_to_deg(rumo.angle_to(fora)) < ANGULO_DO_GOLPE:
 			mais_perto = d
 			melhor = ser
+	var madeira := float(dados.get("bonus_madeira", 1.0))
 	if melhor != null:
-		melhor.receber_golpe(dano, jogador.global_position)
+		# árvore caída é madeira: o machado tira mais
+		melhor.receber_golpe(dano * (madeira if melhor is ArvoreCaida else 1.0), jogador.global_position)
 		jogador.tremer(1.0)
 		acertou.emit("ser", melhor.global_position)
 		return true
@@ -207,7 +215,7 @@ func _acertar(dados: Dictionary) -> bool:
 	if o_que.is_empty():
 		return false
 	if not arvore.is_empty():
-		jogador.planeta.bater_na_arvore(arvore[2], arvore[0], dano, jogador.global_position)
+		jogador.planeta.bater_na_arvore(arvore[2], arvore[0], dano * madeira, jogador.global_position)
 	jogador.tremer(0.5 if o_que == "chao" else 1.0)
 	acertou.emit(o_que, ponto)
 	return true

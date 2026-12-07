@@ -1,23 +1,32 @@
 class_name Inventario
 extends RefCounted
-## Os dez espaços da barra de itens. Cada espaço é vazio (null) ou
+## O que o jogador carrega: 30 espaços (os 10 primeiros são a barra de itens
+## embaixo da tela, os outros 20 só aparecem no painel do inventário, no TAB)
+## e os 6 lugares de equipamento. Cada espaço é vazio (null) ou
 ## {"id": String, "quantidade": int}.
+##
+## Um "lugar" é um número (espaço 0 a 29) ou o nome de um lugar de equipamento.
 
 signal mudou
 
-const ESPACOS := 10
+const ESPACOS := 30
+const NA_BARRA := 10  ## os primeiros espaços, que ficam na barra de itens
+const EQUIPAMENTO := ["cabeca", "tronco", "pernas", "maos", "acessorio_1", "acessorio_2"]
 
 var espacos: Array = []
+var equipamento := {}
 
 
 func _init() -> void:
 	espacos.resize(ESPACOS)
+	for lugar in EQUIPAMENTO:
+		equipamento[lugar] = null
 
 
 ## Guarda itens: primeiro completa as pilhas do mesmo item, depois usa os
-## espaços vazios. Devolve quantos não couberam.
+## espaços vazios (a barra antes da bolsa). Devolve quantos não couberam.
 func adicionar(id: String, quantidade: int) -> int:
-	var pilha: int = Itens.dados(id).get("pilha", 1)
+	var pilha := _pilha(id)
 	for i in ESPACOS:
 		if quantidade <= 0:
 			break
@@ -58,24 +67,100 @@ func gastar(espaco: int, quanto := 1) -> void:
 	mudou.emit()
 
 
-## Tira tudo da barra e devolve o que havia: lista de {"id", "quantidade"}.
+# --- lugares (espaços e equipamento) -------------------------------------
+
+## O que há num lugar: null ou {"id", "quantidade"}.
+func em(lugar: Variant) -> Variant:
+	return espacos[lugar] if lugar is int else equipamento[lugar]
+
+
+func por(lugar: Variant, conteudo: Variant) -> void:
+	if lugar is int:
+		espacos[lugar] = conteudo
+	else:
+		equipamento[lugar] = conteudo
+	mudou.emit()
+
+
+## Se o item pode ir para o lugar. Os espaços aceitam tudo; um lugar de
+## equipamento só aceita o item feito para ele (campo "equipa" em Itens).
+func aceita(lugar: Variant, id: String) -> bool:
+	if lugar is int:
+		return true
+	var equipa: String = Itens.dados(id).get("equipa", "")
+	if equipa.is_empty():
+		return false
+	return lugar == equipa or (equipa == "acessorio" and String(lugar).begins_with("acessorio"))
+
+
+## Põe uma pilha num lugar, juntando com o que já tem se for o mesmo item.
+## Devolve o que não coube (null se coube tudo).
+func juntar(lugar: Variant, pilha: Dictionary) -> Variant:
+	var atual: Variant = em(lugar)
+	if atual == null:
+		var cabe := mini(pilha["quantidade"], _pilha(pilha["id"]) if lugar is int else 1)
+		por(lugar, {"id": pilha["id"], "quantidade": cabe})
+		var resto: int = pilha["quantidade"] - cabe
+		return null if resto <= 0 else {"id": pilha["id"], "quantidade": resto}
+	if atual["id"] != pilha["id"]:
+		return pilha
+	var cabe2 := mini(_pilha(pilha["id"]) - atual["quantidade"], pilha["quantidade"])
+	atual["quantidade"] += cabe2
+	mudou.emit()
+	var resto2: int = pilha["quantidade"] - cabe2
+	return null if resto2 <= 0 else {"id": pilha["id"], "quantidade": resto2}
+
+
+## Primeiro espaço onde a pilha cabe (mesmo item com folga ou vazio), olhando
+## de "de" até "ate" (sem incluir). -1 se não houver.
+func espaco_livre(id: String, de := 0, ate := ESPACOS) -> int:
+	for i in range(de, ate):
+		var e: Variant = espacos[i]
+		if e != null and e["id"] == id and e["quantidade"] < _pilha(id):
+			return i
+	for i in range(de, ate):
+		if espacos[i] == null:
+			return i
+	return -1
+
+
+# --- morte e salvamento ----------------------------------------------------
+
+## Tira tudo (os 30 espaços e o equipamento) e devolve o que havia: lista de
+## {"id", "quantidade"}. Usado quando o jogador morre: tudo cai no chão.
 func esvaziar() -> Array:
 	var tudo := []
 	for k in ESPACOS:
 		if espacos[k] != null:
 			tudo.append(espacos[k])
 			espacos[k] = null
+	for lugar in EQUIPAMENTO:
+		if equipamento[lugar] != null:
+			tudo.append(equipamento[lugar])
+			equipamento[lugar] = null
 	mudou.emit()
 	return tudo
 
 
-func para_salvar() -> Array:
-	return espacos.duplicate(true)
+func para_salvar() -> Dictionary:
+	return {"espacos": espacos.duplicate(true), "equipamento": equipamento.duplicate(true)}
 
 
-func carregar(lista: Array) -> void:
+## Aceita o formato novo ({"espacos", "equipamento"}) e o antigo (só a lista).
+func carregar(salvo: Variant) -> void:
+	var lista: Array = salvo if salvo is Array else salvo.get("espacos", [])
 	for i in mini(lista.size(), ESPACOS):
 		var e: Variant = lista[i]
 		if e is Dictionary and Itens.DADOS.has(e.get("id", "")):
 			espacos[i] = {"id": e["id"], "quantidade": int(e["quantidade"])}
+	if salvo is Dictionary:
+		var eq: Dictionary = salvo.get("equipamento", {})
+		for lugar in EQUIPAMENTO:
+			var e: Variant = eq.get(lugar)
+			if e is Dictionary and Itens.DADOS.has(e.get("id", "")):
+				equipamento[lugar] = {"id": e["id"], "quantidade": int(e["quantidade"])}
 	mudou.emit()
+
+
+func _pilha(id: String) -> int:
+	return int(Itens.dados(id).get("pilha", 1))

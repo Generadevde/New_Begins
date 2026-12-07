@@ -7,6 +7,8 @@ extends RefCounted
 ##   icone    imagem (também usada no chão)
 ##   pilha    quantos cabem num espaço da barra
 ##   cura     vida que devolve ao ser comido (0 = não se come)
+##   equipa   onde se veste: "cabeca", "tronco", "pernas", "maos" ou
+##            "acessorio" (anéis e brincos). Sem ele, não se equipa.
 
 const DADOS := {
 	"linguica": {"nome": "Linguiça", "icone": "res://arte/itens/linguica.png", "pilha": 20, "cura": 10.0},

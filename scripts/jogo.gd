@@ -15,6 +15,7 @@ var _depurador: DepuradorDeAtmosfera
 var _depurador_do_planeta: DepuradorDoPlaneta
 var _gradacao := ShaderMaterial.new()
 var _aviso: Label
+var _inventario: PainelInventario
 var _ate_salvar := SALVAR_A_CADA
 
 
@@ -45,6 +46,11 @@ func _ready() -> void:
 	_hud.visible = false
 	add_child(_hud)
 	_hud.preparar(_mundo.jogador, _mundo.mapa_local)
+	_inventario = PainelInventario.new()
+	_inventario.name = "Inventario"
+	add_child(_inventario)
+	_inventario.preparar(_mundo.jogador.inventario, _hud)
+	_inventario.soltar_no_chao.connect(_soltar_no_chao)
 	# as ferramentas de depuração só existem no modo dev, escolhido no menu
 	if Sessao.modo_dev:
 		_depurador = DepuradorDeAtmosfera.new()
@@ -77,6 +83,8 @@ func _ao_ficar_pronto() -> void:
 ## ponto de partida do mundo, com a vida cheia e as mãos vazias. Os itens
 ## ficaram no chão onde ele caiu (quem cuida disso é o mundo).
 func _ao_morrer() -> void:
+	if _inventario.aberto:
+		_inventario.alternar()
 	_aviso.text = "Você desmaiou..."
 	_aviso.visible = true
 	await get_tree().create_timer(3.0).timeout
@@ -104,13 +112,18 @@ func _process(delta: float) -> void:
 
 func _input(evento: InputEvent) -> void:
 	var preso := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_TAB:
+		if not _mundo.carregando and _mundo.jogador.vivo:
+			_inventario.alternar()
+		get_viewport().set_input_as_handled()
+		return
 	if evento is InputEventMouseMotion and preso and not _mundo.carregando:
 		_mundo.jogador.olhar(evento.relative)
 	elif evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT and preso and not _mundo.carregando:
 		_mundo.jogador.golpear()
 	elif evento is InputEventMouseButton and evento.pressed and preso and evento.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var passo := 1 if evento.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
-		_mundo.jogador.espaco = posmod(_mundo.jogador.espaco + passo, Inventario.ESPACOS)
+		_mundo.jogador.espaco = posmod(_mundo.jogador.espaco + passo, Inventario.NA_BARRA)
 	elif evento.is_action_pressed("ui_cancel"):
 		if not _mundo.carregando:
 			Salvamento.salvar(_mundo)
@@ -119,4 +132,11 @@ func _input(evento: InputEvent) -> void:
 
 
 func _painel_aberto() -> bool:
-	return (_depurador != null and _depurador.aberto) or (_depurador_do_planeta != null and _depurador_do_planeta.aberto)
+	return _inventario.aberto or (_depurador != null and _depurador.aberto) or (_depurador_do_planeta != null and _depurador_do_planeta.aberto)
+
+
+## Item jogado para fora do inventário: cai no chão um pouco à frente.
+func _soltar_no_chao(id: String, quantidade: int) -> void:
+	var j: Jogador = _mundo.jogador
+	var cima := j.global_position.normalized()
+	_mundo.fauna.soltar_item(id, j.global_position + j.frente * 1.2 + cima * 0.8, quantidade)

@@ -10,8 +10,8 @@ const FONTE := preload("res://arte/fontes/Almendra-Bold.ttf")
 const SHADER_MINIMAPA := preload("res://shaders/minimapa.gdshader")
 const SHADER_ATMOSFERA := preload("res://shaders/atmosfera.gdshader")
 const ESCALA_MAOS := 2.0  ## as mãos usam o mesmo pixel grande do mundo
-const MIOLO_VIDA := Rect2(44, 39, 333, 33)  ## parte vazia da moldura de vida
-const MIOLO_FOLEGO := Rect2(18, 5, 171, 8)  ## parte azul da barra de fôlego
+const MIOLO_VIDA := Rect2(44, 39, 333, 13)  ## parte vazia da moldura de vida
+const MIOLO_FOLEGO := Rect2(18, 5, 386, 5)  ## parte azul da barra de fôlego
 const ESPACOS_X := [31, 68, 106, 143, 178, 213, 248, 283, 320, 357]  ## início de cada espaço
 const ESPACO := Rect2(0, 22, 34, 36)  ## tamanho de um espaço (o x vem da lista acima)
 const MIOLO_MINIMAPA := Rect2(16, 13, 119, 119)
@@ -35,6 +35,7 @@ var _icones: Array[TextureRect] = []
 var _contas: Array[Label] = []
 var _na_mao: TextureRect
 var _clarao: ColorRect
+var _barra_de_itens: TextureRect
 
 
 ## Liga o HUD ao jogador e ao mapa do terreno em volta dele.
@@ -160,6 +161,7 @@ func _criar_barras() -> void:
 
 	var itens := _figura(coluna, "barra_de_itens", 1.0)
 	itens.position = Vector2(-itens.size.x / 2.0, -itens.size.y - 6.0)
+	_barra_de_itens = itens
 	for i in ESPACOS_X.size():
 		var numero := Label.new()
 		numero.text = str((i + 1) % 10)
@@ -199,7 +201,7 @@ func _criar_barras() -> void:
 	_marca.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	itens.add_child(_marca)
 
-	var folego := _figura(coluna, "barra_azul", 1.0)
+	var folego := _figura(coluna, "barra_folego", 1.0)
 	folego.position = Vector2(-folego.size.x / 2.0, itens.position.y - folego.size.y - 3.0)
 	_folego_vazio = ColorRect.new()
 	_folego_vazio.color = Color("0d1626")
@@ -208,7 +210,7 @@ func _criar_barras() -> void:
 	folego.add_child(_folego_vazio)
 
 	# vida: fundo escuro, enchimento vermelho e a moldura por cima
-	var textura_moldura: Texture2D = load(PASTA + "moldura_vida.png")
+	var textura_moldura: Texture2D = load(PASTA + "moldura_vida_fina.png")
 	var caixa := Control.new()
 	caixa.size = textura_moldura.get_size()
 	caixa.position = Vector2(-caixa.size.x / 2.0, folego.position.y - caixa.size.y - 2.0)
@@ -227,15 +229,15 @@ func _criar_barras() -> void:
 	caixa.add_child(_vida)
 	var brilho := ColorRect.new()
 	brilho.color = Color("ee6a55")
-	brilho.position = Vector2(0, 4)
-	brilho.size = Vector2(MIOLO_VIDA.size.x, 6)
+	brilho.position = Vector2(0, 2)
+	brilho.size = Vector2(MIOLO_VIDA.size.x, 3)
 	_vida.add_child(brilho)
 	var sombra := ColorRect.new()
 	sombra.color = Color("8c1717")
-	sombra.position = Vector2(0, MIOLO_VIDA.size.y - 9)
-	sombra.size = Vector2(MIOLO_VIDA.size.x, 9)
+	sombra.position = Vector2(0, MIOLO_VIDA.size.y - 4)
+	sombra.size = Vector2(MIOLO_VIDA.size.x, 4)
 	_vida.add_child(sombra)
-	_figura(caixa, "moldura_vida", 1.0)
+	_figura(caixa, "moldura_vida_fina", 1.0)
 
 
 func _criar_minimapa(mapa: MapaLocal) -> void:
@@ -265,6 +267,21 @@ func _criar_minimapa(mapa: MapaLocal) -> void:
 	_seta = _figura(caixa, "minimapa_seta", 1.0)
 	_seta.pivot_offset = _seta.size / 2.0
 	_seta.position = MIOLO_MINIMAPA.get_center() - _seta.size / 2.0
+
+
+## Onde fica, na tela, o espaço i da barra de itens (o painel do inventário usa).
+func retangulo_do_espaco(i: int) -> Rect2:
+	var canto := _barra_de_itens.get_global_rect().position
+	return Rect2(canto + Vector2(ESPACOS_X[i], ESPACO.position.y), ESPACO.size)
+
+
+## O alto da coluna de barras, na tela (o painel do inventário fica acima).
+func topo_das_barras() -> float:
+	var topo := INF
+	for filho in _barra_de_itens.get_parent().get_children():
+		if filho is Control:
+			topo = minf(topo, (filho as Control).get_global_rect().position.y)
+	return topo
 
 
 func _figura(pai: Control, nome: String, escala: float) -> TextureRect:

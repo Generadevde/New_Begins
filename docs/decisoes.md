@@ -155,3 +155,12 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Esqueleto refeito no PixelLab: parado, andar, atacar, dano e morrer, cada um nas 5 vistas.
 - Árvores refeitas no PixelLab, com a mesma régua: `carvalho_03` (11 m), `pinheiro_02` (14 m) e `arvore_outono_02` (12 m). As antigas saíram.
 - Pendente: arbusto, capim, flores e linguiça ainda são da arte antiga; queda das árvores por código (quando houver machado).
+
+## Inventário (dez/2026)
+
+- TAB abre o painel: 20 espaços de bolsa além dos 10 da barra, e 6 lugares de equipamento (cabeça, tronco, pernas, mãos e dois acessórios: anéis ou brincos).
+- Arrastar move (junta pilhas iguais, troca itens diferentes); Shift+arrastar leva metade; soltar fora do painel joga no chão.
+- Duplo clique: item de vestir é equipado; o resto pula entre barra e bolsa; o equipado volta para a bolsa.
+- Ao morrer cai tudo no chão, inclusive o equipamento.
+- Barras: vida mais fina e fôlego mais fino, os dois da largura da barra de itens.
+- Arte do painel e dos desenhos de equipamento feita no PixelLab, com o HUD como referência; os espaços são recortados da própria barra de itens.

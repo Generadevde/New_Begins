@@ -12,15 +12,21 @@ signal mudou
 const ESPACOS := 30
 const NA_BARRA := 10  ## os primeiros espaços, que ficam na barra de itens
 const EQUIPAMENTO := ["cabeca", "tronco", "pernas", "maos", "acessorio_1", "acessorio_2"]
+## Os 3 espaços de criação do painel ("bancada_0" a "bancada_2"): o que está
+## neles volta para a bolsa quando o painel fecha.
+const BANCADA := ["bancada_0", "bancada_1", "bancada_2"]
 
 var espacos: Array = []
 var equipamento := {}
+var bancada := {}
 
 
 func _init() -> void:
 	espacos.resize(ESPACOS)
 	for lugar in EQUIPAMENTO:
 		equipamento[lugar] = null
+	for lugar in BANCADA:
+		bancada[lugar] = null
 
 
 ## Guarda itens: primeiro completa as pilhas do mesmo item, depois usa os
@@ -71,12 +77,16 @@ func gastar(espaco: int, quanto := 1) -> void:
 
 ## O que há num lugar: null ou {"id", "quantidade"}.
 func em(lugar: Variant) -> Variant:
-	return espacos[lugar] if lugar is int else equipamento[lugar]
+	if lugar is int:
+		return espacos[lugar]
+	return bancada[lugar] if bancada.has(lugar) else equipamento[lugar]
 
 
 func por(lugar: Variant, conteudo: Variant) -> void:
 	if lugar is int:
 		espacos[lugar] = conteudo
+	elif bancada.has(lugar):
+		bancada[lugar] = conteudo
 	else:
 		equipamento[lugar] = conteudo
 	mudou.emit()
@@ -85,7 +95,7 @@ func por(lugar: Variant, conteudo: Variant) -> void:
 ## Se o item pode ir para o lugar. Os espaços aceitam tudo; um lugar de
 ## equipamento só aceita o item feito para ele (campo "equipa" em Itens).
 func aceita(lugar: Variant, id: String) -> bool:
-	if lugar is int:
+	if lugar is int or bancada.has(lugar):
 		return true
 	var equipa: String = Itens.dados(id).get("equipa", "")
 	if equipa.is_empty():
@@ -98,13 +108,13 @@ func aceita(lugar: Variant, id: String) -> bool:
 func juntar(lugar: Variant, pilha: Dictionary) -> Variant:
 	var atual: Variant = em(lugar)
 	if atual == null:
-		var cabe := mini(pilha["quantidade"], _pilha(pilha["id"]) if lugar is int else 1)
+		var cabe := mini(pilha["quantidade"], _limite(lugar, pilha["id"]))
 		por(lugar, {"id": pilha["id"], "quantidade": cabe})
 		var resto: int = pilha["quantidade"] - cabe
 		return null if resto <= 0 else {"id": pilha["id"], "quantidade": resto}
 	if atual["id"] != pilha["id"]:
 		return pilha
-	var cabe2 := mini(_pilha(pilha["id"]) - atual["quantidade"], pilha["quantidade"])
+	var cabe2 := mini(_limite(lugar, pilha["id"]) - atual["quantidade"], pilha["quantidade"])
 	atual["quantidade"] += cabe2
 	mudou.emit()
 	var resto2: int = pilha["quantidade"] - cabe2
@@ -138,12 +148,21 @@ func esvaziar() -> Array:
 		if equipamento[lugar] != null:
 			tudo.append(equipamento[lugar])
 			equipamento[lugar] = null
+	for lugar in BANCADA:
+		if bancada[lugar] != null:
+			tudo.append(bancada[lugar])
+			bancada[lugar] = null
 	mudou.emit()
 	return tudo
 
 
 func para_salvar() -> Dictionary:
-	return {"espacos": espacos.duplicate(true), "equipamento": equipamento.duplicate(true)}
+	# o que estiver na bancada é salvo junto da bolsa (volta para ela ao carregar)
+	var na_bancada := []
+	for lugar in BANCADA:
+		if bancada[lugar] != null:
+			na_bancada.append(bancada[lugar])
+	return {"espacos": espacos.duplicate(true), "equipamento": equipamento.duplicate(true), "bancada": na_bancada}
 
 
 ## Aceita o formato novo ({"espacos", "equipamento"}) e o antigo (só a lista).
@@ -159,7 +178,15 @@ func carregar(salvo: Variant) -> void:
 			var e: Variant = eq.get(lugar)
 			if e is Dictionary and Itens.DADOS.has(e.get("id", "")):
 				equipamento[lugar] = {"id": e["id"], "quantidade": int(e["quantidade"])}
+		for e: Variant in salvo.get("bancada", []):
+			if e is Dictionary and Itens.DADOS.has(e.get("id", "")):
+				adicionar(e["id"], int(e["quantidade"]))
 	mudou.emit()
+
+
+## Quanto cabe num lugar: a pilha do item nos espaços e na bancada; 1 no equipamento.
+func _limite(lugar: Variant, id: String) -> int:
+	return _pilha(id) if (lugar is int or bancada.has(lugar)) else 1
 
 
 func _pilha(id: String) -> int:

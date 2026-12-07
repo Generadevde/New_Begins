@@ -1,8 +1,9 @@
 class_name PainelInventario
 extends Control
-## O inventário que abre no TAB: à esquerda os 6 lugares de equipamento
-## (cabeça, tronco, pernas, mãos e dois acessórios), à direita os 20 espaços
-## da bolsa. A barra de itens de baixo também vale enquanto ele está aberto.
+## O inventário que abre no TAB, num painel só: à esquerda os 6 lugares de
+## equipamento (cabeça, tronco, pernas, mãos e dois acessórios), no meio os 20
+## espaços da bolsa, à direita a criação (3 espaços, o resultado e o botão
+## Criar). A barra de itens de baixo também vale enquanto ele está aberto.
 ##
 ##   arrastar       leva o item de um lugar para outro (junta pilhas iguais,
 ##                  troca de lugar com um item diferente)
@@ -11,8 +12,10 @@ extends Control
 ##                  bolsa; o que está equipado volta para a bolsa
 ##   soltar fora    joga o item no chão
 ##
-## Em cima do painel ficam as abas: Inventário e Criação (as receitas da
-## criação ainda não existem).
+## Criação: põe os itens nos 3 espaços, em qualquer ordem e quantidade. Se
+## bater com uma receita (Receitas), o resultado aparece e o botão Criar
+## acende; senão o botão fica apagado e nada acontece. Fechar o painel devolve
+## à bolsa o que estiver nos 3 espaços.
 
 signal soltar_no_chao(id: String, quantidade: int)
 
@@ -20,10 +23,10 @@ const PASTA := "res://arte/hud/"
 const FONTE := preload("res://arte/fontes/Almendra-Bold.ttf")
 const ESCALA := 2.0
 const ESPACO := Vector2(34, 36)  ## tamanho de um espaço na arte, antes da escala
-const BOLSA_INICIO := Vector2(155, 41)  ## canto do primeiro espaço da bolsa no painel
+const BOLSA_INICIO := Vector2(153, 41)  ## canto do primeiro espaço da bolsa no painel
 const BOLSA_PASSO := Vector2(38, 40)
 const BOLSA_COLUNAS := 5
-const EQUIP_INICIO := Vector2(37, 54)
+const EQUIP_INICIO := Vector2(37, 53)
 const EQUIP_PASSO := Vector2(48, 48)
 ## lugar de equipamento -> (coluna, linha) e desenho que marca o lugar vazio
 const EQUIP := {
@@ -35,17 +38,19 @@ const EQUIP := {
 	"acessorio_2": [1, 2, "equip_brinco"],
 }
 
-const ABAS := [["inventario", "Inventário"], ["criacao", "Criação"]]
-const ABA_INICIO := Vector2(26, -21)  ## canto da primeira aba no painel (acima dele)
-const ABA_PASSO := 94.0
+## criação, na arte do painel antes da escala
+const BANCADA_INICIO := Vector2(368, 54)
+const BANCADA_PASSO := 37.0
+const RESULTADO := Vector2(405, 114)
+const SETA := Vector2(422, 95)  ## ponta de cima da seta que desce até o resultado
+const BOTAO := Vector2(377, 160)
 
 var aberto := false
-var aba := "inventario"
 var inventario: Inventario
 var hud: Hud
 
 var _painel: Texture2D
-var _textura_aba: Texture2D
+var _textura_botao: Texture2D
 var _fundo_espaco: Texture2D
 var _marcas := {}
 var _segurando: Variant = null  ## pilha presa no mouse
@@ -58,7 +63,7 @@ func preparar(o_inventario: Inventario, o_hud: Hud) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_painel = load(PASTA + "inventario.png")
 	_fundo_espaco = load(PASTA + "espaco.png")
-	_textura_aba = load(PASTA + "aba.png")
+	_textura_botao = load(PASTA + "aba.png")
 	for lugar: String in EQUIP:
 		_marcas[lugar] = load(PASTA + EQUIP[lugar][2] + ".png")
 	inventario.mudou.connect(queue_redraw)
@@ -74,10 +79,18 @@ func _mostrar(sim: bool) -> void:
 	if not sim and _segurando != null:
 		_devolver(_segurando)
 		_segurando = null
+	if not sim:
+		for lugar: String in Inventario.BANCADA:
+			if inventario.em(lugar) != null:
+				_mover_para(lugar, Inventario.NA_BARRA, Inventario.ESPACOS)
+				if inventario.em(lugar) != null:
+					_mover_para(lugar, 0, Inventario.NA_BARRA)
+				var sobra: Variant = inventario.em(lugar)
+				if sobra != null:
+					inventario.por(lugar, null)
+					soltar_no_chao.emit(sobra["id"], sobra["quantidade"])
 	aberto = sim
 	visible = sim
-	if sim:
-		aba = "inventario"
 	mouse_filter = Control.MOUSE_FILTER_STOP if sim else Control.MOUSE_FILTER_IGNORE
 	queue_redraw()
 
@@ -90,9 +103,12 @@ func _canto_do_painel() -> Vector2:
 	return Vector2(round((size.x - tamanho.x) / 2.0), round(base - tamanho.y - 8.0))
 
 
-func _retangulo_da_aba(i: int) -> Rect2:
-	var p := ABA_INICIO + Vector2(i * ABA_PASSO, 0)
-	return Rect2(_canto_do_painel() + p * ESCALA, _textura_aba.get_size() * ESCALA)
+func _retangulo_do_botao() -> Rect2:
+	return Rect2(_canto_do_painel() + BOTAO * ESCALA, _textura_botao.get_size() * ESCALA)
+
+
+func _retangulo_do_resultado() -> Rect2:
+	return Rect2(_canto_do_painel() + RESULTADO * ESCALA, ESPACO * ESCALA)
 
 
 func _retangulo(lugar: Variant) -> Rect2:
@@ -103,31 +119,68 @@ func _retangulo(lugar: Variant) -> Rect2:
 		var k: int = lugar - Inventario.NA_BARRA
 		var p := BOLSA_INICIO + Vector2(k % BOLSA_COLUNAS, k / BOLSA_COLUNAS) * BOLSA_PASSO
 		return Rect2(canto + p * ESCALA, ESPACO * ESCALA)
+	if String(lugar).begins_with("bancada_"):
+		var b := BANCADA_INICIO + Vector2(Inventario.BANCADA.find(lugar) * BANCADA_PASSO, 0)
+		return Rect2(canto + b * ESCALA, ESPACO * ESCALA)
 	var e: Array = EQUIP[lugar]
 	var q := EQUIP_INICIO + Vector2(e[0], e[1]) * EQUIP_PASSO
 	return Rect2(canto + q * ESCALA, ESPACO * ESCALA)
 
 
 func _lugar_em(ponto: Vector2) -> Variant:
-	var ate := Inventario.ESPACOS if aba == "inventario" else Inventario.NA_BARRA
-	for i in ate:
+	for i in Inventario.ESPACOS:
 		if _retangulo(i).has_point(ponto):
 			return i
-	if aba != "inventario":
-		return null
 	for lugar: String in EQUIP:
+		if _retangulo(lugar).has_point(ponto):
+			return lugar
+	for lugar: String in Inventario.BANCADA:
 		if _retangulo(lugar).has_point(ponto):
 			return lugar
 	return null
 
 
 func _dentro_do_painel(ponto: Vector2) -> bool:
-	if Rect2(_canto_do_painel(), _painel.get_size() * ESCALA).has_point(ponto):
-		return true
-	for i in ABAS.size():
-		if _retangulo_da_aba(i).has_point(ponto):
-			return true
-	return false
+	return Rect2(_canto_do_painel(), _painel.get_size() * ESCALA).has_point(ponto)
+
+
+# --- criação --------------------------------------------------------------
+
+## O que está nos 3 espaços de criação, somado por item.
+func _na_bancada() -> Dictionary:
+	var soma := {}
+	for lugar: String in Inventario.BANCADA:
+		var e: Variant = inventario.em(lugar)
+		if e != null:
+			soma[e["id"]] = int(soma.get(e["id"], 0)) + int(e["quantidade"])
+	return soma
+
+
+func _receita() -> Dictionary:
+	return Receitas.achar(_na_bancada())
+
+
+## Botão Criar: gasta o que a receita pede e põe o resultado na bolsa (ou no
+## chão, se não couber).
+func criar() -> bool:
+	var receita := _receita()
+	if receita.is_empty():
+		return false
+	var entra: Dictionary = receita["entra"]
+	for id: String in entra:
+		var falta: int = entra[id]
+		for lugar: String in Inventario.BANCADA:
+			var e: Variant = inventario.em(lugar)
+			if falta <= 0 or e == null or e["id"] != id:
+				continue
+			var tira := mini(falta, int(e["quantidade"]))
+			falta -= tira
+			inventario.por(lugar, null if tira >= int(e["quantidade"]) else {"id": id, "quantidade": int(e["quantidade"]) - tira})
+	var sai: Dictionary = receita["sai"]
+	var sobra := inventario.adicionar(sai["id"], int(sai.get("quantidade", 1)))
+	if sobra > 0:
+		soltar_no_chao.emit(sai["id"], sobra)
+	return true
 
 
 # --- mouse ----------------------------------------------------------------
@@ -139,13 +192,10 @@ func _gui_input(evento: InputEvent) -> void:
 	if not (evento is InputEventMouseButton and evento.button_index == MOUSE_BUTTON_LEFT):
 		return
 	accept_event()
-	# clique numa aba troca de aba
-	if evento.pressed and _segurando == null:
-		for i in ABAS.size():
-			if _retangulo_da_aba(i).has_point(evento.position):
-				aba = ABAS[i][0]
-				queue_redraw()
-				return
+	if evento.pressed and _segurando == null and _retangulo_do_botao().has_point(evento.position):
+		criar()
+		queue_redraw()
+		return
 	var lugar: Variant = _lugar_em(evento.position)
 	if evento.pressed:
 		if evento.double_click:
@@ -266,32 +316,9 @@ func _draw() -> void:
 	if not aberto:
 		return
 	var canto := _canto_do_painel()
-	# abas: a escolhida fica clara e encostada no painel; a outra, mais escura
-	for i in ABAS.size():
-		var r := _retangulo_da_aba(i)
-		var ativa: bool = ABAS[i][0] == aba
-		if not ativa:
-			r.position.y += 4.0
-		draw_texture_rect(_textura_aba, r, false, Color.WHITE if ativa else Color(0.6, 0.55, 0.5))
-		var texto: String = ABAS[i][1]
-		var tam := 20
-		var largura := FONTE.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
-		var pos := r.position + Vector2((r.size.x - largura) / 2.0, r.size.y / 2.0 + 7.0)
-		draw_string(FONTE, pos + Vector2(1, 2), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(0, 0, 0, 0.9))
-		draw_string(FONTE, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color("f3e3bd") if ativa else Color("a89a80"))
 	draw_texture_rect(_painel, Rect2(canto, _painel.get_size() * ESCALA), false)
 	var mouse := get_local_mouse_position()
 	var sob: Variant = _lugar_em(mouse)
-	if aba == "criacao":
-		var aviso := "Nenhuma receita ainda"
-		var lt := FONTE.get_string_size(aviso, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-		var meio := canto + _painel.get_size() * ESCALA / 2.0
-		draw_string(FONTE, meio - Vector2(lt / 2.0, -8.0), aviso, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.95, 0.89, 0.74, 0.45))
-		if sob != null:
-			draw_rect(_retangulo(sob).grow(-1), Color("ffd76a"), false, 2.0)
-		if _segurando != null:
-			_desenhar_pilha(_segurando, Rect2(mouse - ESPACO * ESCALA / 2.0, ESPACO * ESCALA), true)
-		return
 	for i in range(Inventario.NA_BARRA, Inventario.ESPACOS):
 		draw_texture_rect(_fundo_espaco, _retangulo(i), false)
 	for lugar: String in EQUIP:
@@ -299,16 +326,48 @@ func _draw() -> void:
 		draw_texture_rect(_fundo_espaco, r, false)
 		if inventario.em(lugar) == null:
 			_desenhar_no_meio(_marcas[lugar], r, Color(1, 1, 1, 0.35))
+	for lugar: String in Inventario.BANCADA:
+		draw_texture_rect(_fundo_espaco, _retangulo(lugar), false)
 	for i in range(Inventario.NA_BARRA, Inventario.ESPACOS):
 		_desenhar_pilha(inventario.em(i), _retangulo(i), true)
 	for lugar: String in EQUIP:
 		_desenhar_pilha(inventario.em(lugar), _retangulo(lugar), true)
+	for lugar: String in Inventario.BANCADA:
+		_desenhar_pilha(inventario.em(lugar), _retangulo(lugar), true)
+	_desenhar_criacao(canto, mouse)
 	if sob != null:
 		var r := _retangulo(sob)
 		draw_rect(r.grow(-1), Color("ffd76a"), false, 2.0)
 	if _segurando != null:
 		var t := Rect2(mouse - ESPACO * ESCALA / 2.0, ESPACO * ESCALA)
 		_desenhar_pilha(_segurando, t, true)
+
+
+## Seta, espaço do resultado e botão Criar (apagado sem receita).
+func _desenhar_criacao(canto: Vector2, mouse: Vector2) -> void:
+	var ouro := Color("d9a441")
+	var topo := canto + SETA * ESCALA
+	draw_rect(Rect2(topo + Vector2(-2, 0), Vector2(4, 12)), ouro)
+	draw_colored_polygon(PackedVector2Array([topo + Vector2(-9, 12), topo + Vector2(9, 12), topo + Vector2(0, 22)]), ouro)
+	var resultado := _retangulo_do_resultado()
+	draw_texture_rect(_fundo_espaco, resultado, false)
+	var receita := _receita()
+	if not receita.is_empty():
+		var sai: Dictionary = receita["sai"]
+		_desenhar_pilha({"id": sai["id"], "quantidade": int(sai.get("quantidade", 1))}, resultado, true)
+	var botao := _retangulo_do_botao()
+	var pode := not receita.is_empty()
+	var sobre := pode and botao.has_point(mouse)
+	var tinta := Color.WHITE if pode else Color(0.45, 0.42, 0.4)
+	if sobre:
+		tinta = Color(1.15, 1.1, 1.0)
+	draw_texture_rect(_textura_botao, botao, false, tinta)
+	var texto := "Criar"
+	var tam := 20
+	var largura := FONTE.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	var pos := botao.position + Vector2((botao.size.x - largura) / 2.0, botao.size.y / 2.0 + 7.0)
+	draw_string(FONTE, pos + Vector2(1, 2), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(0, 0, 0, 0.9))
+	draw_string(FONTE, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color("f3e3bd") if pode else Color("7d7364"))
 
 
 func _desenhar_pilha(pilha: Variant, r: Rect2, conta: bool) -> void:

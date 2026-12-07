@@ -179,5 +179,9 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Itens novos (arte do PixelLab): madeira (tronco) e pedra, pilha de 20.
 - Pedras espalhadas pelo chão: mais no campo e na montanha, poucas nos outros biomas. Clique com qualquer mão olhando para uma pedra perto (até 2,6 m) pega, mesmo segurando algo. Pega some de vez.
 - A madeira sai das árvores no soco. Árvore tem 100 de vida; com 70 ela tomba (de lado, desenhada de frente para a câmera); deitada, continua levando golpe; com 20 ou menos vai soltando madeira e, quando zera, já soltou de 3 a 8 troncos e some. Árvore derrubada some de vez (é salva).
-- Painel do TAB com abas: Inventário e Criação. As receitas ainda não existem (ele vai passar na próxima leva).
+- A criação fica no mesmo painel do inventário (sem abas), à direita: 3 espaços, seta, resultado e botão Criar.
+- Cada espaço aceita pilhas; a ordem não importa. Vale quando os itens são exatamente os da receita, com pelo menos a quantidade pedida; ao criar gasta só o pedido. O resultado aparece antes de criar; sem receita o botão fica apagado e nada acontece.
+- Não há lista de receitas no jogo: cada um tem que lembrar (por enquanto).
+- Fechar o painel devolve à bolsa o que estiver nos 3 espaços.
+- As receitas ficam em `scripts/itens/receitas.gd` e ainda estão vazias: ele vai passando aos poucos, encadeadas.
 - Pedra e madeira na mão ficam na frente dos dedos ("frente" em `na_mao`); a linguiça passa por trás.

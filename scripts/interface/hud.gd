@@ -100,6 +100,8 @@ func _draw() -> void:
 	if _clarao > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.75, 0.02, 0.02, _clarao))
 	_desenhar_status()
+	var versao := "v" + str(ProjectSettings.get_setting("application/config/version"))
+	Estilo.texto(self, Vector2(size.x - Estilo.largura(versao, 13) - 8, size.y - 8), versao, 13, Estilo.TEXTO_APAGADO)
 	if barra_visivel:
 		desenhar_barra(self)
 
@@ -128,6 +130,35 @@ func _desenhar_minimapa() -> void:
 	var pontos := PackedVector2Array([c + frente * 10.0, c - frente * 7.0 + lado * 7.0, c - frente * 3.0, c - frente * 7.0 - lado * 7.0])
 	_por_cima.draw_colored_polygon(pontos, Estilo.DESTAQUE)
 	_por_cima.draw_polyline(pontos + PackedVector2Array([pontos[0]]), Estilo.BORDA_ESCURA, 1.5)
+	# árvores e bichos por cima de tudo (o bicho perto não some atrás da seta)
+	_desenhar_pontos(c)
+
+
+## Árvores (pontinhos verde-escuros) e bichos no minimapa: os que atacam em
+## vermelho e os mansos em verde.
+func _desenhar_pontos(c: Vector2) -> void:
+	var eu := jogador.global_position
+	var base := Planeta.base_local(eu.normalized())
+	var escala := RAIO_MINIMAPA * 2.0 / ALCANCE_MINIMAPA
+	var raio := ALCANCE_MINIMAPA / 2.0
+	for arvore in jogador.planeta.arvores_em_volta(eu, raio):
+		var d := arvore - eu
+		var p := c + Vector2(d.dot(base.x), d.dot(base.z)) * escala
+		if p.distance_to(c) < RAIO_MINIMAPA - 3.0:
+			_por_cima.draw_circle(p, 3.6, Color("0e140e"))
+			_por_cima.draw_circle(p, 2.6, Color("34472d"))
+	if jogador.fauna == null:
+		return
+	for ser in jogador.fauna.seres:
+		if not is_instance_valid(ser) or not ser.vivo:
+			continue
+		var d := ser.global_position - eu
+		var p := c + Vector2(d.dot(base.x), d.dot(base.z)) * escala
+		if p.distance_to(c) > RAIO_MINIMAPA - 4.0:
+			continue
+		var cor := Color("e0322a") if ser.agressivo else Color("4fd35a")
+		_por_cima.draw_circle(p, 4.0, Color.BLACK)
+		_por_cima.draw_circle(p, 3.0, cor)
 
 
 ## A barra de itens (também usada pelo inventário aberto, no mesmo lugar).

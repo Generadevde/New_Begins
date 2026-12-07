@@ -49,6 +49,7 @@ func _ready() -> void:
 	vida_max = VIDA
 	raio_do_corpo = 0.4
 	giro_maximo = 5.0
+	agressivo = true
 	visual = CorpoDoSer.new()
 	visual.name = "Visual"
 	add_child(visual)

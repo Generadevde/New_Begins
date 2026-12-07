@@ -170,6 +170,18 @@ func troncos_perto(ponto: Vector3) -> Array:
 	return lista
 
 
+## Troncos de árvore (ainda em pé) a até `raio` metros do ponto, para o minimapa.
+func arvores_em_volta(ponto: Vector3, raio: float) -> PackedVector3Array:
+	var lista := PackedVector3Array()
+	for p in _perto:
+		if p.centro.distance_to(ponto) > raio + p.tamanho:
+			continue
+		for i in p.troncos.size():
+			if p.troncos[i].distance_squared_to(ponto) < raio * raio and not tirados.has("%s/%s" % [p.chave, p.troncos_id[i]]):
+				lista.append(p.troncos[i])
+	return lista
+
+
 ## A coisa para pegar (pedra) para onde o jogador está olhando, até o alcance.
 ## Devolve {"chave", "ponto", "item"} ou {}.
 func pegavel_na_mira(origem: Vector3, frente: Vector3, alcance: float, angulo := 22.0) -> Dictionary:

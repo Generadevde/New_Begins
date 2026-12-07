@@ -13,6 +13,7 @@ var fauna: Fauna
 var vida := 10.0
 var vida_max := 10.0
 var vivo := true
+var agressivo := false  ## ataca o jogador (no minimapa: vermelho; os outros, verde)
 var frente := Vector3.FORWARD  ## rumo do corpo, rente ao chão
 var raio_do_corpo := 0.45  ## para empurrar e para ser acertado
 var giro_maximo := 4.0  ## radianos por segundo que consegue virar

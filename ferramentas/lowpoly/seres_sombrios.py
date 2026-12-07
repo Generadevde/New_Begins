@@ -406,10 +406,12 @@ def bovino(variante="vaca"):
     for x in (-0.05, 0.05):
         C.por("cabeca", m.objeto("narina", s.pedra(0.025, cab + Vector((x, -0.41, -0.05)), (1, 0.5, 1.2), 17, 0), narina))
     for l in (-1, 1):
-        C.por("cabeca", m.objeto("olho", s.pedra(0.028, cab + Vector((0.16 * l, -0.12, 0.08)), (1, 1, 1), 18, 0), olho))
+        # (o bezerro tem a cabeça 30% maior: os olhos vão junto para fora)
+        k = 1.3 if bezerro else 1.0
+        C.por("cabeca", m.objeto("olho", s.pedra(0.028 * (1.3 if bezerro else 1.0), cab + Vector((0.16 * l * k, -0.12 * k, 0.08 * k)), (1, 1, 1), 18, 0), olho))
         # orelhas de lado, quase na horizontal
         bm = bmesh.new()
-        base = cab + Vector((0.18 * l, 0.06, 0.12))
+        base = cab + Vector((0.18 * l * k, 0.06, 0.12 * k))
         v = [bm.verts.new(base + Vector((0, -0.04, 0.03))), bm.verts.new(base + Vector((0, 0.04, -0.03))),
              bm.verts.new(base + Vector((0.16 * l, 0.0, 0.0)))]
         bm.faces.new(v)

@@ -1,6 +1,6 @@
 # New Begins: bichos e itens
 
-## Catálogo do jogo (versão 0.5.6)
+## Catálogo do jogo (versão 0.6.0)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -12,7 +12,7 @@ Gerado sozinho a partir do código a cada versão publicada.
 
 Persegue o jogador que chega perto; sem jogador, caça porcos. Bate com a espada. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.
 
-- **Onde nasce:** No escuro, em bandos de 2 a 4: de noite, ou de dia dentro da mata fechada; nunca perto de uma tocha.
+- **Onde nasce:** No escuro, em bandos de 2 a 4: nas cavernas (a qualquer hora), de noite, ou de dia dentro da mata fechada; nunca perto de uma tocha.
 - **Deixa ao morrer:** Nada
 
 | Dado | Valor |
@@ -64,7 +64,7 @@ Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanh
 
 - Empilha até 20.
 - **Onde achar:** Espalhada pelo chão, mais nas planícies e montanhas: clique para pegar.
-- **Serve para criar:** Faca simples, Bancada de trabalho primitiva, Machado de pedra, Lança.
+- **Serve para criar:** Faca simples, Bancada de trabalho primitiva, Picareta de pedra, Pá de pedra, Piso de pedra, Parede de pedra, Teto de pedra, Telhado de pedra, Machado de pedra, Lança.
 
 #### Madeira refinada
 
@@ -72,7 +72,7 @@ Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanh
 
 - Empilha até 20.
 - **Criação:** 1 Tora de madeira → 2 Madeira refinada.
-- **Serve para criar:** Cabo de madeira, Bancada de trabalho primitiva.
+- **Serve para criar:** Cabo de madeira, Bancada de trabalho primitiva, Piso de madeira, Parede de madeira, Teto de madeira, Telhado de madeira, Telhado de pedra.
 
 #### Cabo de madeira
 
@@ -80,7 +80,7 @@ Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanh
 
 - Empilha até 20.
 - **Criação:** 1 Madeira refinada → 4 Cabo de madeira.
-- **Serve para criar:** Faca simples, Tocha, Machado de pedra, Lança.
+- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Teto de madeira, Machado de pedra, Lança.
 
 #### Resina vegetal
 
@@ -88,7 +88,7 @@ Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanh
 
 - Empilha até 20.
 - **Onde achar:** Quebrando os arbustos (2 a 4 por arbusto).
-- **Serve para criar:** Faca simples, Tocha, Machado de pedra, Lança.
+- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Telhado de madeira, Machado de pedra, Lança.
 
 #### Faca simples
 
@@ -114,12 +114,114 @@ Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanh
 - **Arma:** dano 15, um golpe a cada 1,2 s, alcance 3,9 m, fura para a frente.
 - **Criação:** 4 Cabo de madeira + 1 Pedra + 2 Resina vegetal → 1 Lança (só na bancada).
 
+#### Terra
+
+<img src="../arte/itens/terra.png" width="64" alt="Terra">
+
+- Empilha até 40.
+- **Onde achar:** Cavando o chão (pá, ou devagar com a mão).
+
+#### Areia
+
+<img src="../arte/itens/areia.png" width="64" alt="Areia">
+
+- Empilha até 40.
+- **Onde achar:** Cavando o chão das praias e desertos.
+
+#### Argila
+
+<img src="../arte/itens/argila.png" width="64" alt="Argila">
+
+- Empilha até 40.
+- **Onde achar:** Em bolsões na terra, logo abaixo do chão.
+- **Serve para criar:** Piso de pedra, Parede de pedra, Teto de pedra, Telhado de pedra.
+
+#### Carvão
+
+<img src="../arte/itens/carvao.png" width="64" alt="Carvão">
+
+- Empilha até 40.
+- **Onde achar:** Veios escuros dentro da pedra: quebre com a picareta (fundo no chão e nas cavernas).
+- **Serve para criar:** Tocha.
+
+#### Pá de pedra
+
+<img src="../arte/itens/pa.png" width="64" alt="Pá de pedra">
+
+- Empilha até 1.
+- **Arma:** dano 6, um golpe a cada 0,7 s, alcance 3,2 m, fura para a frente.
+- **Criação:** 3 Cabo de madeira + 2 Resina vegetal + 2 Pedra → 1 Pá de pedra (só na bancada).
+
+#### Picareta de pedra
+
+<img src="../arte/itens/picareta.png" width="64" alt="Picareta de pedra">
+
+- Empilha até 1.
+- **Arma:** dano 12, um golpe a cada 0,9 s, alcance 3,2 m, corta em diagonal.
+- **Criação:** 2 Cabo de madeira + 2 Resina vegetal + 4 Pedra → 1 Picareta de pedra (só na bancada).
+
 #### Tocha
 
 <img src="../arte/itens/tocha.png" width="64" alt="Tocha">
 
 - Empilha até 20; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
-- **Criação:** 1 Cabo de madeira + 1 Resina vegetal → 2 Tocha.
+- **Criação:** 1 Carvão + 1 Cabo de madeira + 1 Resina vegetal → 2 Tocha.
+
+#### Piso de madeira
+
+<img src="../arte/itens/piso_madeira.png" width="64" alt="Piso de madeira">
+
+- Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 2 Madeira refinada → 1 Piso de madeira (só na bancada).
+
+#### Piso de pedra
+
+<img src="../arte/itens/piso_pedra.png" width="64" alt="Piso de pedra">
+
+- Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 4 Pedra + 1 Argila → 1 Piso de pedra (só na bancada).
+
+#### Parede de madeira
+
+<img src="../arte/itens/parede_madeira.png" width="64" alt="Parede de madeira">
+
+- Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 3 Madeira refinada → 1 Parede de madeira (só na bancada).
+
+#### Parede de pedra
+
+<img src="../arte/itens/parede_pedra.png" width="64" alt="Parede de pedra">
+
+- Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 5 Pedra + 2 Argila → 1 Parede de pedra (só na bancada).
+
+#### Teto de madeira
+
+<img src="../arte/itens/teto_madeira.png" width="64" alt="Teto de madeira">
+
+- Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 2 Madeira refinada + 1 Cabo de madeira → 1 Teto de madeira (só na bancada).
+
+#### Teto de pedra
+
+<img src="../arte/itens/teto_pedra.png" width="64" alt="Teto de pedra">
+
+- Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 3 Pedra + 1 Argila → 1 Teto de pedra (só na bancada).
+
+#### Telhado de madeira
+
+<img src="../arte/itens/telhado_madeira.png" width="64" alt="Telhado de madeira">
+
+- Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 2 Madeira refinada + 1 Resina vegetal → 1 Telhado de madeira (só na bancada).
+
+#### Telhado de pedra
+
+<img src="../arte/itens/telhado_pedra.png" width="64" alt="Telhado de pedra">
+
+- Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 3 Pedra + 1 Argila + 1 Madeira refinada → 1 Telhado de pedra (só na bancada).
 
 #### Bancada de trabalho primitiva
 

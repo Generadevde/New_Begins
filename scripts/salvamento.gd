@@ -33,6 +33,7 @@ static func salvar(mundo: Node) -> void:
 		"inventario": jogador.inventario.para_salvar(),
 		"comidas": mundo.planeta.comidas,
 		"tirados": mundo.planeta.tirados,
+		"cavado": mundo.planeta.subsolo.para_salvar(),
 		"itens_no_chao": no_chao,
 		"construcoes": construidas,
 	}

@@ -6,14 +6,13 @@ extends Node3D
 ## soltou tudo (de 3 a 8 troncos) e some.
 ##
 ## O nó fica no meio do tronco deitado, para o golpe achar a árvore.
-## Deitada, o tronco é sólido (Obstaculos): trombam nele, e quem pular sobe
-## e anda por cima.
+## Deitada, o tronco é sólido (corpo físico em cápsula): trombam nele, e quem
+## pular sobe e anda por cima.
 
 const TEMPO_DE_QUEDA := 1.3
 
 var vida := 0.0
 var raio_do_corpo := 3.0  ## para o golpe achar a árvore deitada
-var alcance := 6.0  ## do nó até a ponta do tronco (para Obstaculos)
 var planeta: Planeta
 
 var _base := Vector3.ZERO
@@ -26,6 +25,7 @@ var _tronco := 0.5
 var _madeira_total := 3
 var _madeira_solta := 0
 var _visual: MeshInstance3D
+var _corpo: StaticBody3D
 
 
 func _ready() -> void:
@@ -49,7 +49,6 @@ func preparar(o_planeta: Planeta, tipo: String, base: Vector3, a_vida: float, de
 	_altura = float(dados["altura"]) * escala
 	_tronco = float(dados["tronco"]) * escala
 	raio_do_corpo = _altura * 0.4
-	alcance = _altura * 0.45
 	# cai para longe de quem bateu
 	var longe := base - de_onde
 	longe -= _cima * longe.dot(_cima)
@@ -67,8 +66,8 @@ func preparar(o_planeta: Planeta, tipo: String, base: Vector3, a_vida: float, de
 func _process(delta: float) -> void:
 	_tempo += delta
 	_orientar()
-	if caiu() and not is_in_group(Obstaculos.GRUPO):
-		add_to_group(Obstaculos.GRUPO)
+	if caiu() and _corpo == null:
+		_criar_corpo()
 	if _tempo > TEMPO_DE_QUEDA + 0.5:
 		set_process(false)
 
@@ -103,34 +102,25 @@ func _raio_em(ao_longo: float) -> float:
 	return maxf(_tronco * 0.6 * (1.0 - 0.45 * clampf(ao_longo / _comprimento(), 0.0, 1.0)), 0.15)
 
 
-func topo_em(ponto: Vector3, folga: float) -> float:
-	var cima := ponto.normalized()
-	var v := ponto - _base
-	var ao_longo := v.dot(_rumo)
-	var r := _raio_em(ao_longo)
-	if ao_longo < -r or ao_longo > _comprimento() + folga:
-		return -INF
-	var lado := v - _rumo * ao_longo
-	lado -= cima * lado.dot(cima)
-	var d := lado.length()
-	if d > r + folga:
-		return -INF
-	var chao := planeta.raio + planeta.gerador.altitude(cima)
-	return chao + r + sqrt(maxf(r * r - d * d, 0.0))
-
-
-func para_fora(ponto: Vector3, folga: float) -> Vector3:
-	var cima := ponto.normalized()
-	var v := ponto - _base
-	var ao_longo := v.dot(_rumo)
-	var r := _raio_em(ao_longo)
-	if ao_longo > _comprimento():
-		return ponto + _rumo * (_comprimento() + folga - ao_longo)
-	var lado := v - _rumo * ao_longo
-	lado -= cima * lado.dot(cima)
-	var d := lado.length()
-	var saida := lado / d if d > 0.001 else cima.cross(_rumo).normalized()
-	return ponto + saida * (r + folga - d)
+## Depois de cair, o tronco vira um corpo sólido: uma cápsula deitada do pé
+## até 60% da altura, encostada no chão.
+func _criar_corpo() -> void:
+	_corpo = StaticBody3D.new()
+	_corpo.name = "Corpo"
+	_corpo.collision_layer = Jogador.CAMADA_DO_MUNDO
+	var forma := CollisionShape3D.new()
+	var capsula := CapsuleShape3D.new()
+	var r := _raio_em(_comprimento() * 0.3)
+	capsula.radius = r
+	capsula.height = _comprimento() + r * 2.0
+	forma.shape = capsula
+	_corpo.add_child(forma)
+	_corpo.top_level = true
+	add_child(_corpo)
+	var lado := _cima.cross(_rumo).normalized()
+	var meio := _base + _rumo * _comprimento() * 0.5 + _cima * r
+	# a cápsula fica em pé no eixo y: deita ela ao longo do tombo
+	_corpo.global_transform = Transform3D(Basis(lado, _rumo, lado.cross(_rumo)), meio)
 
 
 func receber_golpe(dano: float, _de_onde: Vector3) -> void:

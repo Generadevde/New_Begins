@@ -1,5 +1,5 @@
 class_name Jogador
-extends Node3D
+extends CharacterBody3D
 ## Jogador em primeira pessoa, andando sobre o planeta.
 ## WASD ou setas andam, Shift corre (gasta fôlego), Espaço pula, o mouse olha.
 ## Botão esquerdo do mouse: com a mão vazia dá um soco; segurando comida, come.
@@ -7,8 +7,10 @@ extends Node3D
 ##
 ## "Para baixo" é sempre o centro do planeta. O jogador guarda para onde está
 ## virado (`frente`) e a cada passo reajusta esse rumo à curvatura do chão.
-## O chão vem direto do gerador do planeta, então o jogador nunca cai por um
-## pedaço de terreno que ainda não carregou.
+## Anda com física de verdade (corpo em cápsula): pisa no chão em voxel, entra
+## em buraco e caverna, bate em parede de túnel, em árvore caída e em
+## construção. Se por algum motivo cair por baixo do chão de onde ainda não
+## há colisão, volta para a superfície.
 
 const VEL_ANDAR := 4.0
 const VEL_CORRER := 7.5
@@ -19,9 +21,10 @@ const SENSIBILIDADE := 0.0025
 const ALTURA_DOS_OLHOS := 1.62
 const CORPO_NA_AGUA := 1.3  ## quanto do corpo fica abaixo da água ao nadar
 const PROTECAO_AO_RENASCER := 3.0  ## segundos sem levar dano depois de renascer
-## Quanto dá para subir de uma vez num obstáculo (árvore caída, bancada) sem pular.
-const SUBIR := 0.55
-const DEGRAU := 0.9  ## subida máxima, em metros por metro andado, antes de virar parede
+const RAIO_DO_CORPO := 0.32
+const ALTURA_DO_CORPO := 1.75
+const CAMADA_DO_MUNDO := 1  ## chão, troncos, construções
+const CAMADA_DOS_CORPOS := 2  ## jogador e bichos
 
 var planeta: Planeta
 var vida := 100.0
@@ -57,10 +60,26 @@ var _passo := 0.0
 var _cansado := false
 var _velocidade := Vector3.ZERO  ## velocidade rente ao chão
 var _queda := 0.0  ## velocidade para cima (positiva) ou para baixo
+var _pulou := false  ## segurando espaço: pula uma vez só
 var _tremor := 0.0
 
 
 func _ready() -> void:
+	# corpo: cápsula em pé, dos pés até a cabeça
+	var forma := CollisionShape3D.new()
+	forma.name = "Corpo"
+	var capsula := CapsuleShape3D.new()
+	capsula.radius = RAIO_DO_CORPO
+	capsula.height = ALTURA_DO_CORPO
+	forma.shape = capsula
+	forma.position.y = ALTURA_DO_CORPO / 2.0
+	add_child(forma)
+	collision_layer = CAMADA_DOS_CORPOS
+	collision_mask = CAMADA_DO_MUNDO
+	floor_max_angle = deg_to_rad(52.0)
+	floor_snap_length = 0.45
+	floor_stop_on_slope = true
+	max_slides = 6
 	_camera = Camera3D.new()
 	_camera.position.y = ALTURA_DOS_OLHOS
 	_camera.fov = 75.0
@@ -92,9 +111,10 @@ func colocar(direcao: Vector3, rumo := Vector3.ZERO) -> void:
 	if rumo.length_squared() < 0.001:
 		rumo = Planeta.base_local(cima_aqui).z * -1.0  # olhando para o norte
 	frente = (rumo - cima_aqui * rumo.dot(cima_aqui)).normalized()
-	var altura := planeta.raio + maxf(planeta.gerador.altitude(cima_aqui), -CORPO_NA_AGUA)
+	var altura := planeta.raio + maxf(planeta.gerador.altitude(cima_aqui), -CORPO_NA_AGUA) + 0.05
 	_velocidade = Vector3.ZERO
 	_queda = 0.0
+	velocity = Vector3.ZERO
 	_orientar(cima_aqui * altura)
 
 
@@ -278,59 +298,56 @@ func _physics_process(delta: float) -> void:
 	_velocidade = _velocidade - cima_aqui * _velocidade.dot(cima_aqui)
 	_velocidade = _velocidade.move_toward(direcao * rapidez, 40.0 * pressa * delta)
 
-	var antes := global_position
-	var destino := antes + _velocidade * delta
-	# troncos das árvores empurram o jogador para fora
-	for tronco: Array in planeta.troncos_perto(destino):
-		var afastamento: Vector3 = destino - tronco[0]
+	# empurrões que não são física: troncos em pé e os bichos
+	var empurrao := Vector3.ZERO
+	for tronco: Array in planeta.troncos_perto(global_position):
+		var afastamento: Vector3 = global_position - tronco[0]
 		afastamento -= cima_aqui * afastamento.dot(cima_aqui)
 		var folga: float = tronco[1] + 0.35 - afastamento.length()
 		if folga > 0.0 and afastamento.length() > 0.001:
-			destino += afastamento.normalized() * folga
-
-	# e os bichos também
+			empurrao += afastamento.normalized() * folga
 	if fauna != null:
 		for ser in fauna.seres:
 			if not ser.vivo:
 				continue
-			var longe := destino - ser.global_position
+			var longe := global_position - ser.global_position
 			longe -= cima_aqui * longe.dot(cima_aqui)
 			var sobra := ser.raio_do_corpo + 0.3 - longe.length()
 			if sobra > 0.0 and longe.length() > 0.001:
-				destino += longe.normalized() * sobra
+				empurrao += longe.normalized() * sobra
 
-	# árvore caída, bancada: tromba, ou sobe se for baixa (ou se pulou por cima)
-	var resolvido := Obstaculos.resolver(get_tree(), destino, antes.length(), 0.3, SUBIR)
-	destino = resolvido[0]
-	var piso_das_coisas: float = resolvido[1] - planeta.raio
-
-	var nova_cima := destino.normalized()
-	var chao_do_destino := planeta.gerador.altitude(nova_cima)
-	var altura_dos_pes := antes.length() - planeta.raio
-	# ladeira íngreme demais funciona como parede
-	var andado := (destino - antes).length()
-	if pressa <= 1.0 and andado > 0.0001 and chao_do_destino - altura_dos_pes > DEGRAU * andado + 0.35:
-		nova_cima = cima_aqui
-		chao_do_destino = planeta.gerador.altitude(nova_cima)
-		_velocidade = Vector3.ZERO
-
-	nadando = chao_do_destino < -CORPO_NA_AGUA + 0.2
-	var piso := maxf(maxf(chao_do_destino, -CORPO_NA_AGUA), piso_das_coisas)
-	_queda -= GRAVIDADE * delta
-	var altura := altura_dos_pes + _queda * delta
-	# descendo uma ladeira, os pés acompanham o chão em vez de "voar"
-	if no_chao and _queda <= 0.0 and (altura - piso < 0.6 or pressa > 1.0):
-		altura = piso
-	if altura <= piso:
-		altura = piso
-		_queda = 0.0
-		no_chao = true
-		if Input.is_physical_key_pressed(KEY_SPACE) and not nadando:
-			_queda = PULO
-			no_chao = false
+	# água: só no mar (na caverna embaixo da terra não tem água)
+	var alt_dos_pes := global_position.length() - planeta.raio
+	var no_mar := planeta.gerador.altitude(cima_aqui) < 0.0
+	nadando = no_mar and alt_dos_pes < -CORPO_NA_AGUA + 0.25
+	if nadando:
+		# boia: puxa de leve para a linha d'água
+		_queda = move_toward(_queda, clampf((-CORPO_NA_AGUA - alt_dos_pes) * 3.0, -2.0, 2.0), GRAVIDADE * delta)
 	else:
-		no_chao = false
-	_orientar(nova_cima * (planeta.raio + altura))
+		_queda -= GRAVIDADE * delta
+	if is_on_floor() and _queda < 0.0:
+		_queda = -0.5
+	if Input.is_physical_key_pressed(KEY_SPACE) and (is_on_floor() or nadando) and not _pulou:
+		_queda = PULO * (0.6 if nadando else 1.0)
+		_pulou = true
+	if not Input.is_physical_key_pressed(KEY_SPACE):
+		_pulou = false
+
+	up_direction = cima_aqui
+	velocity = _velocidade + cima_aqui * _queda + empurrao / maxf(delta, 0.001) * 0.5
+	move_and_slide()
+	if is_on_ceiling() and _queda > 0.0:
+		_queda = 0.0
+	no_chao = is_on_floor() or nadando
+	# nunca cai para fora do mundo: abaixo do chão onde não há voxel, volta para cima
+	var nova_cima := global_position.normalized()
+	var chao := planeta.gerador.altitude(nova_cima)
+	var alt := global_position.length() - planeta.raio
+	var no_voxel := planeta.subsolo.voxelado(Subsolo.chave_fina(nova_cima))
+	if (not no_voxel and alt < chao - 1.5) or alt < chao - Subsolo.FUNDO - 6.0:
+		_queda = 0.0
+		alt = maxf(chao, -CORPO_NA_AGUA) + 0.1
+	_orientar(nova_cima * (planeta.raio + alt))
 
 	# balanço leve da cabeça ao andar
 	var andando := _velocidade.length()

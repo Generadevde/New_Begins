@@ -34,6 +34,8 @@ var _itens: Node3D
 
 
 func preparar(o_planeta: Planeta, o_jogador: Jogador, o_ceu: Ceu) -> void:
+	# roda depois dos bichos no quadro de física (para aplicar a gravidade de quem ficou parado)
+	process_physics_priority = 10
 	planeta = o_planeta
 	jogador = o_jogador
 	ceu = o_ceu
@@ -55,6 +57,11 @@ func luz_em(ponto: Vector3) -> float:
 
 func _physics_process(delta: float) -> void:
 	_empurrar()
+	# gravidade de quem ficou parado neste quadro (e prepara o próximo)
+	for ser in seres:
+		if is_instance_valid(ser):
+			ser.cair(delta)
+			ser.andou = false
 	_conta -= delta
 	if _conta > 0.0:
 		return
@@ -148,7 +155,10 @@ func _nascer_porcos() -> void:
 
 
 func _nascer_esqueletos() -> void:
-	# só num lugar escuro
+	# metade das vezes tenta primeiro dentro de uma caverna (sempre escuro)
+	if randf() < 0.5 and _nascer_na_caverna():
+		return
+	# senão, na superfície, num lugar escuro
 	var centro := Vector3.ZERO
 	for tentativa in 8:
 		var ponto := _ponto_em_volta(ESQUELETOS_DISTANCIA, true)
@@ -163,6 +173,35 @@ func _nascer_esqueletos() -> void:
 		var perto := (centro * planeta.raio + base.x * randf_range(-3, 3) + base.z * randf_range(-3, 3)).normalized()
 		if planeta.gerador.altitude(perto) > 0.5:
 			nascer(Esqueleto, perto)
+
+
+## Procura um chão de caverna escuro perto do jogador e faz nascer um bando
+## lá. Devolve true se conseguiu.
+func _nascer_na_caverna() -> bool:
+	var espaco := get_world_3d().direct_space_state
+	var cima_j := jogador.cima()
+	for tentativa in 14:
+		var rumo := jogador.frente.rotated(cima_j, randf() * TAU)
+		var direcao := (jogador.global_position + rumo * randf_range(12.0, 45.0)).normalized()
+		var alt := planeta.gerador.altitude(direcao)
+		if alt < 3.0 or not planeta.subsolo.voxelado(Subsolo.chave_fina(direcao)):
+			continue
+		var ponto := direcao * (planeta.raio + alt - randf_range(6.0, Subsolo.FUNDO - 6.0))
+		if planeta.subsolo.densidade(ponto) > -0.5:
+			continue  # maciço: não é caverna
+		var pergunta := PhysicsRayQueryParameters3D.create(ponto, ponto - direcao * 10.0, Jogador.CAMADA_DO_MUNDO)
+		var achou := espaco.intersect_ray(pergunta)
+		if achou.is_empty():
+			continue
+		var chao: Vector3 = achou["position"]
+		if luz_em(chao) >= ESCURO:
+			continue
+		var base := Planeta.base_local(direcao)
+		for i in randi_range(BANDO_DE_ESQUELETOS.x, BANDO_DE_ESQUELETOS.y):
+			var ser: Ser = nascer(Esqueleto, direcao)
+			ser.colocar_em(chao + direcao * 0.3 + base.x * randf_range(-1.0, 1.0) + base.z * randf_range(-1.0, 1.0))
+		return true
+	return false
 
 
 ## Sorteia um ponto em terra firme a uma distância do jogador. Com `atras`,

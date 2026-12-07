@@ -23,10 +23,13 @@ const GOLPES := {
 		"folego": 6.0,
 		## quanto a mão anda para o meio da tela em cada quadro (0 a 1)
 		"avanco": [0.0, 0.05, 0.15, 0.3, 0.7, 1.0, 0.55, 0.15],
+		"cava": {"solo": 0.5},  ## a mão vazia cava terra, devagar (ver Itens: "cava")
 	},
 }
 ## Golpe com arma na mão: o tempo todo do golpe é a recarga da arma (Itens),
 ## repartido nestes pedaços; pega no IMPACTO_DA_ARMA.
+const RAIO_DE_CAVAR := 1.15  ## metros do buraco de uma cavada com força 1
+const VOXELS_POR_ITEM := 2  ## quantos voxels de um material viram um item
 const PARTES_DA_ARMA := [0.15, 0.15, 0.12, 0.1, 0.2, 0.28]
 const AVANCO_DA_ARMA := [0.0, 0.35, 0.8, 1.0, 0.6, 0.25]
 const IMPACTO_DA_ARMA := 3
@@ -35,6 +38,7 @@ const FOLEGO_DA_ARMA := 6.0
 const ANGULO_DO_GOLPE := 50.0
 const PARADA_NO_IMPACTO := 0.06  ## segundos que a mão "segura" quando acerta algo
 
+var _restos := {}  ## item -> voxels cavados que ainda não fecharam um item
 var jogador: Jogador
 var ativo := false
 var nome := ""
@@ -57,7 +61,8 @@ static func dados_da_arma(id: String) -> Dictionary:
 		duracoes.append(parte * recarga)
 	return {"arma": id, "duracoes": duracoes, "impacto": IMPACTO_DA_ARMA, "dano": arma["dano"],
 		"alcance": arma["alcance"], "folego": FOLEGO_DA_ARMA, "avanco": AVANCO_DA_ARMA,
-		"estilo": arma.get("golpe", "estocada"), "bonus_madeira": arma.get("bonus_madeira", 1.0)}
+		"estilo": arma.get("golpe", "estocada"), "bonus_madeira": arma.get("bonus_madeira", 1.0),
+		"cava": Itens.dados(id).get("cava", {})}
 
 
 ## Animação do golpe com arma ("estocada" ou "diagonal").
@@ -166,7 +171,7 @@ func _acertar(dados: Dictionary) -> bool:
 		return true
 
 	# depois o chão, pelo corpo de colisão do terreno
-	var pergunta := PhysicsRayQueryParameters3D.create(origem, origem + frente * alcance)
+	var pergunta := PhysicsRayQueryParameters3D.create(origem, origem + frente * alcance, Jogador.CAMADA_DO_MUNDO | Construcao.CAMADA_FINA)
 	var achou := jogador.get_world_3d().direct_space_state.intersect_ray(pergunta)
 	var distancia := alcance
 	var o_que := ""
@@ -196,8 +201,45 @@ func _acertar(dados: Dictionary) -> bool:
 
 	if o_que.is_empty():
 		return false
+	var construcao := Construcao.de(achou.get("collider")) if arvore.is_empty() and not achou.is_empty() else null
+	if construcao != null:
+		# construção apanha e, sem vida, desmonta e devolve o item
+		construcao.receber_golpe(dano * (madeira if construcao.de_madeira() else 1.0))
+		jogador.tremer(0.8)
+		acertou.emit("construcao", ponto)
+		return true
 	if not arvore.is_empty():
 		jogador.planeta.bater_na_arvore(arvore[2], arvore[0], dano * madeira, jogador.global_position)
+	elif jogador.planeta.subsolo.is_ancestor_of(achou["collider"]):
+		_cavar(dados, ponto, achou["normal"])
 	jogador.tremer(0.5 if o_que == "chao" else 1.0)
 	acertou.emit(o_que, ponto)
 	return true
+
+
+## Bateu no chão em voxel: cava, se a ferramenta dá conta do material. Pá
+## cava solo (terra, areia, argila) rápido; picareta quebra pedra e tira
+## carvão; a mão vazia só cava terra, devagar. O que sai vai para a bolsa.
+func _cavar(dados: Dictionary, ponto: Vector3, normal: Vector3) -> void:
+	var subsolo := jogador.planeta.subsolo
+	var dentro := ponto - normal * 0.3
+	var m := subsolo.material_em(dentro)
+	var grupo := "pedra" if m in [Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO] else "solo"
+	var forca := float((dados.get("cava", {}) as Dictionary).get(grupo, 0.0))
+	if forca <= 0.0:
+		return  # não dá: pedra sem picareta
+	var saiu := jogador.planeta.cavar(dentro + normal * 0.1, RAIO_DE_CAVAR * forca)
+	var por_item := {}
+	for mat: int in saiu:
+		var item: String = Subsolo.ITEM_DO_MAT[mat]
+		por_item[item] = int(por_item.get(item, 0)) + int(saiu[mat])
+	for item: String in por_item:
+		# o que não fechou um item fica guardado para a próxima cavada
+		var total: int = por_item[item] + int(_restos.get(item, 0))
+		var quantos := total / VOXELS_POR_ITEM
+		_restos[item] = total % VOXELS_POR_ITEM
+		if quantos <= 0:
+			continue
+		var sobra := jogador.inventario.adicionar(item, quantos)
+		if sobra > 0 and jogador.fauna != null:
+			jogador.fauna.soltar_item(item, jogador.global_position + jogador.cima() * 0.8, sobra)

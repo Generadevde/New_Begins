@@ -66,6 +66,32 @@ outra versão avisam que o terreno pode ter mudado.
 - O jogador não depende dessa colisão: o chão dele vem direto do gerador, por
   isso ele nunca cai por um pedaço que ainda não carregou.
 
+## Subsolo: `scripts/planeta/subsolo.gd`
+
+Perto do jogador (até 78 m; sai a 110 m) o chão vira voxel para dar para
+cavar e para existir caverna. É uma grade cartesiana global de 1 m, em blocos
+de 16³, com a superfície tirada por *surface nets*.
+
+- Densidade = (raio + altitude) − distância ao centro, menos as cavernas,
+  menos o que foi cavado. As cavernas são túneis (dois ruídos cruzados) e
+  salões, a partir de 4 m de fundo até 36 m; nas entradas o túnel sobe até
+  a superfície.
+- Materiais pela profundidade: grama/chão do bioma em cima; até 3,5 m terra,
+  areia (praia e deserto) ou argila; mais fundo pedra, com veios de carvão.
+- A altitude de cada "coluna" (direção quantizada) vai num cache, para os
+  blocos vizinhos baterem e não abrir fresta.
+- Os triângulos são agrupados pelo pedaço fino do chão em placas (com 1,5 m
+  de sobra nos vizinhos). Quando todos os blocos de um pedaço ficam prontos,
+  o grupo aparece e o chão em placas daquele pedaço some. Os triângulos com
+  mais de 3 m de fundo (caverna) ficam num grupo sempre visível.
+- Blocos calculados em 4 linhas de execução; blocos todo ar ou todo maciço
+  pulam o cálculo.
+- O que foi cavado é guardado como edição por voxel e vai no salvamento
+  (`"cavado"`).
+- Debaixo da terra a Iluminacao mede quanto a câmera está coberta pelo chão e
+  o céu apaga a luz e fecha uma neblina preta: caverna é escura de verdade, só
+  a tocha ilumina.
+
 ## Vegetação: `scripts/planeta/flora.gd`
 
 Tabela de plantas por bioma. Cada pedaço do nível 7 sorteia 110 pontos; o

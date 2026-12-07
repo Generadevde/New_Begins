@@ -48,6 +48,7 @@ func _ready() -> void:
 	vida = VIDA
 	vida_max = VIDA
 	raio_do_corpo = 0.4
+	altura_do_corpo = 1.7
 	giro_maximo = 5.0
 	agressivo = true
 	visual = CorpoDoSer.new()
@@ -203,7 +204,7 @@ static func ficha() -> Dictionary:
 	return {
 		"nome": "Esqueleto", "tipo": "agressivo", "imagem": "docs/imagens/esqueleto.png",
 		"comportamento": "Persegue o jogador que chega perto; sem jogador, caça porcos. Bate com a espada. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.",
-		"onde": "No escuro, em bandos de %d a %d: de noite, ou de dia dentro da mata fechada; nunca perto de uma tocha." % [Fauna.BANDO_DE_ESQUELETOS.x, Fauna.BANDO_DE_ESQUELETOS.y],
+		"onde": "No escuro, em bandos de %d a %d: nas cavernas (a qualquer hora), de noite, ou de dia dentro da mata fechada; nunca perto de uma tocha." % [Fauna.BANDO_DE_ESQUELETOS.x, Fauna.BANDO_DE_ESQUELETOS.y],
 		"dados": [["Vida", VIDA], ["Dano do golpe", ATAQUE], ["Velocidade", "%s m/s" % VELOCIDADE], ["Enxerga a", "%s m" % VISAO],
 			["Alcance do golpe", "%s m" % ALCANCE_DO_GOLPE], ["Descanso entre golpes", "%s s" % DESCANSO]],
 		"deixa": "Nada",

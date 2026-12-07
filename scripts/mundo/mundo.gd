@@ -1,3 +1,4 @@
+class_name Mundo
 extends Node3D
 ## Monta o mundo: céu com dia e noite, o planeta, o jogador e a fauna.
 
@@ -10,6 +11,7 @@ var mapa_local: MapaLocal
 var fauna: Fauna
 var iluminacao: Iluminacao
 var construcoes: Node3D  ## bancadas e o que mais o jogador construir
+var previa: Previa  ## mostra onde a construção vai ficar
 var ponto_inicial := Vector3.RIGHT  ## onde o jogador começa e renasce
 var carregando := true
 
@@ -33,6 +35,9 @@ func _ready() -> void:
 	construcoes = Node3D.new()
 	construcoes.name = "Construcoes"
 	add_child(construcoes)
+	previa = Previa.new()
+	previa.name = "Previa"
+	add_child(previa)
 	jogador = Jogador.new()
 	jogador.name = "Jogador"
 	jogador.planeta = planeta
@@ -63,10 +68,17 @@ func _ready() -> void:
 	if salvo.has("tirados"):
 		for chave: String in salvo["tirados"]:
 			planeta.tirados[chave] = true
+	planeta.subsolo.carregar(salvo.get("cavado", []))
 	for c: Dictionary in salvo.get("construcoes", []):
-		var cp: Array = c["posicao"]
-		if Construcao.TIPOS.has(c.get("tipo", "")):
-			_por_construcao(c["tipo"], Vector3(cp[0], cp[1], cp[2]))
+		if not Construcao.TIPOS.has(c.get("tipo", "")):
+			continue
+		if c.has("lugar"):
+			_por_construcao(c["tipo"], Construcao.transform_de(c["lugar"]), Construcao.transform_de(c["grade"]))
+		else:
+			# salvamento antigo: só a posição, de pé no chão
+			var cp: Array = c["posicao"]
+			var ponto := Vector3(cp[0], cp[1], cp[2])
+			_por_construcao(c["tipo"], Transform3D(Planeta.base_local(ponto.normalized()), ponto))
 	for item: Dictionary in salvo.get("itens_no_chao", []):
 		var p: Array = item["posicao"]
 		fauna.repor_item(item["id"], Vector3(p[0], p[1], p[2]), int(item["quantidade"]), float(item["restante"]))
@@ -81,29 +93,49 @@ func _ready() -> void:
 	planeta.foco = jogador.global_position
 
 
-## Segurando um item que constrói, o clique põe a construção no chão para
-## onde o jogador olha (até ALCANCE_DE_CONSTRUIR). Devolve true se construiu.
-const ALCANCE_DE_CONSTRUIR := 4.5
+## Segurando um item que constrói, o clique põe a construção onde o jogador
+## olha (até ALCANCE_DE_CONSTRUIR), encaixando as peças na grade. A prévia
+## (Previa) mostra antes onde vai ficar. Devolve true se construiu.
+const ALCANCE_DE_CONSTRUIR := 6.0
 
-func _construir(tipo: String) -> bool:
+
+## Para onde o jogador está mirando para construir: {"ponto", "normal"} ou {}.
+func mira_de_construir() -> Dictionary:
 	var camera := get_viewport().get_camera_3d()
 	var origem := camera.global_position
-	var pergunta := PhysicsRayQueryParameters3D.create(origem, origem - camera.global_basis.z * ALCANCE_DE_CONSTRUIR)
+	var pergunta := PhysicsRayQueryParameters3D.create(origem, origem - camera.global_basis.z * ALCANCE_DE_CONSTRUIR, Jogador.CAMADA_DO_MUNDO)
 	var achou := get_world_3d().direct_space_state.intersect_ray(pergunta)
 	if achou.is_empty():
-		return false
+		return {}
 	var ponto: Vector3 = achou["position"]
-	if ponto.length() < planeta.gerador.raio + 0.3:  # não constrói dentro d'água
+	# não constrói dentro do mar
+	if planeta.gerador.altitude(ponto.normalized()) < 0.3 and ponto.length() < planeta.raio + 0.3:
+		return {}
+	return {"ponto": ponto, "normal": achou["normal"]}
+
+
+func onde_construir(tipo: String) -> Dictionary:
+	var mira := mira_de_construir()
+	if mira.is_empty():
+		return {}
+	var camera := get_viewport().get_camera_3d()
+	return Construcao.lugar(tipo, get_tree(), mira["ponto"], mira["normal"], -camera.global_basis.z)
+
+
+func _construir(tipo: String) -> bool:
+	var onde := onde_construir(tipo)
+	if onde.is_empty() or not onde["valido"]:
 		return false
-	_por_construcao(tipo, ponto)
+	_por_construcao(tipo, onde["lugar"], onde["grade"])
 	return true
 
 
-func _por_construcao(tipo: String, ponto: Vector3) -> void:
+func _por_construcao(tipo: String, lugar: Transform3D, grade := Transform3D.IDENTITY) -> void:
 	var c := Construcao.new()
 	c.name = "Construcao"
+	c.fauna = fauna
 	construcoes.add_child(c)
-	c.preparar(tipo, ponto)
+	c.preparar(tipo, lugar, grade)
 
 
 func _process(_delta: float) -> void:

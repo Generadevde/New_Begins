@@ -10,7 +10,12 @@ os.makedirs(saida, exist_ok=True)
 # como cada item aparece no ícone (graus): deitado em diagonal, como no Minecraft
 GIRO = {"machado_de_pedra": (0, -40, 0), "lanca": (0, -45, 0), "faca": (0, -40, 0), "cabo": (0, -45, 0),
         "linguica": (0, -30, 0), "madeira": (0, -60, 20), "madeira_refinada": (0, -50, 15),
-        "bancada": (0, 0, -30), "pedra": (0, 0, 20), "resina": (0, 0, 0)}
+        "bancada": (0, 0, -30), "pedra": (0, 0, 20), "resina": (0, 0, 0),
+        "pa": (0, -40, 0), "picareta": (0, -40, 90), "tocha": (0, -35, 0), "terra": (0, 0, 20), "areia": (0, 0, 20),
+        "argila": (0, 0, 20), "carvao": (0, 0, 20)}
+for _peca in ("piso", "parede", "teto", "telhado"):
+    for _mat in ("madeira", "pedra"):
+        GIRO["%s_%s" % (_peca, _mat)] = (0, 0, 30)
 for id_ in ids:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.join(pasta, id_ + ".glb"))

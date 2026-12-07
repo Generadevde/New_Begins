@@ -225,7 +225,7 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 
 ## Física, bancada, luz e catálogo (7/dez/2026)
 
-- Árvore caída e bancada são sólidas (`scripts/mundo/obstaculos.gd`): o jogador e os bichos trombam nelas; o que for baixo (até 0,55 m) dá para subir andando, e pulando dá para subir no tronco e na bancada e andar por cima.
+- Árvore caída e bancada são sólidas: o jogador e os bichos trombam nelas; o que for baixo (até 0,55 m) dá para subir andando, e pulando dá para subir no tronco e na bancada e andar por cima.
 - Inventário e criação no meio da tela; a barra de itens sobe junto ao apertar Tab. No Tab a criação tem só 3 espaços. A criação de 4 espaços (2 x 2, com as receitas de bancada) abre chegando na bancada e clicando nela com o botão direito, mesmo segurando um item.
 - Pedras do chão em cinza claro de pedra (antes ficavam da cor do chão).
 - Novo lema: de dia um dia bonito (céu azul, chão verde vivo, entardecer dourado), de noite tenebroso (escuro, neblina fechada).
@@ -239,3 +239,14 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Tocha (1 cabo + 1 resina → 2 tochas, sem bancada): na mão ilumina em volta; segurando e clicando no chão, fica fincada iluminando (raio de 11 m). Esqueleto não nasce perto e, se chegar na luz dela, desmonta.
 - De noite a gradação azulada não apaga mais o laranja do fogo (`luzes_quentes` no shader da atmosfera).
 - Próximo grande passo, pedido por ele: cavar, minerar e construir.
+
+## Cavar, minerar e construir (0.6.0, 7/dez/2026)
+
+- Chão em voxel perto do jogador, com cavernas e túneis naturais (`scripts/planeta/subsolo.gd`, ver `docs/planeta.md`). Caverna é escura de verdade: lá embaixo só a tocha ilumina.
+- Jogador e bichos agora são corpos físicos de verdade (cápsula, `CharacterBody3D`): caem em buraco, andam em túnel, trombam em árvore caída e construção. Saiu o `obstaculos.gd`.
+- Minerar: terra, areia e argila na camada de cima; pedra embaixo; carvão em veios na pedra. Mão vazia cava terra devagar; pá cava terra/areia/argila rápido; picareta quebra pedra e carvão (e cava terra). Pá e picareta são de uma mão (dá para ter a tocha na outra).
+- Receitas dele: picareta = 2 cabos + 2 resinas + 4 pedras; pá = 3 cabos + 2 resinas + 2 pedras (as duas na bancada, escolha minha); tocha = 1 carvão + 1 cabo + 1 resina (rende 2, como a antiga).
+- Construir em grade (2,5 m): piso, parede, teto e telhado, de madeira e de pedra. A primeira peça cria a grade virada para onde se olha; as próximas encaixam na grade da peça mais perto. Prévia verde/vermelha antes de pôr.
+- Receitas das peças (escolha minha, na bancada): madeira — piso 2 madeiras refinadas, parede 3, teto 2 + 1 cabo, telhado 2 + 1 resina; pedra — piso 4 pedras + 1 argila, parede 5 + 2, teto 3 + 1, telhado 3 pedras + 1 argila + 1 madeira refinada.
+- Construções (bancada, tocha e peças) desmontam batendo nelas e devolvem o item (pedido antigo dele sobre a bancada).
+- Esqueletos também nascem dentro das cavernas, a qualquer hora.

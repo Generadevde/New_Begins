@@ -9,8 +9,9 @@ extends Node3D
 ## embaixo, fora da tela.
 ##
 ## Golpes (lidos do Golpe de cada mão): soco (o punho vai para o meio da
-## tela), estocada (a ponta vai para a frente) e diagonal (o machado desce de
-## cima à direita para baixo à esquerda). Itens de duas mãos: a mão direita
+## tela), estocada (a ponta vai para a frente) e diagonal (com duas mãos, o
+## machado desce de cima à direita para baixo à esquerda; com uma, a picareta
+## desce na frente). Itens de duas mãos: a mão direita
 ## segura perto do fim do cabo e a esquerda mais acima.
 
 const OMBRO := Vector3(0.32, -0.6, 0.12)  ## ombro direito; o esquerdo é espelhado
@@ -108,7 +109,11 @@ func _mao_sozinha(mao: String, golpe: Golpe, id: String, balanco: Vector2) -> vo
 	var cima := Vector3(-0.25 * lado, 1.0, 0.0).normalized()
 	var inclina := 0.0  # o item deita para a frente (estocada)
 	var a := golpe.avanco()
-	if golpe.com_arma():
+	if golpe.com_arma() and golpe.estilo() == "diagonal":
+		# golpe de cima para baixo com uma mão (picareta): ergue e desce na frente
+		punho += Vector3(-0.08 * lado, -0.06, -0.28) * a
+		inclina = 2.1 * a - 0.5 * (1.0 - a) * float(a > 0.0)
+	elif golpe.com_arma():
 		# estocada de uma mão: o punho vai para a frente e a ponta aponta para lá
 		punho += _lado(ESTOCADA, mao) * a
 		inclina = 1.25 * a

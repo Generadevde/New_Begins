@@ -21,6 +21,9 @@ extends RefCounted
 ##            (ver Construcao)
 ##   de_onde  como se consegue na natureza (texto do catálogo; os que saem
 ##            de receita o catálogo acha sozinho)
+##   cava     ferramenta de cavar: força em "solo" (terra, areia, argila) e
+##            em "pedra" (pedra, carvão). 1 = buraco cheio de uma vez; sem
+##            força num grupo, não cava ele. A mão vazia cava solo com 0,5.
 ##   modelo   modelo 3D (.glb em modelos/itens/): na mão e no chão
 ##   na_mao   como a mão segura: {"giro" (graus em x, y, z, a partir do
 ##            item em pé no punho), "desvio" (metros, nos eixos do punho),
@@ -49,8 +52,38 @@ const DADOS := {
 	"lanca": {"nome": "Lança", "icone": "res://arte/itens/lanca.png", "pilha": 1, "duas_maos": true,
 		"arma": {"dano": 15.0, "recarga": 1.2, "alcance": 3.9, "golpe": "estocada"},
 		"modelo": "res://modelos/itens/lanca.glb", "na_mao": {"entre_maos": 0.5}},
+	"terra": {"nome": "Terra", "icone": "res://arte/itens/terra.png", "de_onde": "Cavando o chão (pá, ou devagar com a mão).", "pilha": 40,
+		"modelo": "res://modelos/itens/terra.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
+	"areia": {"nome": "Areia", "icone": "res://arte/itens/areia.png", "de_onde": "Cavando o chão das praias e desertos.", "pilha": 40,
+		"modelo": "res://modelos/itens/areia.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
+	"argila": {"nome": "Argila", "icone": "res://arte/itens/argila.png", "de_onde": "Em bolsões na terra, logo abaixo do chão.", "pilha": 40,
+		"modelo": "res://modelos/itens/argila.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
+	"carvao": {"nome": "Carvão", "icone": "res://arte/itens/carvao.png", "de_onde": "Veios escuros dentro da pedra: quebre com a picareta (fundo no chão e nas cavernas).", "pilha": 40,
+		"modelo": "res://modelos/itens/carvao.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
+	"pa": {"nome": "Pá de pedra", "icone": "res://arte/itens/pa.png", "pilha": 1, "cava": {"solo": 1.0},
+		"arma": {"dano": 6.0, "recarga": 0.7, "alcance": 3.2, "golpe": "estocada"},
+		"modelo": "res://modelos/itens/pa.glb", "na_mao": {"giro": Vector3(-35, 0, 0), "escala": 0.6, "desvio": Vector3(0, -0.06, 0)}},
+	"picareta": {"nome": "Picareta de pedra", "icone": "res://arte/itens/picareta.png", "pilha": 1, "cava": {"solo": 0.7, "pedra": 0.9},
+		"arma": {"dano": 12.0, "recarga": 0.9, "alcance": 3.2, "golpe": "diagonal"},
+		"modelo": "res://modelos/itens/picareta.glb", "na_mao": {"giro": Vector3(-10, 90, 0), "escala": 0.6, "desvio": Vector3(0, -0.06, 0)}},
 	"tocha": {"nome": "Tocha", "icone": "res://arte/itens/tocha.png", "pilha": 20, "constroi": "tocha", "luz": {"raio": 9.0, "forca": 1.0},
 		"modelo": "res://modelos/itens/tocha.glb", "na_mao": {"giro": Vector3(-28, 0, 12), "escala": 0.75}},
+	"piso_madeira": {"nome": "Piso de madeira", "icone": "res://arte/itens/piso_madeira.png", "pilha": 10, "constroi": "piso_madeira",
+		"modelo": "res://modelos/pecas/piso_madeira.glb", "na_mao": {"giro": Vector3(-20, 0, 0), "escala": 0.07, "desvio": Vector3(0, 0.07, 0)}},
+	"piso_pedra": {"nome": "Piso de pedra", "icone": "res://arte/itens/piso_pedra.png", "pilha": 10, "constroi": "piso_pedra",
+		"modelo": "res://modelos/pecas/piso_pedra.glb", "na_mao": {"giro": Vector3(-20, 0, 0), "escala": 0.07, "desvio": Vector3(0, 0.07, 0)}},
+	"parede_madeira": {"nome": "Parede de madeira", "icone": "res://arte/itens/parede_madeira.png", "pilha": 10, "constroi": "parede_madeira",
+		"modelo": "res://modelos/pecas/parede_madeira.glb", "na_mao": {"giro": Vector3(-20, 0, 0), "escala": 0.07, "desvio": Vector3(0, 0.07, 0)}},
+	"parede_pedra": {"nome": "Parede de pedra", "icone": "res://arte/itens/parede_pedra.png", "pilha": 10, "constroi": "parede_pedra",
+		"modelo": "res://modelos/pecas/parede_pedra.glb", "na_mao": {"giro": Vector3(-20, 0, 0), "escala": 0.07, "desvio": Vector3(0, 0.07, 0)}},
+	"teto_madeira": {"nome": "Teto de madeira", "icone": "res://arte/itens/teto_madeira.png", "pilha": 10, "constroi": "teto_madeira",
+		"modelo": "res://modelos/pecas/teto_madeira.glb", "na_mao": {"giro": Vector3(-20, 0, 0), "escala": 0.07, "desvio": Vector3(0, 0.07, 0)}},
+	"teto_pedra": {"nome": "Teto de pedra", "icone": "res://arte/itens/teto_pedra.png", "pilha": 10, "constroi": "teto_pedra",
+		"modelo": "res://modelos/pecas/teto_pedra.glb", "na_mao": {"giro": Vector3(-20, 0, 0), "escala": 0.07, "desvio": Vector3(0, 0.07, 0)}},
+	"telhado_madeira": {"nome": "Telhado de madeira", "icone": "res://arte/itens/telhado_madeira.png", "pilha": 10, "constroi": "telhado_madeira",
+		"modelo": "res://modelos/pecas/telhado_madeira.glb", "na_mao": {"giro": Vector3(-20, 0, 0), "escala": 0.07, "desvio": Vector3(0, 0.07, 0)}},
+	"telhado_pedra": {"nome": "Telhado de pedra", "icone": "res://arte/itens/telhado_pedra.png", "pilha": 10, "constroi": "telhado_pedra",
+		"modelo": "res://modelos/pecas/telhado_pedra.glb", "na_mao": {"giro": Vector3(-20, 0, 0), "escala": 0.07, "desvio": Vector3(0, 0.07, 0)}},
 	"bancada": {"nome": "Bancada de trabalho primitiva", "icone": "res://arte/itens/bancada.png", "pilha": 1,
 		"constroi": "bancada",
 		"modelo": "res://modelos/itens/bancada.glb", "na_mao": {"giro": Vector3(0, 0, 0), "escala": 0.25, "desvio": Vector3(0, 0.05, 0)}},

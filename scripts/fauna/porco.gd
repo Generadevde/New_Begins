@@ -51,6 +51,7 @@ func _ready() -> void:
 	vida = VIDA
 	vida_max = VIDA
 	raio_do_corpo = 0.55
+	altura_do_corpo = 0.95
 	giro_maximo = 3.0
 	fome = randf_range(0.0, 45.0)
 	visual = CorpoDoSer.new()

@@ -23,6 +23,8 @@ var ceu: Ceu
 var planeta: Planeta
 
 var _conta := 0.0
+var _medir_coberto := 0.0
+var _coberto_alvo := 0.0
 
 
 func preparar(o_ceu: Ceu, o_planeta: Planeta) -> void:
@@ -55,6 +57,25 @@ func luz_em(ponto: Vector3) -> float:
 	return clampf(natural + fontes, 0.0, 1.0)
 
 
+## Quanto o ponto está coberto pelo chão (0 a 1): raios para cima e em volta,
+## só contra coisa sólida (copa de árvore não conta: embaixo dela é dia).
+func _cobertura(ponto: Vector3) -> float:
+	var cima := ponto.normalized()
+	var base := Planeta.base_local(cima)
+	var tapados := 0
+	var raios := [cima, (cima + base.x * 0.7).normalized(), (cima - base.x * 0.7).normalized(),
+		(cima + base.z * 0.7).normalized(), (cima - base.z * 0.7).normalized()]
+	var espaco := get_world_3d().direct_space_state
+	var subsolo: Node = planeta.subsolo
+	for r: Vector3 in raios:
+		# só o próprio chão conta: dentro de uma casa ainda é dia
+		var pergunta := PhysicsRayQueryParameters3D.create(ponto, ponto + r * 40.0, Jogador.CAMADA_DO_MUNDO)
+		var achou := espaco.intersect_ray(pergunta)
+		if not achou.is_empty() and subsolo != null and subsolo.is_ancestor_of(achou["collider"]):
+			tapados += 1
+	return smoothstep(1.0, 5.0, float(tapados))
+
+
 ## Quanto o caminho do ponto, na direção dada, está tapado (0 livre, 1 tapado).
 func _tapado(de: Vector3, direcao: Vector3, comprimento: float) -> float:
 	var ate := de + direcao * comprimento
@@ -72,7 +93,7 @@ func _tapado(de: Vector3, direcao: Vector3, comprimento: float) -> float:
 ## Tem chão ou coisa sólida entre os dois pontos?
 func _solido_entre(a: Vector3, b: Vector3) -> bool:
 	var espaco := get_world_3d().direct_space_state
-	var pergunta := PhysicsRayQueryParameters3D.create(a, b)
+	var pergunta := PhysicsRayQueryParameters3D.create(a, b, Jogador.CAMADA_DO_MUNDO)
 	return not espaco.intersect_ray(pergunta).is_empty()
 
 
@@ -83,6 +104,14 @@ static func _cruza_esfera(de: Vector3, direcao: Vector3, comprimento: float, cen
 
 
 func _process(delta: float) -> void:
+	# o céu escurece quando a câmera entra debaixo da terra (caverna, buraco fundo)
+	var camera_agora := get_viewport().get_camera_3d()
+	if camera_agora != null:
+		_medir_coberto -= delta
+		if _medir_coberto <= 0.0:
+			_medir_coberto = 0.25
+			_coberto_alvo = _cobertura(camera_agora.global_position)
+		ceu.coberto = move_toward(ceu.coberto, _coberto_alvo, delta * 0.8)
 	_conta -= delta
 	if _conta > 0.0:
 		return

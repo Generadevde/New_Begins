@@ -37,6 +37,7 @@ var tirados := {}
 var vida_das_arvores := {}
 var vida_das_plantas := {}  ## o mesmo para os arbustos
 var fauna: Fauna  ## para as árvores caídas soltarem madeira (o mundo liga)
+var subsolo: Subsolo  ## o chão em voxels perto do jogador (cavernas, cavar)
 
 var _raizes: Array[Pedaco] = []
 var _material: ShaderMaterial
@@ -58,6 +59,10 @@ func preparar(semente: int) -> void:
 	gerador = GeradorDoPlaneta.new(semente)
 	_criar_material()
 	_criar_mar()
+	subsolo = Subsolo.new()
+	subsolo.name = "Subsolo"
+	add_child(subsolo)
+	subsolo.preparar(self)
 	por_nivel.resize(Pedaco.NIVEL_MAXIMO + 1)
 	for face in 6:
 		var raiz := Pedaco.criar(face, 0, 0, 0, gerador)
@@ -78,6 +83,7 @@ func _process(delta: float) -> void:
 			_percorrer(raiz)
 		# os mais próximos do jogador ficam no fim da fila, que é de onde ela anda
 		_fila.sort_custom(func(a: Pedaco, b: Pedaco) -> bool: return a.centro.distance_squared_to(foco) > b.centro.distance_squared_to(foco))
+		subsolo.atualizar(_perto, foco)
 	_limpeza -= delta
 	if _limpeza <= 0.0:
 		_limpeza = 2.0
@@ -153,7 +159,8 @@ func area_pronta(ponto: Vector3) -> bool:
 	for p in _perto:
 		if p.pronto and p.visivel() and p.centro.distance_to(ponto) < p.tamanho:
 			achou = true
-	return achou
+	# e o chão em voxel de onde ele está já ficou pronto
+	return achou and subsolo.voxelado(Subsolo.chave_fina(ponto.normalized()))
 
 
 ## Árvores em pé perto do ponto: [posição, raio do tronco, chave da árvore].
@@ -296,6 +303,31 @@ func bater_na_arvore(chave: String, base: Vector3, dano: float, de_onde: Vector3
 	caida.preparar(self, partes[3], base, vida, de_onde, lugar)
 
 
+## Cava o chão numa bola em volta do ponto (ver Subsolo.cavar). As plantas e
+## pedras que estavam ali somem; árvore com o pé no buraco cai.
+func cavar(ponto: Vector3, raio: float) -> Dictionary:
+	var saiu := subsolo.cavar(ponto, raio)
+	var perto := raio + 0.6
+	for p: Pedaco in _finos.values():
+		if not is_instance_valid(p) or p.centro.distance_to(ponto) > p.tamanho + perto:
+			continue
+		for tipo: String in Flora.TIPOS:
+			var quantos := p.quantas_plantas(tipo)
+			for i in quantos:
+				var chave := "%s/%s/%d" % [p.chave, tipo, i]
+				if tirados.has(chave) or comidas.has(chave):
+					continue
+				var lugar := p.lugar_da_planta(tipo, i)
+				if lugar.origin.distance_to(ponto) > perto:
+					continue
+				if Flora.TIPOS[tipo]["tronco"] > 0.0:
+					bater_na_arvore(chave, lugar.origin, 1000.0, ponto)
+				else:
+					tirados[chave] = true
+					_mostrar_planta(chave, false)
+	return saiu
+
+
 ## Eixos do lugar: x aponta para o leste, y para cima e z para o sul.
 static func base_local(cima: Vector3) -> Basis:
 	var leste := Vector3.UP.cross(cima)
@@ -425,6 +457,11 @@ func _receber_malhas() -> void:
 			for chave: String in p.quebraveis:
 				if tirados.has(chave):
 					p.mostrar_planta(p.quebraveis[chave][0], p.quebraveis[chave][1], false)
+			# o que foi tirado ao cavar (capim, flores...) continua fora
+			for tipo: String in Flora.TIPOS:
+				for i in p.quantas_plantas(tipo):
+					if tirados.has("%s/%s/%d" % [p.chave, tipo, i]):
+						p.mostrar_planta(tipo, i, false)
 			for i in p.troncos_id.size():
 				var chave_da_arvore := "%s/%s" % [p.chave, p.troncos_id[i]]
 				if tirados.has(chave_da_arvore):

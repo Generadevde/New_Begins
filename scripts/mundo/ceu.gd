@@ -25,6 +25,10 @@ var _ambiente: Environment
 var _material_ceu: ShaderMaterial
 var _luz: DirectionalLight3D
 var _para_o_sol := Vector3.UP  ## nos eixos do céu (que segue o jogador)
+## Quanto a câmera está coberta (0 céu aberto, 1 fundo da caverna). Quem mede
+## é a Iluminacao; aqui escurece a luz ambiente, apaga o sol e fecha uma
+## neblina preta, para a caverna ser escura de verdade.
+var coberto := 0.0
 var _sol: MeshInstance3D
 var _lua: MeshInstance3D
 var _roda_de_nuvens: Node3D
@@ -135,10 +139,13 @@ func _atualizar() -> void:
 	_luz.basis = Basis.looking_at(-origem, Vector3.UP)
 	_luz.light_color = atual.cor_da_luz
 	_luz.light_energy = atual.energia_da_luz * (1.0 - na_troca)
-	_ambiente.ambient_light_color = atual.cor_ambiente
-	_ambiente.ambient_light_energy = atual.energia_ambiente + 0.2 * na_troca
-	_ambiente.fog_light_color = atual.cor_da_neblina
-	_ambiente.fog_density = atual.densidade_da_neblina
+	var aberto := 1.0 - coberto
+	_luz.light_energy *= aberto
+	_ambiente.ambient_light_color = atual.cor_ambiente.lerp(Color("1a1822"), coberto)
+	_ambiente.ambient_light_energy = lerpf(atual.energia_ambiente + 0.2 * na_troca, 0.12, coberto)
+	_ambiente.fog_light_color = atual.cor_da_neblina.lerp(Color("050508"), coberto)
+	_ambiente.fog_density = lerpf(atual.densidade_da_neblina, 0.045, coberto)
+	_ambiente.fog_sky_affect = coberto
 	_material_ceu.set_shader_parameter("topo", atual.ceu_topo)
 	_material_ceu.set_shader_parameter("horizonte", atual.ceu_horizonte)
 	_material_ceu.set_shader_parameter("chao", atual.cor_da_neblina)

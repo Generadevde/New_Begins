@@ -1,8 +1,10 @@
 class_name Ser
-extends Node3D
+extends CharacterBody3D
 ## Base de todo ser vivo do mundo (bichos e monstros): vida, posição no
-## planeta, andar rente ao chão, levar golpe e morrer. Cada espécie herda
-## daqui e cuida só do próprio comportamento.
+## planeta, andar com física de verdade (pisa no chão em voxel, desce em
+## buraco, anda dentro da caverna, bate em parede e em árvore caída), levar
+## golpe e morrer. Cada espécie herda daqui e cuida só do próprio
+## comportamento. A gravidade de quem ficou parado no quadro a Fauna aplica.
 ##
 ## Está no grupo "atingivel": o golpe do jogador acha o ser por aí.
 
@@ -17,11 +19,32 @@ var agressivo := false  ## ataca o jogador (no minimapa: vermelho; os outros, ve
 var frente := Vector3.FORWARD  ## rumo do corpo, rente ao chão
 var raio_do_corpo := 0.45  ## para empurrar e para ser acertado
 var giro_maximo := 4.0  ## radianos por segundo que consegue virar
+var altura_do_corpo := 1.0  ## altura da cápsula de colisão
 var visual: CorpoDoSer
+var andou := false  ## já se mexeu (e caiu) neste quadro
+
+var _queda := 0.0
 
 
 func _ready() -> void:
 	add_to_group("atingivel")
+	collision_layer = Jogador.CAMADA_DOS_CORPOS
+	collision_mask = Jogador.CAMADA_DO_MUNDO
+	floor_max_angle = deg_to_rad(50.0)
+	floor_snap_length = 0.4
+	# a espécie ajusta raio e altura no _ready dela; o corpo é montado depois
+	_montar_corpo.call_deferred()
+
+
+func _montar_corpo() -> void:
+	var forma := CollisionShape3D.new()
+	forma.name = "Corpo"
+	var capsula := CapsuleShape3D.new()
+	capsula.radius = minf(raio_do_corpo, altura_do_corpo * 0.5)
+	capsula.height = altura_do_corpo
+	forma.shape = capsula
+	forma.position.y = altura_do_corpo / 2.0
+	add_child(forma)
 
 
 ## Põe o ser de pé no chão, na direção dada (do centro do planeta para fora).
@@ -30,7 +53,16 @@ func colocar(direcao: Vector3, rumo := Vector3.ZERO) -> void:
 	if rumo.length_squared() < 0.001:
 		rumo = Planeta.base_local(cima_aqui).x
 	frente = (rumo - cima_aqui * rumo.dot(cima_aqui)).normalized()
-	_orientar(cima_aqui * (planeta.raio + planeta.gerador.altitude(cima_aqui)))
+	_orientar(cima_aqui * (planeta.raio + planeta.gerador.altitude(cima_aqui) + 0.05))
+
+
+## Põe o ser num ponto exato (dentro de caverna, por exemplo).
+func colocar_em(ponto: Vector3, rumo := Vector3.ZERO) -> void:
+	var cima_aqui := ponto.normalized()
+	if rumo.length_squared() < 0.001:
+		rumo = Planeta.base_local(cima_aqui).x
+	frente = (rumo - cima_aqui * rumo.dot(cima_aqui)).normalized()
+	_orientar(ponto)
 
 
 func cima() -> Vector3:
@@ -47,19 +79,38 @@ func andar_na_direcao(direcao: Vector3, velocidade: float, delta: float) -> bool
 	var cima_aqui := cima()
 	direcao -= cima_aqui * direcao.dot(cima_aqui)
 	if direcao.length_squared() < 0.0001:
+		cair(delta)
 		return true
 	virar_para_direcao(direcao, delta)
-	var destino := global_position + frente * velocidade * delta
-	# árvore caída, bancada: tromba e escorrega pelo lado; se for baixa, sobe
-	var resolvido := Obstaculos.resolver(get_tree(), destino, global_position.length(), raio_do_corpo, 0.5)
-	destino = resolvido[0]
-	var nova_cima := destino.normalized()
-	var chao := planeta.gerador.altitude(nova_cima)
-	if chao < 0.35:  # bicho de terra não entra na água
-		return false
-	chao = maxf(chao, float(resolvido[1]) - planeta.raio)
-	_orientar(nova_cima * (planeta.raio + chao))
+	var adiante := (global_position + frente * maxf(velocidade * delta, 0.3)).normalized()
+	if planeta.gerador.altitude(adiante) < 0.35 and global_position.length() > planeta.raio - 2.0:
+		cair(delta)
+		return false  # bicho de terra não entra no mar
+	_mover(frente * velocidade, delta)
 	return true
+
+
+## Só a gravidade (ficou parado neste quadro).
+func cair(delta: float) -> void:
+	if not andou:
+		_mover(Vector3.ZERO, delta)
+
+
+func _mover(rente: Vector3, delta: float) -> void:
+	andou = true
+	var cima_aqui := cima()
+	_queda = -0.5 if is_on_floor() else _queda - Jogador.GRAVIDADE * delta
+	up_direction = cima_aqui
+	velocity = rente + cima_aqui * _queda
+	move_and_slide()
+	# nunca cai para fora do mundo: abaixo do chão onde não há voxel, volta para cima
+	var nova_cima := global_position.normalized()
+	var chao := planeta.gerador.altitude(nova_cima)
+	var alt := global_position.length() - planeta.raio
+	if (not planeta.subsolo.voxelado(Subsolo.chave_fina(nova_cima)) and alt < chao - 1.5) or alt < chao - Subsolo.FUNDO - 6.0:
+		_queda = 0.0
+		alt = chao + 0.05
+	_orientar(nova_cima * (planeta.raio + alt))
 
 
 func virar_para_direcao(direcao: Vector3, delta: float) -> void:

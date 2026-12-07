@@ -53,6 +53,8 @@ var quebraveis := {}
 var chave := ""  ## endereço do pedaço: face/ix/iy
 
 var _malha: MeshInstance3D
+var _malha_do_chao: ArrayMesh
+var _chao_ligado := true
 var _colisao: StaticBody3D
 var _conjuntos := {}  ## tipo de planta -> MultiMesh
 var _lugares := {}  ## tipo de planta -> lugares originais
@@ -286,6 +288,7 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 	malha.surface_set_material(0, material)
 	_malha = MeshInstance3D.new()
 	_malha.name = "Malha"
+	_malha_do_chao = malha
 	_malha.mesh = malha
 	_malha.visible = false
 	add_child(_malha)
@@ -334,6 +337,11 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 	pronto = true
 
 
+## Quantas plantas daquele tipo o pedaço tem.
+func quantas_plantas(tipo: String) -> int:
+	return (_lugares[tipo] as Array).size() if _lugares.has(tipo) else 0
+
+
 ## Onde está (no mundo) a planta, com giro e tamanho.
 func lugar_da_planta(tipo: String, indice: int) -> Transform3D:
 	var lugar: Transform3D = _lugares[tipo][indice]
@@ -357,6 +365,16 @@ func mostrar(sim: bool) -> void:
 		_malha.visible = sim
 
 
+## Mostra ou esconde só o chão em placas (as plantas ficam): quando o pedaço
+## está em voxel (Subsolo), o chão dele é o do subsolo.
+func mostrar_chao(sim: bool) -> void:
+	_chao_ligado = sim
+	if _malha != null:
+		_malha.mesh = _malha_do_chao if sim else null
+	if _colisao != null:
+		(_colisao.get_child(0) as CollisionShape3D).disabled = not sim
+
+
 func visivel() -> bool:
 	return _malha != null and _malha.visible
 
@@ -369,7 +387,8 @@ func garantir_colisao() -> void:
 	_colisao = StaticBody3D.new()
 	_colisao.name = "Colisao"
 	var forma := CollisionShape3D.new()
-	forma.shape = _malha.mesh.create_trimesh_shape()
+	forma.shape = _malha_do_chao.create_trimesh_shape()
+	forma.disabled = not _chao_ligado
 	_colisao.add_child(forma)
 	add_child(_colisao)
 

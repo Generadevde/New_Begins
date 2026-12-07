@@ -310,8 +310,112 @@ def tocha():
     junta_e_cozinha("tocha", p)
 
 
+def torrao(nome, tons, escala=(1.1, 1.0, 0.8), raio=0.06, semente=80, extra=None):
+    """Torrão de material (terra, areia, argila, carvão): bolas facetadas juntas."""
+    m.limpar()
+    mats = [s.mat("%s%d" % (nome, i), c, 0.9) for i, c in enumerate(tons)]
+    rnd = random.Random(semente)
+    p = []
+    for k in range(3):
+        c = (rnd.uniform(-0.03, 0.03), rnd.uniform(-0.03, 0.03), rnd.uniform(-0.02, 0.02))
+        ob = m.objeto("parte", s.facetado(s.pedra(raio * rnd.uniform(0.6, 1.0), c, escala, semente + k, 0.3)), mats[0])
+        for mt in mats[1:]:
+            ob.data.materials.append(mt)
+        for f in ob.data.polygons:
+            f.material_index = rnd.randrange(len(mats))
+        p.append(ob)
+    if extra:
+        p += extra()
+    junta_e_cozinha(nome, p)
+
+
+def terra():
+    torrao("terra", ["#6b533e", "#5c4634", "#77604a"], semente=81)
+
+
+def areia():
+    m.limpar()
+    tons = [s.mat("a%d" % i, c, 0.95) for i, c in enumerate(["#c9b88c", "#b8a67a", "#d6c79e"])]
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=7, radius1=0.08, radius2=0.012, depth=0.07)
+    rnd = random.Random(90)
+    for v in bm.verts:
+        v.co += Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-0.3, 0.3))) * 0.008
+    ob = m.objeto("monte", s.facetado(bm), tons[0])
+    for mt in tons[1:]:
+        ob.data.materials.append(mt)
+    for f in ob.data.polygons:
+        f.material_index = rnd.randrange(3)
+    cozinhar(ob, None, "areia")
+
+
+def argila():
+    torrao("argila", ["#9a6a52", "#8a5a44", "#a8765c"], escala=(1.2, 1.0, 0.7), raio=0.065, semente=91)
+
+
+def carvao():
+    torrao("carvao", ["#26262a", "#1c1c20", "#34343a", "#2c2a30"], escala=(1.0, 0.9, 1.0), raio=0.055, semente=95)
+
+
+def pa():
+    m.limpar()
+    madeira = s.mat("cabo", "#5a4633")
+    lamina = s.mat("lamina", "#4a4c51", 0.8)
+    fio = s.mat("fio", "#6a6d72", 0.6)
+    couro = s.mat("couro", "#3a3028")
+    resina = s.brilho("resina", "#4fd86a", 0.9)
+    p = [m.objeto("cabo", s.tubo([(0, 0, -0.3), (0.004, 0, 0.2), (-0.003, 0, 0.62)], [0.02, 0.019, 0.018], 6, 0.08, 1), madeira)]
+    # cabo em T no fim, para a outra mão
+    p.append(m.objeto("punho", s.tubo([(-0.06, 0, -0.32), (0.06, 0, -0.32)], [0.016, 0.016], 5, 0.05, 2), madeira))
+    # lâmina de pedra chata, larga e lascada, presa na ponta
+    perfil = [(-0.075, 0.0), (0.075, 0.0), (0.085, 0.09), (0.07, 0.17), (0.035, 0.22), (0.0, 0.24), (-0.04, 0.215), (-0.072, 0.16), (-0.088, 0.08)]
+    bm = m.bm_perfil(perfil, 0.018)
+    rnd = random.Random(3)
+    for v in bm.verts:
+        v.co += Vector((rnd.uniform(-1, 1), 0, rnd.uniform(-1, 1))) * 0.004
+    m.bm_transformar(bm, Matrix.Translation((0, 0, 0.6)))
+    p.append(m.objeto("lamina", s.facetado(bm), lamina))
+    bm = m.bm_perfil([(0.07, 0.14), (0.085, 0.09), (0.07, 0.17), (0.035, 0.22), (0.0, 0.24), (-0.04, 0.215), (-0.072, 0.16), (-0.06, 0.15), (0.0, 0.225)], 0.008)
+    m.bm_transformar(bm, Matrix.Translation((0, 0, 0.6)))
+    p.append(m.objeto("fio", s.facetado(bm), fio))
+    for i, z in enumerate((0.58, 0.62)):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=0.028, radius2=0.028, depth=0.02)
+        m.bm_transformar(bm, Matrix.Translation((0, 0, z)))
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.008)
+        p.append(m.objeto("amarra", s.facetado(bm), couro))
+    p.append(m.objeto("resina", s.pedra(0.012, (0.025, -0.02, 0.6), (1, 0.6, 1.5), 9, 0.2), resina))
+    junta_e_cozinha("pa", p)
+
+
+def picareta():
+    m.limpar()
+    madeira = s.mat("cabo", "#4f3d2e")
+    pedra = s.mat("ponta", "#45474c", 0.85)
+    fio = s.mat("fio", "#6a6d72", 0.6)
+    couro = s.mat("couro", "#3a3028")
+    resina = s.brilho("resina", "#4fd86a", 0.9)
+    p = [m.objeto("cabo", s.tubo([(0, 0, -0.12), (0.005, 0, 0.25), (-0.003, 0, 0.62)], [0.022, 0.021, 0.024], 6, 0.08, 1), madeira)]
+    # cabeça: duas pontas de pedra curvas saindo do topo, para a frente e para trás
+    for lado in (1, -1):
+        pts = [Vector((0, 0, 0.6)), Vector((0, lado * 0.12, 0.62)), Vector((0, lado * 0.22, 0.58)), Vector((0, lado * 0.29, 0.5))]
+        p.append(m.objeto("ponta", s.tubo(pts, [0.035, 0.03, 0.02, 0.004], 5, 0.12, 4 + (lado > 0)), pedra))
+        pts2 = [Vector((0, lado * 0.2, 0.585)), Vector((0, lado * 0.29, 0.5))]
+        p.append(m.objeto("fio", s.tubo(pts2, [0.012, 0.004], 4, 0.05, 7), fio))
+    for i, (rx, z) in enumerate(((0.5, 0.6), (-0.5, 0.6), (0.0, 0.565))):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=0.032, radius2=0.032, depth=0.022)
+        m.bm_transformar(bm, Matrix.Rotation(rx, 4, "X"))
+        m.bm_transformar(bm, Matrix.Translation((0, 0, z)))
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.008)
+        p.append(m.objeto("amarra", s.facetado(bm), couro))
+    p.append(m.objeto("resina", s.pedra(0.013, (0.03, 0.0, 0.59), (1, 0.6, 1.5), 9, 0.2), resina))
+    junta_e_cozinha("picareta", p)
+
+
 PECAS = {"bracos": lambda: (braco(1), braco(-1)), "faca": faca, "machado": machado, "lanca": lanca, "linguica": linguica,
-         "madeira": tora, "pedra": pedra_item, "madeira_refinada": tabua, "cabo": cabo, "resina": resina, "bancada": bancada, "tocha": tocha}
+         "madeira": tora, "pedra": pedra_item, "madeira_refinada": tabua, "cabo": cabo, "resina": resina, "bancada": bancada, "tocha": tocha,
+         "terra": terra, "areia": areia, "argila": argila, "carvao": carvao, "pa": pa, "picareta": picareta}
 
 if __name__ == "__main__":
     for nome in sys.argv[2:] or list(PECAS):

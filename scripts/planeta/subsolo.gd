@@ -1,12 +1,12 @@
 class_name Subsolo
 extends Node3D
-## O chão de verdade perto do jogador: em blocos de 50 cm, com cavernas
+## O chão de verdade perto do jogador: em blocos de 1 m, com cavernas
 ## naturais por dentro, que se cavam um a um. Longe dele continua o chão em
 ## placas dos pedaços (Pedaco), que é bem mais leve.
 ##
 ## A grade de blocos é "enrolada" no planeta: cada face do cubo que vira a
 ## esfera (as mesmas faces dos Pedacos) é dividida em N x N colunas, e cada
-## coluna em camadas de 50 cm a partir do centro. Assim, em qualquer lugar,
+## coluna em camadas de 1 m a partir do centro. Assim, em qualquer lugar,
 ## parede é em pé e chão é reto. Um bloco é Vector4i(face, i, j, camada);
 ## a camada 0 começa no raio do planeta (o nível do mar).
 ##
@@ -22,8 +22,8 @@ extends Node3D
 ##   trabalho dele ficam prontos: aí o chão em placas dele some.
 ## - A conta pesada roda fora da linha principal.
 
-const LADO := 0.5  ## metros de um bloco
-const N := 15744  ## colunas por lado de uma face (128 pedaços finos x 123)
+const LADO := 1.0  ## metros de um bloco (perto disso: 1,006 m de lado no nível do mar)
+const N := 7808  ## colunas por lado de uma face (128 pedaços finos x 61)
 const TAM := 16  ## metros por lado de um pedaço de trabalho
 const RAIO_DO_VOXEL := 78.0  ## pedaços com o meio a menos disso do jogador viram blocos
 const RAIO_PARA_SAIR := 110.0  ## e voltam a placas além disso (se não foram cavados)
@@ -70,6 +70,7 @@ var material: ShaderMaterial
 ## pedaços de trabalho prontos: Vector3i -> {"no": Node3D, "grupos": {chave_do_pedaco: MeshInstance3D}}
 var _blocos := {}
 var _pedidos := {}  ## pedaços de trabalho encomendados (Vector3i -> true)
+var _versao := {}  ## pedaço de trabalho -> quantas vezes foi encomendado (resultados velhos são jogados fora)
 var _fila: Array[Vector3i] = []
 var _em_andamento := 0
 var _resultados: Array = []
@@ -112,7 +113,7 @@ func preparar(o_planeta: Planeta) -> void:
 # --- a grade de blocos -------------------------------------------------------
 
 ## Altura do topo do chão em blocos para uma altitude do relevo (o chão de
-## blocos fica em degraus de 50 cm).
+## blocos fica em degraus de um bloco).
 static func topo_em_blocos(alt: float) -> float:
 	return ceilf(alt / LADO - 0.5) * LADO
 
@@ -327,15 +328,26 @@ func _mexer(id: Vector4i, valor: int) -> void:
 		_edicoes[dono] = {}
 	_edicoes[dono][id] = valor
 	var c := centro(id)
-	var refazer := {}
+	# na hora (nesta linha): os pedaços de trabalho que encostam no bloco (as
+	# faces dele e das vizinhas); na fila, os que só mudam a luz do céu (até
+	# 4 blocos de lado)
+	var ja := {}
+	var depois := {}
 	for dx in [-1, 0, 1]:
 		for dy in [-1, 0, 1]:
 			for dz in [-1, 0, 1]:
-				var p := c + Vector3(dx, dy, dz) * 0.8
-				refazer[_dono(Vector3i(floori(p.x), floori(p.y), floori(p.z)))] = true
-	for b: Vector3i in refazer:
+				var p := c + Vector3(dx, dy, dz) * LADO * 1.6
+				ja[_dono(Vector3i(floori(p.x), floori(p.y), floori(p.z)))] = true
+				var q := c + Vector3(dx, dy, dz) * LADO * 4.5
+				depois[_dono(Vector3i(floori(q.x), floori(q.y), floori(q.z)))] = true
+	for b: Vector3i in depois:
+		if not ja.has(b) and (_blocos.has(b) or _pedidos.has(b)):
+			_encomendar(b, true)
+	for b: Vector3i in ja:
 		if _blocos.has(b) or _pedidos.has(b):
 			_encomendar(b, true)
+			_fila.erase(b)
+			_aplicar(b, _calcular(b, _edicoes_para(b), _luzes_para(b)))
 	_pedacos_cavados[Subsolo.chave_fina(c.normalized())] = true
 	# a luz das tochas perto agora passa (ou não) por ali
 	for luz: int in _luzes:
@@ -663,6 +675,7 @@ func _limpar_blocos() -> void:
 
 func _encomendar(b: Vector3i, urgente: bool) -> void:
 	_pedidos[b] = true
+	_versao[b] = int(_versao.get(b, 0)) + 1  # a conta que já estiver na fila fica velha
 	_fila.erase(b)
 	if urgente:
 		_fila.push_back(b)  # o fim da fila sai primeiro
@@ -679,7 +692,7 @@ func _process(_delta: float) -> void:
 	while na_vez + novos.size() < 64 and not _fila.is_empty():
 		var b: Vector3i = _fila.pop_back()
 		if _pedidos.has(b):
-			novos.append([b, _edicoes_para(b), _luzes_para(b)])
+			novos.append([b, _edicoes_para(b), _luzes_para(b), int(_versao.get(b, 0))])
 	if not novos.is_empty():
 		_trava.lock()
 		# o fim da lista sai primeiro: os novos (mais urgentes) vão para o fim
@@ -703,6 +716,8 @@ func _process(_delta: float) -> void:
 		if r == null:
 			break
 		_em_andamento -= 1
+		if int(r[2]) != int(_versao.get(r[0], 0)):
+			continue  # conta velha: já tem outra mais nova (o bloco foi mexido)
 		if not (r[1]["grupos"] as Dictionary).is_empty():
 			com_malha += 1
 		_aplicar(r[0], r[1])
@@ -747,7 +762,7 @@ func _trabalhar() -> void:
 		_trava.unlock()
 		var dados := _calcular(item[0], item[1], item[2])
 		_trava.lock()
-		_resultados.append([item[0], dados])
+		_resultados.append([item[0], dados, item[3]])
 		_trava.unlock()
 
 
@@ -894,7 +909,7 @@ func _calcular(b: Vector3i, edicoes: Dictionary, luzes: Array) -> Dictionary:
 						var k := maxi(kmin, floori((alt - FUNDO) / LADO) - 1)
 						var k_ate := mini(k_sup - 1, k_alto)
 						while k <= k_ate:
-							var k2 := mini(k + 4, k_ate)
+							var k2 := mini(k + int(2.0 / LADO), k_ate)
 							var v1 := _caverna_bruta(d * (gerador.raio + (k + 0.5) * LADO), cols)
 							var v2 := _caverna_bruta(d * (gerador.raio + (k2 + 0.5) * LADO), cols)
 							if v1 < 4.5 or v2 < 4.5:

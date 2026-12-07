@@ -37,7 +37,7 @@ const DADOS := {
 		"modelo": "res://modelos/itens/linguica.glb", "na_mao": {"giro": Vector3(-55, 0, 20)}},
 	"madeira": {"nome": "Tora de madeira", "icone": "res://arte/itens/madeira.png", "de_onde": "Cai da árvore derrubada (3 a 8 por árvore): bate até ela cair e continua batendo no tronco.", "pilha": 20,
 		"modelo": "res://modelos/itens/madeira.glb", "na_mao": {"giro": Vector3(-15, 0, 0)}},
-	"pedra": {"nome": "Pedra", "icone": "res://arte/itens/pedra.png", "de_onde": "Espalhada pelo chão, mais nas planícies e montanhas: clique para pegar.", "pilha": 20, "bloco": true,
+	"pedra": {"nome": "Pedra", "icone": "res://arte/itens/pedra.png", "de_onde": "Espalhada pelo chão, mais nas planícies e montanhas: botão direito para pegar.", "pilha": 20, "bloco": true,
 		"modelo": "res://modelos/itens/pedra.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
 	"madeira_refinada": {"nome": "Madeira refinada", "icone": "res://arte/itens/madeira_refinada.png", "pilha": 20,
 		"modelo": "res://modelos/itens/madeira_refinada.glb", "na_mao": {"giro": Vector3(-20, 0, 0)}},

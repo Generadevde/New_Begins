@@ -61,6 +61,10 @@ func luz_em(ponto: Vector3) -> float:
 ## só contra coisa sólida (copa de árvore não conta: embaixo dela é dia).
 func _cobertura(ponto: Vector3) -> float:
 	var cima := ponto.normalized()
+	# só debaixo da terra de verdade (caverna, túnel): debaixo de um teto que
+	# o jogador construiu continua sendo dia lá fora
+	if planeta.gerador.altitude(cima) - (ponto.length() - planeta.raio) < 3.0:
+		return 0.0
 	var base := Planeta.base_local(cima)
 	var tapados := 0
 	var raios := [cima, (cima + base.x * 0.7).normalized(), (cima - base.x * 0.7).normalized(),

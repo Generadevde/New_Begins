@@ -68,17 +68,18 @@ outra versão avisam que o terreno pode ter mudado.
 
 ## Subsolo: `scripts/planeta/subsolo.gd`
 
-Perto do jogador (até 78 m; sai a 110 m) o chão vira **blocos de 50 cm**, para
+Perto do jogador (até 78 m; sai a 110 m) o chão vira **blocos de 1 m**, para
 cavar bloco a bloco, pôr blocos e existir caverna.
 
 - **Grade enrolada no planeta**: cada face do cubo-esfera (as mesmas faces
-  dos Pedacos) tem 15.744 colunas por lado (128 pedaços finos x 123), e cada
-  coluna tem camadas de 50 cm a partir do raio do planeta. Um bloco é
+  dos Pedacos) tem 7.808 colunas por lado (128 pedaços finos x 61, blocos de
+  1,006 m no nível do mar), e cada coluna tem camadas de 1 m a partir do raio
+  do planeta. Um bloco é
   `Vector4i(face, i, j, camada)`. Em qualquer lugar a parede fica em pé e o
   chão, reto. Nas 12 quinas do cubo os blocos de duas faces se encontram meio
   tortos.
 - Maciço ou ar: abaixo da altitude do relevo é maciço (o topo fica em degraus
-  de 50 cm, `topo_em_blocos`); as cavernas (túneis e salões de ruído 3D, de 4
+  de um bloco, `topo_em_blocos`); as cavernas (túneis e salões de ruído 3D, de 4
   a 36 m de fundo, com bocas na superfície) furam; o que o jogador mexeu manda
   (`_edicoes`: 0 ar, 2 + material posto).
 - Materiais: grama do bioma em cima (com franja verde nos lados); até 3,5 m
@@ -97,8 +98,12 @@ cavar bloco a bloco, pôr blocos e existir caverna.
   seu pedaço de trabalho: a 5 km do centro, em precisão simples, as faces
   vizinhas ficariam com degraus de meio milímetro e o corpo enroscaria.
 - A física é a Jolt (`physics/3d/physics_engine`): com a física padrão do
-  Godot o corpo enroscava no chão de blocos longe da origem. Subir degrau de
-  50 cm andando: `scripts/mundo/degrau.gd`.
+  Godot o corpo enroscava no chão de blocos longe da origem. Andando contra
+  um degrau de um bloco, o corpo pula sozinho (`scripts/mundo/degrau.gd`).
+- Pôr ou tirar um bloco refaz na hora (na linha principal) os pedaços de
+  trabalho que encostam nele; os outros, que só mudam a luz do céu, vão para a
+  fila. Cada encomenda tem uma versão, e conta velha que chega depois é jogada
+  fora.
 - **Luz das tochas como no Minecraft**: cada tocha fincada espalha a luz pelo
   ar numa grade de 1 m (não atravessa chão, dobra esquinas, até 22 m) e ela
   fica gravada nos vértices; a luz do motor da tocha é pequena e só pega nas

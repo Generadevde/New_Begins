@@ -1,4 +1,4 @@
-// Chão em blocos de 50 cm (Subsolo). Cada face chega com:
+// Chão em blocos de 1 m (Subsolo). Cada face chega com:
 //   COLOR.rgb  cor do material (linear)   COLOR.a  cantinho escuro (oclusão)
 //   UV         posição na face (0..1; v = 1 em cima nas faces de lado)
 //   UV2        x = quanto do céu vê (caverna = 0), y = luz das tochas
@@ -26,14 +26,14 @@ void fragment() {
 	vec3 base = COLOR.rgb;
 	// franja de grama nas faces de lado do bloco de grama (borda irregular)
 	if (franja.a > 0.5) {
-		float corte = 0.7 + 0.12 * acaso(vec2(floor(UV.x * 8.0), 3.0));
+		float corte = 0.78 + 0.1 * acaso(vec2(floor(UV.x * 16.0), 3.0));
 		if (UV.y > corte) {
 			base = franja.rgb;
 		}
 	}
 	base = pow(base, vec3(1.0 / 2.2));
-	// pontilhado de pixels (8 por face)
-	vec2 pixel = floor(UV * 8.0);
+	// pontilhado de pixels (16 por face)
+	vec2 pixel = floor(UV * 16.0);
 	base *= 0.92 + 0.14 * acaso(pixel + floor(COLOR.rgb * 97.0).xy);
 	// borda macia só nas quinas (no chão plano os blocos emendam lisos)
 	float borda = 1.0;
@@ -41,7 +41,10 @@ void fragment() {
 	if (bordas.y > 0.5) borda = min(borda, 1.0 - UV.x);
 	if (bordas.z > 0.5) borda = min(borda, UV.y);
 	if (bordas.w > 0.5) borda = min(borda, 1.0 - UV.y);
-	base *= mix(0.72, 1.0, smoothstep(0.0, 0.1, borda));
+	base *= mix(0.74, 1.0, smoothstep(0.0, 0.06, borda));
+	// emenda leve em toda beira, para dar para contar os blocos
+	float beira = min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y));
+	base *= mix(0.9, 1.0, smoothstep(0.0, 0.025, beira));
 	// cantinho escuro onde dois blocos se encontram
 	base *= mix(0.5, 1.0, COLOR.a);
 	float ceu = UV2.x;

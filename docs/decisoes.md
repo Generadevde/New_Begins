@@ -271,3 +271,11 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Cada um tem a sua luz (`LuzDoCeu` e `LuzDaLua`), que acende e apaga devagar com a altura dele. Antes a luz do sol se apagava de uma vez perto do horizonte e o céu caía para o preto em menos de um minuto; agora o escurecer leva umas 4 horas do jogo (2,5 minutos de verdade) e a noite plena começa às 21h (antes 20h). Noite de lua cheia é mais clara que noite de lua nova.
 - Nuvens 3D low poly (bolotas facetadas de base achatada) a 260–420 m, até 2 km em volta, iluminadas pelo sol (ou pela lua), tingidas pela hora e sumindo na cor do horizonte ao longe. Saíram as nuvens, o sol e a lua em pixel (`arte/ceu`).
 - Neblina do amanhecer: sobe às 4h30, fica forte das 5h45 às 6h45 e some até as 8h30 (neblina do mundo bem mais densa e clara, céu baixo leitoso, o sol aparecendo pálido) e manchas de névoa rasteira no chão em volta do jogador (`scripts/mundo/nevoa_rasteira.gd`).
+
+## Blocos de 1 m e botões (0.7.2, 7/dez/2026)
+
+- Pedido dele: blocos de **1 m** ("50 cm não ficou bom"). O pulo passou a ser de pouco mais de um bloco e, andando contra um degrau de um bloco, o jogador e os bichos pulam sozinhos (auto-pulo, escolha minha no lugar de subir "teleportando").
+- Pedido dele: **botão esquerdo ataca e cava sempre** (soco se não tiver arma ou ferramenta, mesmo segurando bloco ou item); **botão direito usa** (pôr bloco, construir, comer, pegar pedra, abrir bancada).
+- Pôr e tirar bloco ficou imediato (o pedaço mexido é refeito na hora).
+- A iluminação ficava esquisita debaixo de um teto de blocos: o jogo achava que era caverna e apagava o sol do mundo todo. Agora isso só acontece debaixo da terra de verdade (mais de 3 m abaixo do relevo); debaixo de um teto construído a luz do céu gravada nos blocos já escurece o lugar.
+- O que foi cavado e posto na grade de 50 cm não vale na de 1 m (o salvamento antigo carrega sem essas mudanças).

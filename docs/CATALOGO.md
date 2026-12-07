@@ -1,6 +1,6 @@
 # New Begins: bichos e itens
 
-## Catálogo do jogo (versão 0.7.1)
+## Catálogo do jogo (versão 0.7.2)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -98,7 +98,7 @@ Filhote do javali, listrado. Anda perto da mãe, come e foge como ela. Em 7 dias
 <img src="../arte/itens/pedra.png" width="64" alt="Pedra">
 
 - Empilha até 20.
-- **Onde achar:** Espalhada pelo chão, mais nas planícies e montanhas: clique para pegar.
+- **Onde achar:** Espalhada pelo chão, mais nas planícies e montanhas: botão direito para pegar.
 - **Serve para criar:** Faca simples, Bancada de trabalho primitiva, Picareta de pedra, Pá de pedra, Piso de pedra, Parede de pedra, Teto de pedra, Telhado de pedra, Machado de pedra, Lança.
 
 #### Madeira refinada

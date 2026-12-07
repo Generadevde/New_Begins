@@ -15,7 +15,7 @@ extends CharacterBody3D
 const VEL_ANDAR := 4.0
 const VEL_CORRER := 7.5
 const VEL_NADAR := 3.6
-const PULO := 6.0
+const PULO := 6.6  ## pula pouco mais de um bloco (1 m)
 const GRAVIDADE := 18.0
 const SENSIBILIDADE := 0.0025
 const ALTURA_DOS_OLHOS := 1.62
@@ -168,14 +168,30 @@ func item_na_mao(mao := "esquerda") -> String:
 const ALCANCE_DE_PEGAR := 2.6  ## metros dos olhos até a pedra para pegar com o clique
 
 
-## Clique de uma mão (botão esquerdo = mão esquerda, direito = direita). Se
-## estiver olhando para uma pedra perto, pega (com qualquer mão, segurando
-## algo ou não); senão a mão faz a ação do que segura.
-func usar(mao := "esquerda") -> void:
+## Botão esquerdo: ataca e cava, sempre. Com arma ou ferramenta numa das
+## mãos (a esquerda primeiro), golpeia com ela; senão dá soco, mesmo segurando
+## um bloco ou outra coisa.
+func atacar() -> void:
 	if not vivo:
 		return
-	# botão direito na bancada de trabalho abre a criação dela, segurando o que for
-	if mao == "direita" and bancada_na_mira() != null:
+	for mao in ["esquerda", "direita"]:
+		var id := item_na_mao(mao)
+		if not id.is_empty() and Itens.dados(id).has("arma"):
+			golpear(mao)
+			return
+	# sem arma: soco com uma mão livre (a esquerda, se as duas estiverem)
+	var mao := "esquerda"
+	if not item_na_mao("esquerda").is_empty() and item_na_mao("direita").is_empty():
+		mao = "direita"
+	golpe_da(mao).comecar("soco")
+
+
+## Botão direito: usa. Abre a bancada na mira, pega a pedra na mira, ou usa o
+## que estiver na mão (a direita primeiro): põe bloco, constrói, come.
+func usar() -> void:
+	if not vivo:
+		return
+	if bancada_na_mira() != null:
 		abrir_bancada.emit()
 		return
 	var alvo := planeta.pegavel_na_mira(_camera.global_position, -_camera.global_basis.z, ALCANCE_DE_PEGAR)
@@ -183,7 +199,14 @@ func usar(mao := "esquerda") -> void:
 		if inventario.adicionar(alvo["item"], 1) == 0:
 			planeta.tirar(alvo["chave"])
 		return
-	golpear(mao)
+	for mao in ["direita", "esquerda"]:
+		var id := item_na_mao(mao)
+		if id.is_empty():
+			continue
+		var dados := Itens.dados(id)
+		if dados.has("constroi") or dados.get("bloco", false) or float(dados.get("cura", 0.0)) > 0.0:
+			golpear(mao)
+			return
 
 
 ## A bancada de trabalho para onde o jogador está olhando, ao alcance (ou nula).
@@ -341,8 +364,8 @@ func _physics_process(delta: float) -> void:
 	up_direction = cima_aqui
 	velocity = _velocidade + cima_aqui * _queda + empurrao / maxf(delta, 0.001) * 0.5
 	move_and_slide()
-	if not nadando:
-		Degrau.tentar(self, _velocidade, delta)
+	if not nadando and Degrau.da_para_pular(self, _velocidade, delta):
+		_queda = PULO  # auto-pulo: degrau de um bloco
 	if is_on_ceiling() and _queda > 0.0:
 		_queda = 0.0
 	no_chao = is_on_floor() or nadando

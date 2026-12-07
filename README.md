@@ -16,10 +16,12 @@ diversão, devagar e aos poucos.
 | W A S D ou setas | Andar |
 | Shift | Correr (gasta fôlego, a barra azul) |
 | Espaço | Pular (dá para subir em árvore caída e na bancada) |
-| Botão esquerdo / direito | Usar o que está na mão esquerda / direita: soco, arma, comer, construir, pegar pedra |
-| Bater no chão | Cava bloco a bloco (50 cm; o contorno mostra qual sai): a mão vazia tira terra devagar, a pá tira terra, areia e argila num golpe, a picareta quebra pedra e carvão |
-| Segurando terra, areia, argila, pedra ou carvão | O clique põe um bloco dele onde se mira (o contorno mostra onde) |
-| Segurando uma peça (piso, parede, teto, telhado) | Mostra onde ela vai (verde pode, vermelho não); clique constrói, encaixando na grade das peças perto |
+| Botão esquerdo | Ataca e cava, sempre: com arma ou ferramenta na mão golpeia com ela, senão dá soco (mesmo segurando um bloco) |
+| Botão direito | Usa: põe bloco, constrói, come, pega pedra, abre a bancada |
+| Bater no chão | Cava bloco a bloco (1 m; o contorno mostra qual sai): a mão vazia tira terra devagar, a pá tira terra, areia e argila num golpe, a picareta quebra pedra e carvão |
+| Segurando terra, areia, argila, pedra ou carvão | O botão direito põe um bloco dele onde se mira (o contorno mostra onde) |
+| Segurando uma peça (piso, parede, teto, telhado) | Mostra onde ela vai (verde pode, vermelho não); o botão direito constrói, encaixando na grade das peças perto |
+| Andando contra um degrau de um bloco | Pula sozinho |
 | Bater numa construção | Desmonta e devolve o item (bancada, tocha e peças) |
 | Botão direito na bancada | Abre a criação da bancada (4 espaços), segurando o que for |
 | Segurando tocha, clicar no chão | Finca a tocha ali (na mão ela já ilumina) |
@@ -55,7 +57,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.7.1)
+## Catálogo do jogo (versão 0.7.2)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -153,7 +155,7 @@ Filhote do javali, listrado. Anda perto da mãe, come e foge como ela. Em 7 dias
 <img src="arte/itens/pedra.png" width="64" alt="Pedra">
 
 - Empilha até 20.
-- **Onde achar:** Espalhada pelo chão, mais nas planícies e montanhas: clique para pegar.
+- **Onde achar:** Espalhada pelo chão, mais nas planícies e montanhas: botão direito para pegar.
 - **Serve para criar:** Faca simples, Bancada de trabalho primitiva, Picareta de pedra, Pá de pedra, Piso de pedra, Parede de pedra, Teto de pedra, Telhado de pedra, Machado de pedra, Lança.
 
 #### Madeira refinada

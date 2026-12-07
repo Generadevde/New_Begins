@@ -103,7 +103,8 @@ func _mover(rente: Vector3, delta: float) -> void:
 	up_direction = cima_aqui
 	velocity = rente + cima_aqui * _queda
 	move_and_slide()
-	Degrau.tentar(self, rente, delta)
+	if Degrau.da_para_pular(self, rente, delta):
+		_queda = Jogador.PULO  # auto-pulo: degrau de um bloco
 	# nunca cai para fora do mundo: abaixo do chão onde não há voxel, volta para cima
 	var nova_cima := global_position.normalized()
 	var chao := planeta.gerador.altitude(nova_cima)

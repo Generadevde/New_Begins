@@ -121,9 +121,9 @@ func _input(evento: InputEvent) -> void:
 	if evento is InputEventMouseMotion and preso and not _mundo.carregando:
 		_mundo.jogador.olhar(evento.relative)
 	elif evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT and preso and not _mundo.carregando:
-		_mundo.jogador.usar("esquerda")
+		_mundo.jogador.atacar()
 	elif evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_RIGHT and preso and not _mundo.carregando:
-		_mundo.jogador.usar("direita")
+		_mundo.jogador.usar()
 	elif evento is InputEventMouseButton and evento.pressed and preso and evento.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var passo := 1 if evento.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
 		# roda: mão esquerda; Ctrl + roda: mão direita

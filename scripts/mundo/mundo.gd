@@ -78,7 +78,9 @@ func _ready() -> void:
 	if salvo.has("tirados"):
 		for chave: String in salvo["tirados"]:
 			planeta.tirados[chave] = true
-	planeta.subsolo.carregar(salvo.get("cavado", []))
+	# o que foi mexido só vale na mesma grade de blocos (de 50 cm não serve para os de 1 m)
+	if int(salvo.get("grade_dos_blocos", 0)) == Subsolo.N:
+		planeta.subsolo.carregar(salvo.get("cavado", []))
 	fauna.carregar(salvo.get("bichos", []))
 	for c: Dictionary in salvo.get("construcoes", []):
 		if not Construcao.TIPOS.has(c.get("tipo", "")):

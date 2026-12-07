@@ -112,6 +112,20 @@ func _draw() -> void:
 	Estilo.texto(self, Vector2(size.x - Estilo.largura(versao, 13) - 8, size.y - 8), versao, 13, Estilo.TEXTO_APAGADO)
 	if barra_visivel:
 		desenhar_barra(self)
+		_desenhar_mira()
+
+
+## Cruzinha cinza-clara no meio da tela, onde o jogador mira (com um contorno
+## escuro fino para aparecer no céu claro).
+func _desenhar_mira() -> void:
+	var c := (size / 2.0).round()
+	var braco := 6.0
+	var escuro := Color(0, 0, 0, 0.45)
+	var claro := Color(0.82, 0.82, 0.8, 0.9)
+	draw_rect(Rect2(c + Vector2(-braco - 1, -2), Vector2(braco * 2 + 2, 4)), escuro)
+	draw_rect(Rect2(c + Vector2(-2, -braco - 1), Vector2(4, braco * 2 + 2)), escuro)
+	draw_rect(Rect2(c + Vector2(-braco, -1), Vector2(braco * 2, 2)), claro)
+	draw_rect(Rect2(c + Vector2(-1, -braco), Vector2(2, braco * 2)), claro)
 
 
 func _desenhar_status() -> void:

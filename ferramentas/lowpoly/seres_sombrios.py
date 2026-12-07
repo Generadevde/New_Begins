@@ -4,7 +4,7 @@ Cada parte é um objeto com a origem no ponto de giro (ombro, joelho...),
 pendurado na parte de cima (antebraço dentro do braço, e assim por diante).
 O jogo gira essas partes por código. Frente = -Y no Blender.
 
-Uso: python3 seres_sombrios.py <pasta_de_saida> [esqueleto] [porco]
+Uso: python3 seres_sombrios.py <pasta_de_saida> [esqueleto] [porco] [javali] [leitao]
 """
 import math
 import os
@@ -226,9 +226,16 @@ def esqueleto():
 
 
 # ---------------------------------------------------------------- porco
-def porco():
+def porco(variante="porco"):
+    """variante: "porco" (a fêmea), "javali" (o macho: maior, mais escuro,
+    crista de cerdas e presas grandes) ou "leitao" (o filhote: pequeno,
+    cabeça grande, listras claras no lombo e sem presas)."""
     m.limpar()
-    pele = [s.mat("pele%d" % i, c, 0.9) for i, c in enumerate(["#6e5853", "#634f4a", "#77605a", "#5a4743"])]
+    macho = variante == "javali"
+    filhote = variante == "leitao"
+    cores_pele = ["#4e3f3b", "#463834", "#55443f", "#3f322f"] if macho else ["#6e5853", "#634f4a", "#77605a", "#5a4743"]
+    pele = [s.mat("pele%d" % i, c, 0.9) for i, c in enumerate(cores_pele)]
+    listra = s.mat("listra", "#9a7f63", 0.9)
     mancha = s.mat("mancha", "#332a28", 0.95)
     cerda = s.mat("cerda", "#2c2422", 0.95)
     focinho = s.mat("focinho", "#8c605a", 0.8)
@@ -262,16 +269,28 @@ def porco():
     for p in corpo.data.polygons:
         p.material_index = 4 if (p.center.z > 0.15 and p.center.y > -0.1 and rnd.random() < 0.25) else rnd.randrange(4)
     C.por("corpo", corpo)
-    # cerdas no lombo (javali)
-    for i in range(9):
-        y = -0.4 + i * 0.1
+    # filhote: listras claras de ponta a ponta no lombo (como o leitão do javali)
+    if filhote:
+        for x in (-0.24, -0.08, 0.08, 0.24):
+            pts = []
+            for i in range(7):
+                y = -0.5 + i * (1.0 / 6)
+                # em cima do barril (elipse 0.37 x 0.57 x 0.34)
+                fz = max(0.0, 1 - (x / 0.37) ** 2 - (y / 0.57) ** 2)
+                pts.append(Vector((x, y, centro.z + 0.33 * math.sqrt(fz))))
+            C.por("corpo", m.objeto("listra", s.tubo(pts, [0.028] * 7, 4, 0, 60 + int(x * 100)), listra))
+    # cerdas no lombo (javali): o macho tem uma crista alta, o filhote quase nada
+    n_cerdas = 13 if macho else (4 if filhote else 9)
+    for i in range(n_cerdas):
+        y = -0.45 + i * (0.9 / n_cerdas)
         z = centro.z + 0.34 * math.sqrt(max(0.0, 1 - (y / 0.6) ** 2)) + 0.01
-        bm = m.bm_cilindro(0.035, 0.0, rnd.uniform(0.06, 0.11), 4, Vector((rnd.uniform(-0.02, 0.02), y, z)), Vector((0, 0.5, 1)))
+        alto = rnd.uniform(0.12, 0.2) if macho else rnd.uniform(0.06, 0.11)
+        bm = m.bm_cilindro(0.04 if macho else 0.035, 0.0, alto, 4, Vector((rnd.uniform(-0.02, 0.02), y, z)), Vector((0, 0.5, 1)))
         C.por("corpo", m.objeto("cerda", s.facetado(bm), cerda))
     # cabeça: redonda, focinho grande e chato (a marca do porco)
     cab = Vector((0, -0.66, 0.6))
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.21)
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.21 * (1.3 if filhote else 1.0))
     for v in bm.verts:
         v.co = Vector((v.co.x * 1.0, v.co.y * 1.1, v.co.z * 0.95))
     m.bm_transformar(bm, Matrix.Translation(cab))
@@ -280,7 +299,13 @@ def porco():
     C.por("cabeca", m.objeto("ponta", s.facetado(m.bm_cilindro(0.097, 0.097, 0.012, 8, cab + Vector((0, -0.3, -0.065)), Vector((0, -1, -0.1)))), ponta_focinho))
     for x in (-0.035, 0.035):
         C.por("cabeca", m.objeto("narina", s.pedra(0.02, cab + Vector((x, -0.315, -0.065)), (1, 0.4, 1.3), 8, 0), narina))
-        C.por("cabeca", m.objeto("presa", s.facetado(m.bm_cilindro(0.013, 0.0, 0.08, 4, cab + Vector((x * 2.4, -0.25, -0.12)), Vector((x * 4, -0.3, 1)))), presa))
+        if macho:
+            # presas grandes: saem do canto da boca, para fora e curvadas para cima
+            base_p = cab + Vector((x * 2.6, -0.26, -0.1))
+            pts = [base_p, base_p + Vector((x * 1.6, -0.06, 0.06)), base_p + Vector((x * 2.2, -0.08, 0.16)), base_p + Vector((x * 1.6, -0.04, 0.24))]
+            C.por("cabeca", m.objeto("presa", s.tubo(pts, [0.024, 0.02, 0.014, 0.003], 5, 0, 40 + int(x * 100)), presa))
+        elif not filhote:
+            C.por("cabeca", m.objeto("presa", s.facetado(m.bm_cilindro(0.013, 0.0, 0.08, 4, cab + Vector((x * 2.4, -0.25, -0.12)), Vector((x * 4, -0.3, 1)))), presa))
     for l in (-1, 1):
         C.por("cabeca", m.objeto("olho", s.pedra(0.022, cab + Vector((0.1 * l, -0.15, 0.06)), (1, 1, 1), 9, 0), olho))
         # orelhas grandes e caídas para a frente
@@ -300,13 +325,14 @@ def porco():
     # rabinho enrolado
     pts = [Vector((0, 0.6, 0.66)) + Vector((0.04 * math.sin(a), 0.04 + 0.03 * a, 0.04 * math.cos(a) - 0.03 * a)) for a in [k * 0.9 for k in range(6)]]
     C.por("rabo", m.objeto("rabo", s.tubo(pts, [0.018, 0.016, 0.014, 0.012, 0.009, 0.005], 4, 0, 30), pele[0]))
-    C.montar("corpo", 1.0)
-    exportar("porco")
+    C.montar("corpo", 1.22 if macho else (0.5 if filhote else 1.0))
+    exportar(variante)
 
 
 if __name__ == "__main__":
-    quais = sys.argv[2:] or ["esqueleto", "porco"]
+    quais = sys.argv[2:] or ["esqueleto", "porco", "javali", "leitao"]
     if "esqueleto" in quais:
         esqueleto()
-    if "porco" in quais:
-        porco()
+    for variante in ("porco", "javali", "leitao"):
+        if variante in quais:
+            porco(variante)

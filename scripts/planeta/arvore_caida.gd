@@ -6,8 +6,7 @@ extends Node3D
 ## soltou tudo (de 3 a 8 troncos) e some.
 ##
 ## O nó fica no meio do tronco deitado, para o golpe achar a árvore.
-## Deitada, o tronco é sólido (corpo físico em cápsula): trombam nele, e quem
-## pular sobe e anda por cima.
+## Deitada, ela é sólida com a forma do modelo (tronco, galhos e copa).
 
 const TEMPO_DE_QUEDA := 1.3
 
@@ -20,6 +19,7 @@ var _cima := Vector3.UP
 var _rumo := Vector3.FORWARD  ## para onde ela cai, deitado no chão
 var _lugar := Transform3D.IDENTITY  ## a árvore em pé (giro e tamanho)
 var _tempo := 0.0
+var _tipo := ""
 var _altura := 10.0
 var _tronco := 0.5
 var _madeira_total := 3
@@ -34,6 +34,7 @@ func _ready() -> void:
 
 func preparar(o_planeta: Planeta, tipo: String, base: Vector3, a_vida: float, de_onde: Vector3, lugar := Transform3D()) -> void:
 	planeta = o_planeta
+	_tipo = tipo
 	vida = a_vida
 	_base = base
 	_cima = base.normalized()
@@ -66,9 +67,11 @@ func preparar(o_planeta: Planeta, tipo: String, base: Vector3, a_vida: float, de
 func _process(delta: float) -> void:
 	_tempo += delta
 	_orientar()
-	if caiu() and _corpo == null:
-		_criar_corpo()
+	# o corpo sólido nasce depois do quique, já na posição final
 	if _tempo > TEMPO_DE_QUEDA + 0.5:
+		_orientar()
+		if _corpo == null:
+			_criar_corpo()
 		set_process(false)
 
 
@@ -93,34 +96,41 @@ func _orientar() -> void:
 	_visual.global_transform = Transform3D(Basis(eixo, a) * _lugar.basis, _base + _cima * sobe)
 
 
-## Tronco deitado: um cilindro que afina para a ponta, do pé até 60% da altura.
-func _comprimento() -> float:
-	return _altura * 0.6
 
+## Depois de cair, a árvore inteira vira um corpo sólido com a forma do
+## modelo (tronco, galhos e copa): trombam em qualquer parte dela e dá para
+## subir e andar por cima. A forma vem da versão de longe (menos faces) e é
+## guardada por tipo.
+static var _formas := {}
 
-func _raio_em(ao_longo: float) -> float:
-	return maxf(_tronco * 0.6 * (1.0 - 0.45 * clampf(ao_longo / _comprimento(), 0.0, 1.0)), 0.15)
-
-
-## Depois de cair, o tronco vira um corpo sólido: uma cápsula deitada do pé
-## até 60% da altura, encostada no chão.
 func _criar_corpo() -> void:
 	_corpo = StaticBody3D.new()
 	_corpo.name = "Corpo"
 	_corpo.collision_layer = Jogador.CAMADA_DO_MUNDO
 	var forma := CollisionShape3D.new()
-	var capsula := CapsuleShape3D.new()
-	var r := _raio_em(_comprimento() * 0.3)
-	capsula.radius = r
-	capsula.height = _comprimento() + r * 2.0
-	forma.shape = capsula
+	var escala := _visual.global_transform.basis.get_scale().x
+	forma.shape = _forma(escala)
 	_corpo.add_child(forma)
 	_corpo.top_level = true
 	add_child(_corpo)
-	var lado := _cima.cross(_rumo).normalized()
-	var meio := _base + _rumo * _comprimento() * 0.5 + _cima * r
-	# a cápsula fica em pé no eixo y: deita ela ao longo do tombo
-	_corpo.global_transform = Transform3D(Basis(lado, _rumo, lado.cross(_rumo)), meio)
+	_corpo.global_transform = _visual.global_transform.orthonormalized()
+
+
+func _forma(escala: float) -> ConcavePolygonShape3D:
+	var chave := "%s/%.2f" % [_tipo, escala]
+	if _formas.has(chave):
+		return _formas[chave]
+	var malha := Flora.malha_de_longe(_tipo)
+	if malha == null:
+		malha = _visual.mesh
+	var faces := malha.get_faces()
+	for i in faces.size():
+		faces[i] *= escala
+	var f := ConcavePolygonShape3D.new()
+	f.set_faces(faces)
+	f.backface_collision = false  # se cair em cima de alguém, ele consegue sair
+	_formas[chave] = f
+	return f
 
 
 func receber_golpe(dano: float, _de_onde: Vector3) -> void:

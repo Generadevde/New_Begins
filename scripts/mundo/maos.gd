@@ -10,8 +10,9 @@ extends Node3D
 ##
 ## Golpes (lidos do Golpe de cada mão): soco (o punho vai para o meio da
 ## tela), estocada (a ponta vai para a frente) e diagonal (com duas mãos, o
-## machado desce de cima à direita para baixo à esquerda; com uma, a picareta
-## desce na frente). Itens de duas mãos: a mão direita
+## machado, segurado na diagonal, ergue por cima do ombro e desce cortando de
+## cima à direita para baixo à esquerda; com uma, a picareta desce na frente) e
+## cavada (pá com duas mãos: finca a lâmina para a frente e para baixo). Itens de duas mãos: a mão direita
 ## segura perto do fim do cabo e a esquerda mais acima.
 
 const OMBRO := Vector3(0.32, -0.6, 0.12)  ## ombro direito; o esquerdo é espelhado
@@ -19,6 +20,12 @@ const DESCANSO := Vector3(0.25, -0.27, -0.47)  ## punho direito parado
 const SOCO := Vector3(0.04, -0.13, -0.78)  ## aonde o punho direito chega no soco
 const ESTOCADA := Vector3(-0.08, 0.06, -0.42)  ## quanto o punho anda na estocada de uma mão
 const BALANCO := Vector2(0.016, 0.022)  ## metros que a mão balança com o passo
+## Machado (duas mãos): [punho direito, direção do cabo] parado, erguido e no
+## fim do corte. ERGUER é a parte do avanço do golpe gasta erguendo.
+const MACHADO_DESCANSO := [Vector3(0.1, -0.44, -0.42), Vector3(0.62, 0.7, -0.3)]
+const MACHADO_ERGUIDO := [Vector3(0.3, -0.32, -0.52), Vector3(0.45, 0.8, 0.3)]
+const MACHADO_CORTE := [Vector3(0.06, -0.32, -0.5), Vector3(-0.7, 0.0, -0.6)]
+const ERGUER := 0.45
 
 var jogador: Jogador
 
@@ -149,11 +156,38 @@ func _duas_maos(id: String, golpe: Golpe, balanco: Vector2) -> void:
 	var cabo: Vector3  # do punho direito para a ponta
 	var gume: Vector3  # para onde o gume (ou a ponta chata) vira
 	if estilo == "diagonal":
-		# machado: em pé sobre o ombro direito; desce cortando para a esquerda
-		direita = Vector3(0.3, -0.42, -0.5).lerp(Vector3(-0.04, -0.33, -0.62), a)
-		cabo = Vector3(-0.28, 0.75, -0.6).normalized().slerp(Vector3(-0.5, -0.3, -1.0).normalized(), a)
-		# o gume olha meio para longe de quem segura e meio para a esquerda (vê-se a lâmina)
-		gume = ((direita + cabo * 0.8).normalized() + Vector3(-0.9, 0.0, 0.0)).normalized().lerp(Vector3(-0.3, -1.0, 0.0), a * a).normalized()
+		# machado: segurado na diagonal, à direita (a cabeça fora da mira).
+		# No golpe ergue para trás por cima do ombro e desce cortando em
+		# diagonal, da direita em cima para a esquerda embaixo, passando pela
+		# mira; depois volta.
+		var pos_descanso := MACHADO_DESCANSO[0] as Vector3
+		var cabo_descanso := (MACHADO_DESCANSO[1] as Vector3).normalized()
+		var pos_erguido := MACHADO_ERGUIDO[0] as Vector3
+		var cabo_erguido := (MACHADO_ERGUIDO[1] as Vector3).normalized()
+		var pos_corte := MACHADO_CORTE[0] as Vector3
+		var cabo_corte := (MACHADO_CORTE[1] as Vector3).normalized()
+		var antes_do_impacto := golpe.com_arma() and golpe.quadro < Golpe.IMPACTO_DA_ARMA
+		if antes_do_impacto and a < ERGUER:
+			var t := smoothstep(0.0, 1.0, a / ERGUER)
+			direita = pos_descanso.lerp(pos_erguido, t)
+			cabo = cabo_descanso.slerp(cabo_erguido, t)
+		elif antes_do_impacto:
+			var t := (a - ERGUER) / (1.0 - ERGUER)
+			t = t * t  # desce acelerando
+			direita = pos_erguido.lerp(pos_corte, t)
+			cabo = cabo_erguido.slerp(cabo_corte, t)
+		else:
+			direita = pos_descanso.lerp(pos_corte, a)
+			cabo = cabo_descanso.slerp(cabo_corte, a)
+		# o gume aponta para onde o corte vai (no plano do golpe)
+		var eixo := cabo_erguido.cross(cabo_corte).normalized()
+		gume = eixo.cross(cabo).normalized()
+	elif estilo == "cavada":
+		# pá: o cabo desce na diagonal, a lâmina na frente, embaixo; o golpe
+		# finca a lâmina para a frente e para baixo e volta
+		cabo = Vector3(-0.2, -0.2, -0.96).normalized()
+		direita = Vector3(0.17, -0.2, -0.22) + cabo * 0.28 * a
+		gume = Vector3(0.0, 1.0, 0.0)  # a lâmina deitada, de concha para cima
 	else:
 		# lança: deitada apontando para o meio da tela; vai para a frente ao longo dela
 		cabo = Vector3(-0.14, 0.1, -1.0).normalized()

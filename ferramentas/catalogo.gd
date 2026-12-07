@@ -18,7 +18,7 @@ func _init() -> void:
 	linhas.append("")
 	linhas.append("### Bichos")
 	linhas.append("")
-	for ficha: Dictionary in [Esqueleto.ficha(), Porco.ficha()]:
+	for ficha: Dictionary in [Esqueleto.ficha(), JavaliMacho.ficha(), Porco.ficha(), Leitao.ficha()]:
 		_bicho(linhas, ficha)
 	linhas.append("### Itens")
 	linhas.append("")

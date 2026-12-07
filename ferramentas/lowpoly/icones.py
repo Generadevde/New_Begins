@@ -12,7 +12,7 @@ GIRO = {"machado_de_pedra": (0, -40, 0), "lanca": (0, -45, 0), "faca": (0, -40, 
         "linguica": (0, -30, 0), "madeira": (0, -60, 20), "madeira_refinada": (0, -50, 15),
         "bancada": (0, 0, -30), "pedra": (0, 0, 20), "resina": (0, 0, 0),
         "pa": (0, -40, 0), "picareta": (0, -40, 90), "tocha": (0, -35, 0), "terra": (0, 0, 20), "areia": (0, 0, 20),
-        "argila": (0, 0, 20), "carvao": (0, 0, 20)}
+        "argila": (0, 0, 20), "carvao": (0, 0, 20), "presa": (0, -60, 0)}
 for _peca in ("piso", "parede", "teto", "telhado"):
     for _mat in ("madeira", "pedra"):
         GIRO["%s_%s" % (_peca, _mat)] = (0, 0, 30)

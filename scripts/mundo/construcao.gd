@@ -25,7 +25,7 @@ const TIPOS := {
 		"caixa": [Vector3(1.24, 0.95, 0.64), Vector3(0, 0.475, 0)]},
 	# tocha fincada no chão: a chama fica a "chama" metros do chão
 	"tocha": {"modelo": "res://modelos/itens/tocha.glb", "grupo": "tocha", "item": "tocha", "vida": 1.0, "fina": true,
-		"erguer": 0.3, "escala": 1.4, "chama": 1.2, "luz": {"raio": 11.0, "forca": 1.0},
+		"erguer": 0.3, "escala": 1.4, "chama": 1.2, "luz": {"raio": 22.0, "forca": 1.0},
 		"caixa": [Vector3(0.2, 1.3, 0.2), Vector3(0, 0.65, 0)]},
 	"piso_madeira": {"modelo": "res://modelos/pecas/piso_madeira.glb", "grupo": "peca", "item": "piso_madeira", "vida": 40.0, "madeira": true,
 		"encaixe": "piso", "caixa": [Vector3(L, 0.22, L), Vector3(0, -0.11, 0)]},
@@ -87,6 +87,7 @@ func preparar(o_tipo: String, lugar: Transform3D, a_grade := Transform3D.IDENTIT
 		luz.position.y = dados["chama"]
 		add_child(luz)
 		luz.preparar(dados["luz"]["raio"], dados["luz"]["forca"])
+		luz.gravar_no_chao()
 	global_transform = lugar
 
 

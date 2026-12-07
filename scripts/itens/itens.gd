@@ -10,6 +10,8 @@ extends RefCounted
 ##   equipa   onde se veste: "cabeca", "tronco", "pernas", "maos" ou
 ##            "acessorio" (anéis e brincos). Sem ele, não se equipa.
 ##   duas_maos  true se o item ocupa as duas mãos (a outra mão pega junto)
+##   bloco    true se, na mão, o clique põe um bloco de 50 cm dele no chão
+##            (o material vem de Subsolo.MAT_DO_ITEM)
 ##   arma     golpe com o item: {"dano", "recarga" (segundos entre golpes),
 ##            "alcance" (metros a partir dos olhos; o soco alcança 1,9),
 ##            "golpe" (animação: "estocada" fura para a frente, "diagonal"
@@ -31,11 +33,11 @@ extends RefCounted
 ##            cabo, da mão direita até a esquerda)}. Sem ele, NA_MAO.
 
 const DADOS := {
-	"linguica": {"nome": "Linguiça", "icone": "res://arte/itens/linguica.png", "de_onde": "Cai do porco quando ele morre (2 a 5).", "pilha": 20, "cura": 10.0,
+	"linguica": {"nome": "Linguiça", "icone": "res://arte/itens/linguica.png", "de_onde": "Cai dos javalis quando morrem (fêmea 2 a 5, macho 1 a 4, leitão 1).", "pilha": 20, "cura": 10.0,
 		"modelo": "res://modelos/itens/linguica.glb", "na_mao": {"giro": Vector3(-55, 0, 20)}},
 	"madeira": {"nome": "Tora de madeira", "icone": "res://arte/itens/madeira.png", "de_onde": "Cai da árvore derrubada (3 a 8 por árvore): bate até ela cair e continua batendo no tronco.", "pilha": 20,
 		"modelo": "res://modelos/itens/madeira.glb", "na_mao": {"giro": Vector3(-15, 0, 0)}},
-	"pedra": {"nome": "Pedra", "icone": "res://arte/itens/pedra.png", "de_onde": "Espalhada pelo chão, mais nas planícies e montanhas: clique para pegar.", "pilha": 20,
+	"pedra": {"nome": "Pedra", "icone": "res://arte/itens/pedra.png", "de_onde": "Espalhada pelo chão, mais nas planícies e montanhas: clique para pegar.", "pilha": 20, "bloco": true,
 		"modelo": "res://modelos/itens/pedra.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
 	"madeira_refinada": {"nome": "Madeira refinada", "icone": "res://arte/itens/madeira_refinada.png", "pilha": 20,
 		"modelo": "res://modelos/itens/madeira_refinada.glb", "na_mao": {"giro": Vector3(-20, 0, 0)}},
@@ -52,20 +54,22 @@ const DADOS := {
 	"lanca": {"nome": "Lança", "icone": "res://arte/itens/lanca.png", "pilha": 1, "duas_maos": true,
 		"arma": {"dano": 15.0, "recarga": 1.2, "alcance": 3.9, "golpe": "estocada"},
 		"modelo": "res://modelos/itens/lanca.glb", "na_mao": {"entre_maos": 0.5}},
-	"terra": {"nome": "Terra", "icone": "res://arte/itens/terra.png", "de_onde": "Cavando o chão (pá, ou devagar com a mão).", "pilha": 40,
+	"presa": {"nome": "Presa de javali", "icone": "res://arte/itens/presa.png", "de_onde": "Cai do javali macho quando ele morre (1 a 2).", "pilha": 20,
+		"modelo": "res://modelos/itens/presa.glb", "na_mao": {"giro": Vector3(-20, 0, 0)}},
+	"terra": {"nome": "Terra", "icone": "res://arte/itens/terra.png", "de_onde": "Cavando o chão (pá, ou devagar com a mão).", "pilha": 40, "bloco": true,
 		"modelo": "res://modelos/itens/terra.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
-	"areia": {"nome": "Areia", "icone": "res://arte/itens/areia.png", "de_onde": "Cavando o chão das praias e desertos.", "pilha": 40,
+	"areia": {"nome": "Areia", "icone": "res://arte/itens/areia.png", "de_onde": "Cavando o chão das praias e desertos.", "pilha": 40, "bloco": true,
 		"modelo": "res://modelos/itens/areia.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
-	"argila": {"nome": "Argila", "icone": "res://arte/itens/argila.png", "de_onde": "Em bolsões na terra, logo abaixo do chão.", "pilha": 40,
+	"argila": {"nome": "Argila", "icone": "res://arte/itens/argila.png", "de_onde": "Em bolsões na terra, logo abaixo do chão.", "pilha": 40, "bloco": true,
 		"modelo": "res://modelos/itens/argila.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
-	"carvao": {"nome": "Carvão", "icone": "res://arte/itens/carvao.png", "de_onde": "Veios escuros dentro da pedra: quebre com a picareta (fundo no chão e nas cavernas).", "pilha": 40,
+	"carvao": {"nome": "Carvão", "icone": "res://arte/itens/carvao.png", "de_onde": "Veios escuros dentro da pedra: quebre com a picareta (fundo no chão e nas cavernas).", "pilha": 40, "bloco": true,
 		"modelo": "res://modelos/itens/carvao.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
-	"pa": {"nome": "Pá de pedra", "icone": "res://arte/itens/pa.png", "pilha": 1, "cava": {"solo": 1.0},
-		"arma": {"dano": 6.0, "recarga": 0.7, "alcance": 3.2, "golpe": "estocada"},
-		"modelo": "res://modelos/itens/pa.glb", "na_mao": {"giro": Vector3(-35, 0, 0), "escala": 0.6, "desvio": Vector3(0, -0.06, 0)}},
-	"picareta": {"nome": "Picareta de pedra", "icone": "res://arte/itens/picareta.png", "pilha": 1, "cava": {"solo": 0.7, "pedra": 0.9},
+	"pa": {"nome": "Pá de pedra", "icone": "res://arte/itens/pa.png", "pilha": 1, "duas_maos": true, "cava": {"solo": 1.0},
+		"arma": {"dano": 6.0, "recarga": 0.7, "alcance": 3.2, "golpe": "cavada"},
+		"modelo": "res://modelos/itens/pa.glb", "na_mao": {"escala": 0.85, "entre_maos": 0.16}},
+	"picareta": {"nome": "Picareta de pedra", "icone": "res://arte/itens/picareta.png", "pilha": 1, "duas_maos": true, "cava": {"solo": 0.7, "pedra": 0.9},
 		"arma": {"dano": 12.0, "recarga": 0.9, "alcance": 3.2, "golpe": "diagonal"},
-		"modelo": "res://modelos/itens/picareta.glb", "na_mao": {"giro": Vector3(-10, 90, 0), "escala": 0.6, "desvio": Vector3(0, -0.06, 0)}},
+		"modelo": "res://modelos/itens/picareta.glb", "na_mao": {"escala": 0.6, "entre_maos": 0.3}},
 	"tocha": {"nome": "Tocha", "icone": "res://arte/itens/tocha.png", "pilha": 20, "constroi": "tocha", "luz": {"raio": 9.0, "forca": 1.0},
 		"modelo": "res://modelos/itens/tocha.glb", "na_mao": {"giro": Vector3(-28, 0, 12), "escala": 0.75}},
 	"piso_madeira": {"nome": "Piso de madeira", "icone": "res://arte/itens/piso_madeira.png", "pilha": 10, "constroi": "piso_madeira",

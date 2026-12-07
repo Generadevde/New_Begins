@@ -53,7 +53,7 @@ func colocar(direcao: Vector3, rumo := Vector3.ZERO) -> void:
 	if rumo.length_squared() < 0.001:
 		rumo = Planeta.base_local(cima_aqui).x
 	frente = (rumo - cima_aqui * rumo.dot(cima_aqui)).normalized()
-	_orientar(cima_aqui * (planeta.raio + planeta.gerador.altitude(cima_aqui) + 0.05))
+	_orientar(cima_aqui * (planeta.raio + Subsolo.topo_em_blocos(planeta.gerador.altitude(cima_aqui)) + 0.05))
 
 
 ## Põe o ser num ponto exato (dentro de caverna, por exemplo).
@@ -103,13 +103,14 @@ func _mover(rente: Vector3, delta: float) -> void:
 	up_direction = cima_aqui
 	velocity = rente + cima_aqui * _queda
 	move_and_slide()
+	Degrau.tentar(self, rente, delta)
 	# nunca cai para fora do mundo: abaixo do chão onde não há voxel, volta para cima
 	var nova_cima := global_position.normalized()
 	var chao := planeta.gerador.altitude(nova_cima)
 	var alt := global_position.length() - planeta.raio
-	if (not planeta.subsolo.voxelado(Subsolo.chave_fina(nova_cima)) and alt < chao - 1.5) or alt < chao - Subsolo.FUNDO - 6.0:
+	if (not planeta.subsolo.tem_chao_em(global_position) and alt < chao - 1.5) or alt < chao - Subsolo.FUNDO - 6.0:
 		_queda = 0.0
-		alt = chao + 0.05
+		alt = Subsolo.topo_em_blocos(chao) + 0.05
 	_orientar(nova_cima * (planeta.raio + alt))
 
 
@@ -160,6 +161,22 @@ func _ao_levar_golpe(_de_onde: Vector3) -> void:
 ## Para as espécies: o que fazer ao morrer.
 func _ao_morrer(_de_onde: Vector3) -> void:
 	pass
+
+
+## O que guardar do bicho quando ele sai de perto do jogador (e no
+## salvamento), para voltar igual. As espécies acrescentam o delas.
+func para_guardar() -> Dictionary:
+	var p := global_position
+	return {"especie": (get_script() as Script).resource_path, "pos": [p.x, p.y, p.z], "frente": [frente.x, frente.y, frente.z], "vida": vida}
+
+
+## Volta com o que foi guardado (a posição a Fauna já pôs).
+func restaurar(d: Dictionary) -> void:
+	vida = minf(float(d.get("vida", vida)), vida_max)
+	var f: Array = d.get("frente", [])
+	if f.size() == 3:
+		frente = Vector3(f[0], f[1], f[2])
+		_orientar(global_position)
 
 
 ## Some aos poucos e sai do mundo.

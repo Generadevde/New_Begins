@@ -413,9 +413,20 @@ def picareta():
     junta_e_cozinha("picareta", p)
 
 
+def presa():
+    """Presa de javali: dente curvo, grosso na raiz e fino na ponta, com a raiz escura."""
+    m.limpar()
+    marfim = s.mat("marfim", "#c9bea3", 0.7)
+    raiz = s.mat("raiz", "#6e5a44", 0.85)
+    pts = [(0, 0, 0.0), (0.01, 0, 0.05), (0.03, 0, 0.1), (0.065, 0, 0.14), (0.11, 0, 0.16)]
+    p = [m.objeto("presa", s.tubo(pts, [0.022, 0.02, 0.016, 0.01, 0.002], 6, 0.05, 3), marfim)]
+    p.append(m.objeto("raiz", s.tubo([(0, 0, -0.02), (0, 0, 0.012)], [0.023, 0.022], 6, 0.05, 4), raiz))
+    junta_e_cozinha("presa", p)
+
+
 PECAS = {"bracos": lambda: (braco(1), braco(-1)), "faca": faca, "machado": machado, "lanca": lanca, "linguica": linguica,
          "madeira": tora, "pedra": pedra_item, "madeira_refinada": tabua, "cabo": cabo, "resina": resina, "bancada": bancada, "tocha": tocha,
-         "terra": terra, "areia": areia, "argila": argila, "carvao": carvao, "pa": pa, "picareta": picareta}
+         "terra": terra, "areia": areia, "argila": argila, "carvao": carvao, "pa": pa, "picareta": picareta, "presa": presa}
 
 if __name__ == "__main__":
     for nome in sys.argv[2:] or list(PECAS):

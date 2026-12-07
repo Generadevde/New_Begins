@@ -307,7 +307,21 @@ func bater_na_arvore(chave: String, base: Vector3, dano: float, de_onde: Vector3
 ## pedras que estavam ali somem; árvore com o pé no buraco cai.
 func cavar(ponto: Vector3, raio: float) -> Dictionary:
 	var saiu := subsolo.cavar(ponto, raio)
-	var perto := raio + 0.6
+	_tirar_plantas_em(ponto, raio + 0.6)
+	return saiu
+
+
+## Tira um bloco do chão (ver Subsolo.cavar_bloco). Devolve o material que
+## saiu, ou -1.
+func cavar_bloco(id: Vector4i) -> int:
+	var m := subsolo.cavar_bloco(id)
+	if m >= 0:
+		_tirar_plantas_em(subsolo.centro(id), 0.8)
+	return m
+
+
+## O que nasce no chão que sumiu vai junto (a árvore cai).
+func _tirar_plantas_em(ponto: Vector3, perto: float) -> void:
 	for p: Pedaco in _finos.values():
 		if not is_instance_valid(p) or p.centro.distance_to(ponto) > p.tamanho + perto:
 			continue
@@ -325,7 +339,6 @@ func cavar(ponto: Vector3, raio: float) -> Dictionary:
 				else:
 					tirados[chave] = true
 					_mostrar_planta(chave, false)
-	return saiu
 
 
 ## Eixos do lugar: x aponta para o leste, y para cima e z para o sul.

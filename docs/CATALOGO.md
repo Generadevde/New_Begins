@@ -1,6 +1,6 @@
 # New Begins: bichos e itens
 
-## Catálogo do jogo (versão 0.6.0)
+## Catálogo do jogo (versão 0.7.0)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -24,13 +24,31 @@ Persegue o jogador que chega perto; sem jogador, caça porcos. Bate com a espada
 | Alcance do golpe | 2 m |
 | Descanso entre golpes | 0,7 s |
 
-#### Porco (🟢 manso)
+#### Javali macho (🟢 manso)
 
-<img src="../docs/imagens/porco.png" width="160" alt="Porco">
+<img src="../docs/imagens/javali.png" width="160" alt="Javali macho">
 
-Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanhando, grita e foge correndo.
+Vive como a fêmea: passeia, come e namora. Não foge: atacado, corre atrás de quem bateu e ataca com as presas. Territorial: dois machos adultos perto um do outro brigam até um morrer.
 
-- **Onde nasce:** Nos campos, florestas e savanas, onde tem luz.
+- **Onde nasce:** Nos campos, florestas e savanas, onde tem luz, com 2 a 3 fêmeas.
+- **Deixa ao morrer:** Linguiça (1 a 4), presa (1 a 2)
+
+| Dado | Valor |
+| --- | --- |
+| Vida | 40 |
+| Dano | 7 |
+| Velocidade andando | 1,3 m/s |
+| Velocidade correndo para atacar | 5 m/s |
+| Enxerga comida a | 40 m |
+| Território | 12 m |
+
+#### Javali fêmea (🟢 manso)
+
+<img src="../docs/imagens/porco.png" width="160" alt="Javali fêmea">
+
+Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanhando, grita e foge correndo. Bem e cheia, procura um macho: os dois ficam juntos soltando corações e em 2 a 3 dias nasce um leitão.
+
+- **Onde nasce:** Nos campos, florestas e savanas, onde tem luz, em bandos de um macho e 2 a 3 fêmeas.
 - **Deixa ao morrer:** Linguiça (2 a 5)
 
 | Dado | Valor |
@@ -40,6 +58,23 @@ Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanh
 | Velocidade fugindo | 5 m/s |
 | Enxerga comida a | 40 m |
 | Foge por | 7 s |
+| Gestação | 2 a 3 dias |
+
+#### Leitão (🟢 manso)
+
+<img src="../docs/imagens/leitao.png" width="160" alt="Leitão">
+
+Filhote do javali, listrado. Anda perto da mãe, come e foge como ela. Em 7 dias vira adulto: macho ou fêmea, metade de chance cada.
+
+- **Onde nasce:** Nasce da fêmea, de 2 a 3 dias depois do namoro.
+- **Deixa ao morrer:** Linguiça (1)
+
+| Dado | Valor |
+| --- | --- |
+| Vida | 10 |
+| Velocidade andando | 1 m/s |
+| Velocidade fugindo | 4 m/s |
+| Vira adulto em | 7 dias |
 
 ### Itens
 
@@ -48,7 +83,7 @@ Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanh
 <img src="../arte/itens/linguica.png" width="64" alt="Linguiça">
 
 - Empilha até 20; comer cura 10 de vida.
-- **Onde achar:** Cai do porco quando ele morre (2 a 5).
+- **Onde achar:** Cai dos javalis quando morrem (fêmea 2 a 5, macho 1 a 4, leitão 1).
 
 #### Tora de madeira
 
@@ -114,6 +149,13 @@ Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanh
 - **Arma:** dano 15, um golpe a cada 1,2 s, alcance 3,9 m, fura para a frente.
 - **Criação:** 4 Cabo de madeira + 1 Pedra + 2 Resina vegetal → 1 Lança (só na bancada).
 
+#### Presa de javali
+
+<img src="../arte/itens/presa.png" width="64" alt="Presa de javali">
+
+- Empilha até 20.
+- **Onde achar:** Cai do javali macho quando ele morre (1 a 2).
+
 #### Terra
 
 <img src="../arte/itens/terra.png" width="64" alt="Terra">
@@ -148,15 +190,15 @@ Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanh
 
 <img src="../arte/itens/pa.png" width="64" alt="Pá de pedra">
 
-- Empilha até 1.
-- **Arma:** dano 6, um golpe a cada 0,7 s, alcance 3,2 m, fura para a frente.
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 6, um golpe a cada 0,7 s, alcance 3,2 m, corta em diagonal.
 - **Criação:** 3 Cabo de madeira + 2 Resina vegetal + 2 Pedra → 1 Pá de pedra (só na bancada).
 
 #### Picareta de pedra
 
 <img src="../arte/itens/picareta.png" width="64" alt="Picareta de pedra">
 
-- Empilha até 1.
+- Empilha até 1; usa as duas mãos.
 - **Arma:** dano 12, um golpe a cada 0,9 s, alcance 3,2 m, corta em diagonal.
 - **Criação:** 2 Cabo de madeira + 2 Resina vegetal + 4 Pedra → 1 Picareta de pedra (só na bancada).
 

@@ -28,8 +28,7 @@ const GOLPES := {
 }
 ## Golpe com arma na mão: o tempo todo do golpe é a recarga da arma (Itens),
 ## repartido nestes pedaços; pega no IMPACTO_DA_ARMA.
-const RAIO_DE_CAVAR := 1.15  ## metros do buraco de uma cavada com força 1
-const VOXELS_POR_ITEM := 2  ## quantos voxels de um material viram um item
+const DUREZA := {"solo": 1.0, "pedra": 2.0}  ## trabalho para tirar um bloco
 const PARTES_DA_ARMA := [0.15, 0.15, 0.12, 0.1, 0.2, 0.28]
 const AVANCO_DA_ARMA := [0.0, 0.35, 0.8, 1.0, 0.6, 0.25]
 const IMPACTO_DA_ARMA := 3
@@ -38,7 +37,8 @@ const FOLEGO_DA_ARMA := 6.0
 const ANGULO_DO_GOLPE := 50.0
 const PARADA_NO_IMPACTO := 0.06  ## segundos que a mão "segura" quando acerta algo
 
-var _restos := {}  ## item -> voxels cavados que ainda não fecharam um item
+var _bloco_batido := Subsolo.NENHUM  ## o bloco que está sendo cavado
+var _trabalho := 0.0  ## quanto já foi batido nele
 var jogador: Jogador
 var ativo := false
 var nome := ""
@@ -217,29 +217,33 @@ func _acertar(dados: Dictionary) -> bool:
 	return true
 
 
-## Bateu no chão em voxel: cava, se a ferramenta dá conta do material. Pá
-## cava solo (terra, areia, argila) rápido; picareta quebra pedra e tira
-## carvão; a mão vazia só cava terra, devagar. O que sai vai para a bolsa.
+## Bateu no chão em blocos: vai tirando o bloco de 50 cm que está na mira (o
+## contorno mostra qual). Cada ferramenta tem a sua força para cada grupo de
+## material; quando o trabalho acumulado no bloco passa da dureza, ele sai
+## inteiro e vira 1 item. Pá: terra/areia/argila num golpe. Mão vazia: terra
+## em 2. Picareta: pedra e carvão em 3.
 func _cavar(dados: Dictionary, ponto: Vector3, normal: Vector3) -> void:
 	var subsolo := jogador.planeta.subsolo
-	var dentro := ponto - normal * 0.3
-	var m := subsolo.material_em(dentro)
+	var v := subsolo.bloco_na_mira(ponto, normal)
+	if v == Subsolo.NENHUM:
+		return
+	var m := subsolo.material_do_bloco(v)
 	var grupo := "pedra" if m in [Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO] else "solo"
 	var forca := float((dados.get("cava", {}) as Dictionary).get(grupo, 0.0))
 	if forca <= 0.0:
 		return  # não dá: pedra sem picareta
-	var saiu := jogador.planeta.cavar(dentro + normal * 0.1, RAIO_DE_CAVAR * forca)
-	var por_item := {}
-	for mat: int in saiu:
-		var item: String = Subsolo.ITEM_DO_MAT[mat]
-		por_item[item] = int(por_item.get(item, 0)) + int(saiu[mat])
-	for item: String in por_item:
-		# o que não fechou um item fica guardado para a próxima cavada
-		var total: int = por_item[item] + int(_restos.get(item, 0))
-		var quantos := total / VOXELS_POR_ITEM
-		_restos[item] = total % VOXELS_POR_ITEM
-		if quantos <= 0:
-			continue
-		var sobra := jogador.inventario.adicionar(item, quantos)
-		if sobra > 0 and jogador.fauna != null:
-			jogador.fauna.soltar_item(item, jogador.global_position + jogador.cima() * 0.8, sobra)
+	if v != _bloco_batido:
+		_bloco_batido = v
+		_trabalho = 0.0
+	_trabalho += forca
+	if _trabalho < float(DUREZA[grupo]) - 0.001:
+		return
+	_bloco_batido = Subsolo.NENHUM
+	_trabalho = 0.0
+	var saiu := jogador.planeta.cavar_bloco(v)
+	if saiu < 0:
+		return
+	var item: String = Subsolo.ITEM_DO_MAT[saiu]
+	var sobra := jogador.inventario.adicionar(item, 1)
+	if sobra > 0 and jogador.fauna != null:
+		jogador.fauna.soltar_item(item, jogador.global_position + jogador.cima() * 0.8, sobra)

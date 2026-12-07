@@ -1,32 +1,53 @@
 class_name Subsolo
 extends Node3D
-## O chão de verdade perto do jogador: em voxels (blocos de 1 m), com
-## cavernas naturais por dentro, e que se pode cavar. Longe dele continua o
-## chão em placas dos pedaços (Pedaco), que é bem mais leve.
+## O chão de verdade perto do jogador: em blocos de 50 cm, com cavernas
+## naturais por dentro, que se cavam um a um. Longe dele continua o chão em
+## placas dos pedaços (Pedaco), que é bem mais leve.
 ##
-## Como funciona:
-## - Cada ponto do espaço tem uma "densidade": positiva é chão maciço,
-##   negativa é ar. Ela sai do relevo do gerador (o chão fica onde sempre
-##   esteve), menos as cavernas (túneis e salões feitos de ruído 3D), menos o
-##   que o jogador cavou (`_edicoes`).
-## - O espaço é dividido em blocos de TAM x TAM x TAM voxels, numa grade única
-##   do mundo (sem emendas entre blocos). Cada bloco vira uma malha facetada
-##   (superfície pelo método "surface nets") com cor por triângulo e colisão.
-## - Os triângulos de cada bloco são separados pelo pedaço fino (nível 7) a
-##   que pertencem. Um pedaço passa a usar o voxel ("voxelado") quando todos
-##   os seus blocos ficam prontos: aí o chão em placas dele some e os
-##   triângulos dele aparecem. Assim nunca há buraco nem chão em dobro.
+## A grade de blocos é "enrolada" no planeta: cada face do cubo que vira a
+## esfera (as mesmas faces dos Pedacos) é dividida em N x N colunas, e cada
+## coluna em camadas de 50 cm a partir do centro. Assim, em qualquer lugar,
+## parede é em pé e chão é reto. Um bloco é Vector4i(face, i, j, camada);
+## a camada 0 começa no raio do planeta (o nível do mar).
+##
+## - Maciço ou ar: abaixo da altitude do relevo é maciço; as cavernas (túneis
+##   e salões de ruído 3D) furam; o que o jogador mexeu (`_edicoes`) manda.
+## - O trabalho é dividido em "pedaços de trabalho" de TAM m numa grade
+##   cartesiana do mundo (cada bloco pertence ao pedaço onde cai o meio dele).
+##   Cada um vira uma malha só com as faces de bloco que dão para o ar, com
+##   cor, cantinho escuro (oclusão), luz do céu e das tochas gravados nos
+##   vértices, e colisão.
+## - As faces são separadas pelo pedaço fino (nível 7) do chão em placas. Um
+##   pedaço passa a usar os blocos ("voxelado") quando todos os pedaços de
+##   trabalho dele ficam prontos: aí o chão em placas dele some.
 ## - A conta pesada roda fora da linha principal.
 
-const TAM := 16  ## voxels por lado de um bloco (1 voxel = 1 m)
-const RAIO_DO_VOXEL := 78.0  ## pedaços com o meio a menos disso do jogador viram voxel
+const LADO := 0.5  ## metros de um bloco
+const N := 15744  ## colunas por lado de uma face (128 pedaços finos x 123)
+const TAM := 16  ## metros por lado de um pedaço de trabalho
+const RAIO_DO_VOXEL := 78.0  ## pedaços com o meio a menos disso do jogador viram blocos
 const RAIO_PARA_SAIR := 110.0  ## e voltam a placas além disso (se não foram cavados)
 const FUNDO := 36.0  ## até quantos metros abaixo do chão vão os blocos (e as cavernas)
 const ACIMA := 6.0  ## quantos metros acima do chão mais alto do pedaço
+const RASO := 6.0  ## o chão de um pedaço vai até essa fundura; mais fundo só perto do jogador
+const RAIO_FUNDO := 40.0  ## o fundo (cavernas) é montado só a essa distância do jogador
 const TAREFAS := 4
-const SEMPRE := "fundo"  ## grupo dos triângulos de caverna: sempre visíveis
-const FUNDO_SEMPRE := 3.0  ## metros abaixo do chão a partir dos quais o triângulo é "de caverna"
+const SEMPRE := "fundo"  ## grupo das faces de caverna: sempre visíveis
+const FUNDO_SEMPRE := 3.0  ## metros abaixo do chão a partir dos quais a face é "de caverna"
 const BLOCOS_POR_QUADRO := 4
+const NENHUM := Vector4i(-1, -1, -1, -1)
+## os 6 vizinhos de um bloco: +i, -i, +j, -j, +camada (em cima), -camada
+const LADOS := [Vector4i(0, 1, 0, 0), Vector4i(0, -1, 0, 0), Vector4i(0, 0, 1, 0), Vector4i(0, 0, -1, 0), Vector4i(0, 0, 0, 1), Vector4i(0, 0, 0, -1)]
+## cantos de cada face (ci, cj, ck) em volta, e quais coordenadas viram u e v
+const CANTOS_DA_FACE := [
+	[Vector3i(1, 0, 0), Vector3i(1, 1, 0), Vector3i(1, 1, 1), Vector3i(1, 0, 1)],
+	[Vector3i(0, 0, 0), Vector3i(0, 1, 0), Vector3i(0, 1, 1), Vector3i(0, 0, 1)],
+	[Vector3i(0, 1, 0), Vector3i(1, 1, 0), Vector3i(1, 1, 1), Vector3i(0, 1, 1)],
+	[Vector3i(0, 0, 0), Vector3i(1, 0, 0), Vector3i(1, 0, 1), Vector3i(0, 0, 1)],
+	[Vector3i(0, 0, 1), Vector3i(1, 0, 1), Vector3i(1, 1, 1), Vector3i(0, 1, 1)],
+	[Vector3i(0, 0, 0), Vector3i(1, 0, 0), Vector3i(1, 1, 0), Vector3i(0, 1, 0)],
+]
+const UV_DA_FACE := [Vector2i(1, 2), Vector2i(1, 2), Vector2i(0, 2), Vector2i(0, 2), Vector2i(0, 1), Vector2i(0, 1)]
 
 ## Materiais de dentro do chão (cor e o item que sai ao cavar).
 enum Mat { SUPERFICIE, TERRA, AREIA, ARGILA, PEDRA, CARVAO }
@@ -39,24 +60,31 @@ const ITEM_DO_MAT := {
 	Mat.PEDRA: "pedra", Mat.CARVAO: "carvao",
 }
 
+## O material do bloco que cada item põe (Itens: "bloco").
+const MAT_DO_ITEM := {"terra": Mat.TERRA, "areia": Mat.AREIA, "argila": Mat.ARGILA, "pedra": Mat.PEDRA, "carvao": Mat.CARVAO}
+
 var planeta: Planeta
 var gerador: GeradorDoPlaneta
 var material: ShaderMaterial
 
-## blocos prontos: Vector3i -> {"no": Node3D, "grupos": {chave_do_pedaco: MeshInstance3D}}
+## pedaços de trabalho prontos: Vector3i -> {"no": Node3D, "grupos": {chave_do_pedaco: MeshInstance3D}}
 var _blocos := {}
-var _pedidos := {}  ## blocos encomendados (Vector3i -> true)
+var _pedidos := {}  ## pedaços de trabalho encomendados (Vector3i -> true)
 var _fila: Array[Vector3i] = []
 var _em_andamento := 0
 var _resultados: Array = []
-var _a_fazer: Array = []  ## [bloco, edições] esperando uma linha de trabalho (protegido pela trava)
+var _a_fazer: Array = []  ## [pedaço, edições, luzes] esperando uma linha de trabalho (protegido pela trava)
 var _trabalhadores := 0  ## linhas de trabalho rodando (protegido pela trava)
 var _trava := Mutex.new()
 ## pedaços voxelados: chave -> {"blocos": Array[Vector3i], "pronto": bool, "pedaco": Pedaco}
 var _voxelados := {}
-## o que o jogador cavou: bloco dono -> {voxel (Vector3i): densidade}
+## o que o jogador mexeu: pedaço de trabalho dono -> {bloco (Vector4i): 0 ar,
+## 1 maciço natural, 2 + Mat posto pelo jogador}
 var _edicoes := {}
 var _pedacos_cavados := {}  ## chave do pedaço -> true (ficam voxelados enquanto carregados)
+var _colunas := {}  ## dados das colunas para a linha principal (cache)
+var _fundos := {}  ## pedaços de trabalho do fundo perto do jogador (Vector3i -> true)
+var _foco_do_fundo := Vector3.INF
 
 var _cavernas_a: FastNoiseLite
 var _cavernas_b: FastNoiseLite
@@ -70,7 +98,8 @@ func preparar(o_planeta: Planeta) -> void:
 	planeta = o_planeta
 	gerador = planeta.gerador
 	material = ShaderMaterial.new()
-	material.shader = preload("res://shaders/terreno.gdshader")
+	material.shader = preload("res://shaders/blocos.gdshader")
+	add_to_group("subsolo")
 	var s := gerador.semente
 	_cavernas_a = _ruido(s, 21, 0.022)
 	_cavernas_b = _ruido(s, 22, 0.022)
@@ -80,138 +109,366 @@ func preparar(o_planeta: Planeta) -> void:
 	_argila = _ruido(s, 26, 0.05)
 
 
-static func _ruido(semente: int, desvio: int, frequencia: float) -> FastNoiseLite:
-	var r := FastNoiseLite.new()
-	r.seed = hash(Vector2i(semente, desvio))
-	r.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	r.frequency = frequencia
-	r.fractal_type = FastNoiseLite.FRACTAL_NONE
-	return r
+# --- a grade de blocos -------------------------------------------------------
+
+## Altura do topo do chão em blocos para uma altitude do relevo (o chão de
+## blocos fica em degraus de 50 cm).
+static func topo_em_blocos(alt: float) -> float:
+	return ceilf(alt / LADO - 0.5) * LADO
 
 
-# --- densidade ---------------------------------------------------------------
+func _dir(f: int, ci: float, cj: float) -> Vector3:
+	return Pedaco.direcao_na_face(f, -1.0 + 2.0 * ci / N, -1.0 + 2.0 * cj / N)
 
-## Densidade natural (sem o que foi cavado). `alt` é a altitude do chão
-## naquela direção e `entrada` se ali é boca de caverna (passar para não
-## calcular de novo; -1 = calcular).
-func densidade_natural(p: Vector3, alt: float, entrada := -1) -> float:
-	var raio_do_chao := gerador.raio + alt
-	var fundo := raio_do_chao - p.length()  # metros abaixo do chão (negativo = acima)
-	if fundo < -1.0 or alt < 3.0 or fundo > FUNDO:
-		return fundo  # ar acima do chão; perto do mar e muito fundo não tem caverna
-	if entrada < 0:
-		entrada = 1 if _entradas.get_noise_3dv(p.normalized() * gerador.raio) > 0.58 else 0
-	# as cavernas ficam a partir de 4 m de fundo; nas "entradas", sobem até o chão
-	var topo := 0.0 if entrada == 1 else 4.0
+
+## Como _dir, mas em precisão dupla: [x, y, z] (os Vector3 são de precisão simples).
+func _dir_dupla(f: int, ci: float, cj: float) -> Array:
+	var e: Array = Pedaco.FACES[f]
+	var ta := tan((-1.0 + 2.0 * ci / N) * PI / 4.0)
+	var tb := tan((-1.0 + 2.0 * cj / N) * PI / 4.0)
+	var e0: Vector3 = e[0]
+	var e1: Vector3 = e[1]
+	var e2: Vector3 = e[2]
+	var x: float = e0.x + e1.x * ta + e2.x * tb
+	var y: float = e0.y + e1.y * ta + e2.y * tb
+	var z: float = e0.z + e1.z * ta + e2.z * tb
+	var n := sqrt(x * x + y * y + z * z)
+	return [x / n, y / n, z / n]
+
+
+static func face_de(d: Vector3) -> int:
+	var face := 0
+	var melhor := -INF
+	for f in 6:
+		var v := d.dot(Pedaco.FACES[f][0])
+		if v > melhor:
+			melhor = v
+			face = f
+	return face
+
+
+## O bloco onde cai um ponto do espaço.
+func id_de(p: Vector3) -> Vector4i:
+	var d := p.normalized()
+	var face := Subsolo.face_de(d)
+	var e: Array = Pedaco.FACES[face]
+	var dn := d.dot(e[0])
+	var a := atan(d.dot(e[1]) / dn) * 4.0 / PI
+	var b := atan(d.dot(e[2]) / dn) * 4.0 / PI
+	return Vector4i(face, clampi(floori((a + 1.0) * 0.5 * N), 0, N - 1), clampi(floori((b + 1.0) * 0.5 * N), 0, N - 1), floori((p.length() - gerador.raio) / LADO))
+
+
+## Meio do bloco.
+func centro(id: Vector4i) -> Vector3:
+	return _dir(id.x, id.y + 0.5, id.z + 0.5) * (gerador.raio + (id.w + 0.5) * LADO)
+
+
+## Os 8 cantos do bloco (índice: bit 1 = i, bit 2 = j, bit 4 = camada).
+func cantos(id: Vector4i) -> Array[Vector3]:
+	var lista: Array[Vector3] = []
+	for c in 8:
+		var d := _dir(id.x, id.y + (c & 1), id.z + ((c >> 1) & 1))
+		lista.append(d * (gerador.raio + (id.w + ((c >> 2) & 1)) * LADO))
+	return lista
+
+
+## O bloco ao lado (passa de uma face do cubo para a outra se precisar).
+func vizinho(id: Vector4i, desvio: Vector4i) -> Vector4i:
+	var i := id.y + desvio.y
+	var j := id.z + desvio.z
+	if i >= 0 and i < N and j >= 0 and j < N:
+		return Vector4i(id.x, i, j, id.w + desvio.w)
+	return id_de(_dir(id.x, i + 0.5, j + 0.5) * (gerador.raio + (id.w + desvio.w + 0.5) * LADO))
+
+
+## [altitude, entrada de caverna, bioma, camada do topo, direção] de uma coluna.
+func _coluna_de(id: Vector4i, cols: Dictionary) -> Array:
+	var chave := Vector3i(id.x, id.y, id.z)
+	if cols.has(chave):
+		return cols[chave]
+	var d := _dir(id.x, id.y + 0.5, id.z + 0.5)
+	var alt := gerador.altitude(d)
+	var entrada := 1 if _entradas.get_noise_3dv(d * gerador.raio) > 0.58 else 0
+	var info := [alt, entrada, -1, ceili(alt / LADO - 0.5) - 1, d]  # o bioma só quando precisar (_bioma_de)
+	cols[chave] = info
+	return info
+
+
+func _bioma_de(col: Array) -> int:
+	if int(col[2]) < 0:
+		var d: Vector3 = col[4]
+		var alt: float = col[0]
+		col[2] = gerador.bioma(alt, gerador.temperatura(d, alt), gerador.umidade(d))
+	return col[2]
+
+
+## O bloco é maciço? (natural, ou o que foi mexido em `edicoes`)
+func _solido(id: Vector4i, cols: Dictionary, edicoes: Dictionary) -> bool:
+	if edicoes.has(id):
+		return int(edicoes[id]) >= 1
+	var col := _coluna_de(id, cols)
+	if id.w > int(col[3]):
+		return false
+	var alt: float = col[0]
+	var fundo := alt - (id.w + 0.5) * LADO
+	if alt < 3.0 or fundo > FUNDO:
+		return true
+	var topo := 0.0 if int(col[1]) == 1 else 4.0
 	if fundo < topo - 1.5:
-		return fundo
-	return minf(fundo, _caverna(p, fundo, topo))
-
-
-## Campo das cavernas em metros (negativo = ar): túneis onde dois ruídos
-## passam por zero juntos, e salões.
-func _caverna(p: Vector3, fundo: float, topo: float) -> float:
-	var a := _cavernas_a.get_noise_3dv(p)
-	var b := _cavernas_b.get_noise_3dv(p)
-	var tunel := (sqrt(a * a + b * b) - 0.085) * 34.0
-	var salao := (0.62 - _saloes.get_noise_3dv(p)) * 45.0
-	var caverna := minf(tunel, salao)
+		return true
+	var p: Vector3 = (col[4] as Vector3) * (gerador.raio + (id.w + 0.5) * LADO)
+	var caverna := _caverna_bruta(p, cols)
 	caverna += maxf(topo - fundo, 0.0) * 3.0
 	caverna += maxf(fundo - (FUNDO - 4.0), 0.0) * 3.0
-	return caverna
+	return caverna > 0.0
 
 
-## Densidade com o que foi cavado (para a linha principal).
+## O campo das cavernas sem os ajustes de fundo, amostrado numa grade de 1 m
+## e interpolado (bem mais barato que o ruído em cada bloco). A amostra vai
+## guardada em `cache` (a mesma dos dados das colunas).
+func _caverna_bruta(p: Vector3, cache: Dictionary) -> float:
+	var base := Vector3i(floori(p.x), floori(p.y), floori(p.z))
+	var f := p - Vector3(base)
+	var v := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	for c in 8:
+		var q := base + Vector3i(c & 1, (c >> 1) & 1, (c >> 2) & 1)
+		var chave := Vector4i(q.x, q.y, q.z, 7)  # 7: marca de amostra de caverna
+		if cache.has(chave):
+			v[c] = cache[chave]
+		else:
+			var qp := Vector3(q)
+			var a := _cavernas_a.get_noise_3dv(qp)
+			var b := _cavernas_b.get_noise_3dv(qp)
+			var valor := minf((sqrt(a * a + b * b) - 0.085) * 34.0, (0.62 - _saloes.get_noise_3dv(qp)) * 45.0)
+			cache[chave] = valor
+			v[c] = valor
+	var x0 := lerpf(v[0], v[1], f.x)
+	var x1 := lerpf(v[2], v[3], f.x)
+	var x2 := lerpf(v[4], v[5], f.x)
+	var x3 := lerpf(v[6], v[7], f.x)
+	return lerpf(lerpf(x0, x1, f.y), lerpf(x2, x3, f.y), f.z)
+
+
+## Para a linha principal: o bloco é maciço agora?
+func macico(id: Vector4i) -> bool:
+	if _colunas.size() > 60000:
+		_colunas.clear()
+	return _solido(id, _colunas, _edicoes_do_bloco(id))
+
+
+func _dono_do_bloco(id: Vector4i) -> Vector3i:
+	var c := centro(id)
+	return _dono(Vector3i(floori(c.x), floori(c.y), floori(c.z)))
+
+
+func _edicoes_do_bloco(id: Vector4i) -> Dictionary:
+	return _edicoes.get(_dono_do_bloco(id), {})
+
+
+## Densidade do jeito antigo, para quem só quer saber "chão ou ar" num ponto:
+## 1 maciço, -1 ar.
 func densidade(p: Vector3) -> float:
-	var v := Vector3i(roundi(p.x), roundi(p.y), roundi(p.z))
-	var dono := _dono(v)
-	if _edicoes.has(dono) and (_edicoes[dono] as Dictionary).has(v):
-		return _edicoes[dono][v]
-	var col := _dados_da_coluna(Subsolo._coluna(Vector3(v), gerador.raio))
-	return densidade_natural(Vector3(v), col[0], col[1])
+	return 1.0 if macico(id_de(p)) else -1.0
 
 
-## A "coluna" (vertical de 1 m na superfície) de um ponto. Todo voxel da
-## mesma coluna usa a mesma altitude, calculada no meio dela: assim dois
-## blocos vizinhos sempre chegam na mesma densidade e não abre fresta.
-static func _coluna(p: Vector3, raio: float) -> Vector3i:
-	return Vector3i((p.normalized() * raio).round())
+## De que material é o bloco (o que sai ao cavar).
+func material_do_bloco(id: Vector4i) -> Mat:
+	var posto := int(_edicoes_do_bloco(id).get(id, 0))
+	if posto >= 2:
+		return posto - 2 as Mat
+	var col := _coluna_de(id, _colunas)
+	return _material(centro(id), col[4], col[0], _bioma_de(col), false)
 
 
-func _dados_da_coluna(coluna: Vector3i) -> Array:
-	var direcao := Vector3(coluna).normalized()
-	return [gerador.altitude(direcao), 1 if _entradas.get_noise_3dv(direcao * gerador.raio) > 0.58 else 0]
-
-
-## De que material é o chão no ponto (o que sai ao cavar ali).
 func material_em(p: Vector3) -> Mat:
-	var direcao := p.normalized()
-	var alt := gerador.altitude(direcao)
-	return _material(p, direcao, alt, gerador.bioma(alt, gerador.temperatura(direcao, alt), gerador.umidade(direcao)), false)
-
-
-func _material(p: Vector3, direcao: Vector3, alt: float, bioma: int, de_cima: bool) -> Mat:
-	var fundo := gerador.raio + alt - p.length()
-	var arenoso := bioma in [GeradorDoPlaneta.Bioma.PRAIA, GeradorDoPlaneta.Bioma.DESERTO]
-	if fundo < 1.3 and de_cima:
-		return Mat.SUPERFICIE
-	if fundo < 3.5:
-		if arenoso:
-			return Mat.AREIA
-		if _argila.get_noise_3dv(p) > 0.45:
-			return Mat.ARGILA
-		return Mat.TERRA
-	if _veios.get_noise_3dv(p) > 0.58:
-		return Mat.CARVAO
-	return Mat.PEDRA
-
-
-static func _dono(v: Vector3i) -> Vector3i:
-	return Vector3i(floori(v.x / float(TAM)), floori(v.y / float(TAM)), floori(v.z / float(TAM)))
+	return material_do_bloco(id_de(p))
 
 
 # --- cavar -------------------------------------------------------------------
 
-## Tira o chão numa bola de `raio` metros em volta do ponto. Devolve quanto de
-## cada material saiu: {Mat: voxels}.
-func cavar(centro: Vector3, raio: float) -> Dictionary:
-	var saiu := {}
-	var r := ceili(raio) + 1
-	var c := Vector3i(roundi(centro.x), roundi(centro.y), roundi(centro.z))
-	var mexidos := {}
-	for x in range(-r, r + 1):
-		for y in range(-r, r + 1):
-			for z in range(-r, r + 1):
-				var v := c + Vector3i(x, y, z)
-				var d := Vector3(v).distance_to(centro)
-				if d > raio + 1.0:
-					continue
-				var antes := densidade(Vector3(v))
-				var depois := minf(antes, d - raio)
-				if depois >= antes:
-					continue
-				if antes > 0.0 and depois <= 0.0:
-					var m := material_em(Vector3(v))
-					saiu[m] = int(saiu.get(m, 0)) + 1
-				var dono := _dono(v)
-				if not _edicoes.has(dono):
-					_edicoes[dono] = {}
-				_edicoes[dono][v] = depois
-				mexidos[v] = true
-	# refaz os blocos que enxergam os voxels mexidos (o dono e os vizinhos de borda)
+## Qual bloco o golpe pega: o maciço onde bateu (um tiquinho para dentro).
+## NENHUM se não achar.
+func bloco_na_mira(ponto: Vector3, normal: Vector3) -> Vector4i:
+	for fundo in [0.12, 0.3]:
+		var id := id_de(ponto - normal * fundo)
+		if macico(id):
+			return id
+	return NENHUM
+
+
+## Onde vai um bloco posto mirando num ponto de uma face: o ar logo na
+## frente dela. NENHUM se ali não é ar.
+func bloco_para_por(ponto: Vector3, normal: Vector3) -> Vector4i:
+	var id := id_de(ponto + normal * 0.2)
+	return NENHUM if macico(id) else id
+
+
+## Põe um bloco do material. Devolve true se pôs.
+func por_bloco(id: Vector4i, m: Mat) -> bool:
+	if macico(id):
+		return false
+	_mexer(id, 2 + m)
+	return true
+
+
+## Tira um bloco (vira ar). Devolve o material que saiu, ou -1.
+func cavar_bloco(id: Vector4i) -> int:
+	if not macico(id):
+		return -1
+	var m := material_do_bloco(id)
+	_mexer(id, 0)
+	return m
+
+
+## Põe ou tira um bloco e refaz o que enxerga ele.
+func _mexer(id: Vector4i, valor: int) -> void:
+	var dono := _dono_do_bloco(id)
+	if not _edicoes.has(dono):
+		_edicoes[dono] = {}
+	_edicoes[dono][id] = valor
+	var c := centro(id)
 	var refazer := {}
-	for v: Vector3i in mexidos:
-		for dx in [-1, 0, 1]:
-			for dy in [-1, 0, 1]:
-				for dz in [-1, 0, 1]:
-					refazer[_dono(v + Vector3i(dx, dy, dz))] = true
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				var p := c + Vector3(dx, dy, dz) * 0.8
+				refazer[_dono(Vector3i(floori(p.x), floori(p.y), floori(p.z)))] = true
 	for b: Vector3i in refazer:
 		if _blocos.has(b) or _pedidos.has(b):
 			_encomendar(b, true)
-	# o pedaço cavado fica voxelado enquanto estiver carregado
-	var chave := Subsolo.chave_fina(centro.normalized())
-	_pedacos_cavados[chave] = true
+	_pedacos_cavados[Subsolo.chave_fina(c.normalized())] = true
+	# a luz das tochas perto agora passa (ou não) por ali
+	for luz: int in _luzes:
+		if Vector3(_luzes[luz]["centro"]).distance_to(c) < RAIO_DA_LUZ + 2.0:
+			_espalhar_luz(luz)
+
+
+## Tira os blocos numa bola (do jeito antigo). Devolve {Mat: blocos}.
+func cavar(centro_da_bola: Vector3, raio: float) -> Dictionary:
+	var saiu := {}
+	var vistos := {}
+	var passo := LADO * 0.5
+	var n := ceili(raio / passo)
+	for x in range(-n, n + 1):
+		for y in range(-n, n + 1):
+			for z in range(-n, n + 1):
+				var d := Vector3(x, y, z) * passo
+				if d.length() > raio:
+					continue
+				var id := id_de(centro_da_bola + d)
+				if vistos.has(id):
+					continue
+				vistos[id] = true
+				var m := cavar_bloco(id)
+				if m >= 0:
+					saiu[m] = int(saiu.get(m, 0)) + 1
 	return saiu
+
+
+# --- luz das tochas (espalha de bloco em bloco, gravada no chão) ------------
+
+## Como no Minecraft: a luz de uma tocha fincada anda pelo ar (não atravessa
+## chão, mas dobra esquinas) e fica gravada nos vértices do chão. Não é uma
+## luz do motor: dá para ter muitas sem pesar. A busca é numa grade de 1 m.
+const RAIO_DA_LUZ := 22.0
+var _luzes := {}  ## id do nó -> {"centro": Vector3i, "niveis": {Vector3i: brilho 0..1}}
+
+
+func por_luz(no: Node3D) -> void:
+	var p := no.global_position
+	_luzes[no.get_instance_id()] = {"centro": Vector3i(roundi(p.x), roundi(p.y), roundi(p.z)), "niveis": {}}
+	_espalhar_luz(no.get_instance_id())
+
+
+func tirar_luz(no: Node3D) -> void:
+	var id := no.get_instance_id()
+	if not _luzes.has(id):
+		return
+	var centro: Vector3i = _luzes[id]["centro"]
+	_luzes.erase(id)
+	_refazer_perto(centro)
+
+
+func _espalhar_luz(id: int) -> void:
+	var c: Vector3i = _luzes[id]["centro"]
+	# as edições em volta vão copiadas (a outra linha só lê a cópia)
+	var edicoes := {}
+	var r := ceili(RAIO_DA_LUZ / TAM) + 1
+	var d0 := _dono(c)
+	for dx in range(-r, r + 1):
+		for dy in range(-r, r + 1):
+			for dz in range(-r, r + 1):
+				var dono := d0 + Vector3i(dx, dy, dz)
+				if _edicoes.has(dono):
+					edicoes.merge(_edicoes[dono])
+	WorkerThreadPool.add_task(func() -> void:
+		var niveis := _calcular_luz(c, edicoes)
+		_luz_pronta.call_deferred(id, niveis))
+
+
+func _luz_pronta(id: int, niveis: Dictionary) -> void:
+	if not _luzes.has(id):
+		return
+	_luzes[id]["niveis"] = niveis
+	_refazer_perto(_luzes[id]["centro"])
+
+
+func _refazer_perto(c: Vector3i) -> void:
+	# só os pedaços de trabalho que a bola da luz toca
+	var r := ceili(RAIO_DA_LUZ / TAM) + 1
+	var d0 := _dono(c)
+	var cp := Vector3(c)
+	for dx in range(-r, r + 1):
+		for dy in range(-r, r + 1):
+			for dz in range(-r, r + 1):
+				var b := d0 + Vector3i(dx, dy, dz)
+				if not (_blocos.has(b) or _pedidos.has(b)):
+					continue
+				var caixa := AABB(Vector3(b * TAM), Vector3.ONE * TAM)
+				var perto := cp.clamp(caixa.position, caixa.end)
+				if perto.distance_to(cp) < RAIO_DA_LUZ:
+					_encomendar(b, true)
+
+
+## Busca pelo ar a partir da tocha. O brilho cai com a distância em linha reta,
+## mas só chega onde dá para ir pelo ar (caminho até 1,4 x o raio).
+func _calcular_luz(c: Vector3i, edicoes: Dictionary) -> Dictionary:
+	var cols := {}
+	var niveis := {}
+	var caminho := {c: 0}
+	var fila: Array[Vector3i] = [c]
+	var lados := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
+	var limite := int(RAIO_DA_LUZ * 1.4)
+	var i := 0
+	while i < fila.size():
+		var v: Vector3i = fila[i]
+		i += 1
+		var d := Vector3(v - c).length()
+		var brilho := clampf(1.0 - d / RAIO_DA_LUZ, 0.0, 1.0)
+		niveis[v] = pow(brilho, 2.4)  # poça de luz: forte perto, cai rápido
+		if v != c and _solido(id_de(Vector3(v)), cols, edicoes):
+			continue  # chão recebe luz mas não deixa passar
+		var passos: int = caminho[v]
+		if passos >= limite:
+			continue
+		for lado: Vector3i in lados:
+			var w: Vector3i = v + lado
+			if caminho.has(w) or Vector3(w - c).length() > RAIO_DA_LUZ:
+				continue
+			caminho[w] = passos + 1
+			fila.append(w)
+	return niveis
+
+
+## As luzes que alcançam um bloco (para a outra linha só ler).
+func _luzes_para(b: Vector3i) -> Array:
+	var meio := Vector3(b * TAM) + Vector3.ONE * TAM * 0.5
+	var lista := []
+	for id: int in _luzes:
+		var l: Dictionary = _luzes[id]
+		if not (l["niveis"] as Dictionary).is_empty() and Vector3(l["centro"]).distance_to(meio) < RAIO_DA_LUZ + TAM:
+			lista.append(l["niveis"])
+	return lista
 
 
 # --- quais pedaços e blocos --------------------------------------------------
@@ -250,8 +507,58 @@ func atualizar(finos_visiveis: Array[Pedaco], foco: Vector3) -> void:
 			info["pronto"] = true
 			_mostrar_grupo(chave, true)
 			(info["pedaco"] as Pedaco).mostrar_chao(false)
-	_fila.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return Vector3(a).distance_squared_to(foco / TAM) > Vector3(b).distance_squared_to(foco / TAM))
+	_atualizar_fundos(foco)
+	# a fila sai pelo fim: os mais perto do foco por último na lista; o fundo
+	# (cavernas) espera o chão de cima
+	var f := foco / TAM
+	_fila.sort_custom(func(a: Vector3i, b: Vector3i) -> bool:
+		return Vector3(a).distance_to(f) + (5.0 if _fundos.has(a) else 0.0) > Vector3(b).distance_to(f) + (5.0 if _fundos.has(b) else 0.0))
 	_limpar_blocos()
+
+
+## O fundo perto do jogador: os pedaços de trabalho abaixo do chão raso, até
+## RAIO_FUNDO dele (refeito quando ele anda uns metros).
+func _atualizar_fundos(foco: Vector3) -> void:
+	# só depois que o chão de cima de todos os pedaços ficou pronto
+	if _voxelados.is_empty():
+		return
+	for chave: String in _voxelados:
+		if not _voxelados[chave]["pronto"]:
+			return
+	if foco.distance_to(_foco_do_fundo) < 6.0:
+		for b: Vector3i in _fundos:
+			if not _blocos.has(b) and not _pedidos.has(b):
+				_encomendar(b, false)
+		return
+	_foco_do_fundo = foco
+	var novos := {}
+	var c := _dono(Vector3i(floori(foco.x), floori(foco.y), floori(foco.z)))
+	var r := ceili(RAIO_FUNDO / TAM) + 1
+	for dx in range(-r, r + 1):
+		for dy in range(-r, r + 1):
+			for dz in range(-r, r + 1):
+				var b := c + Vector3i(dx, dy, dz)
+				var meio := (Vector3(b) + Vector3.ONE * 0.5) * TAM
+				var longe := meio.distance_to(foco)
+				if longe > RAIO_FUNDO + TAM * 0.87 and not (_fundos.has(b) and longe < RAIO_FUNDO + TAM * 2.0):
+					continue
+				var alt := gerador.altitude(meio.normalized())
+				var fundo := gerador.raio + alt - meio.length()
+				if fundo < RASO - TAM * 0.5 or fundo > FUNDO + TAM:
+					continue
+				novos[b] = true
+	_fundos = novos
+	for b: Vector3i in _fundos:
+		if not _blocos.has(b) and not _pedidos.has(b):
+			_encomendar(b, false)
+
+
+## Tem chão de blocos montado em volta do ponto? (a superfície do pedaço
+## dele, ou o pedaço de trabalho do fundo onde ele está)
+func tem_chao_em(p: Vector3) -> bool:
+	if voxelado(Subsolo.chave_fina(p.normalized())):
+		return true
+	return _blocos.has(_dono(Vector3i(floori(p.x), floori(p.y), floori(p.z))))
 
 
 ## Pedaço já está em voxel e pronto (o chão dele é o do subsolo)?
@@ -277,7 +584,7 @@ func _blocos_do_pedaco(p: Pedaco) -> Array[Vector3i]:
 	var caixa := AABB()
 	var primeiro := true
 	for d in direcoes:
-		for r in [gerador.raio + baixo - FUNDO, gerador.raio + alto + ACIMA]:
+		for r in [gerador.raio + baixo - RASO, gerador.raio + alto + ACIMA]:
 			var ponto: Vector3 = d * r
 			if primeiro:
 				caixa = AABB(ponto, Vector3.ZERO)
@@ -287,7 +594,7 @@ func _blocos_do_pedaco(p: Pedaco) -> Array[Vector3i]:
 	var de := _dono(Vector3i(floori(caixa.position.x), floori(caixa.position.y), floori(caixa.position.z)))
 	var ate := _dono(Vector3i(floori(caixa.end.x), floori(caixa.end.y), floori(caixa.end.z)))
 	var lista: Array[Vector3i] = []
-	var r_min := gerador.raio + baixo - FUNDO - TAM * 0.87
+	var r_min := gerador.raio + baixo - RASO - TAM * 0.87
 	var r_max := gerador.raio + alto + ACIMA + TAM * 0.87
 	for x in range(de.x, ate.x + 1):
 		for y in range(de.y, ate.y + 1):
@@ -340,7 +647,7 @@ static func _ligar(malha: MeshInstance3D, sim: bool) -> void:
 
 
 func _limpar_blocos() -> void:
-	var usados := {}
+	var usados := _fundos.duplicate()
 	for chave: String in _voxelados:
 		for b: Vector3i in _voxelados[chave]["blocos"]:
 			usados[b] = true
@@ -353,8 +660,6 @@ func _limpar_blocos() -> void:
 			_pedidos.erase(b)
 			_fila.erase(b)
 
-
-# --- encomendar e montar blocos ---------------------------------------------
 
 func _encomendar(b: Vector3i, urgente: bool) -> void:
 	_pedidos[b] = true
@@ -374,7 +679,7 @@ func _process(_delta: float) -> void:
 	while na_vez + novos.size() < 64 and not _fila.is_empty():
 		var b: Vector3i = _fila.pop_back()
 		if _pedidos.has(b):
-			novos.append([b, _edicoes_para(b)])
+			novos.append([b, _edicoes_para(b), _luzes_para(b)])
 	if not novos.is_empty():
 		_trava.lock()
 		# o fim da lista sai primeiro: os novos (mais urgentes) vão para o fim
@@ -415,17 +720,32 @@ func _edicoes_para(b: Vector3i) -> Dictionary:
 	return lista
 
 
+## Saindo do jogo: as linhas de trabalho param e a gente espera elas.
+var _saindo := false
+
+func _exit_tree() -> void:
+	_saindo = true
+	var limite := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < limite:
+		_trava.lock()
+		var rodando := _trabalhadores
+		_trava.unlock()
+		if rodando <= 0:
+			break
+		OS.delay_msec(10)
+
+
 ## Uma linha de trabalho: vai pegando blocos da fila até ela acabar.
 func _trabalhar() -> void:
 	while true:
 		_trava.lock()
-		var item: Variant = _a_fazer.pop_back() if not _a_fazer.is_empty() else null
+		var item: Variant = _a_fazer.pop_back() if not _a_fazer.is_empty() and not _saindo else null
 		if item == null:
 			_trabalhadores -= 1
 			_trava.unlock()
 			return
 		_trava.unlock()
-		var dados := _calcular(item[0], item[1])
+		var dados := _calcular(item[0], item[1], item[2])
 		_trava.lock()
 		_resultados.append([item[0], dados])
 		_trava.unlock()
@@ -471,169 +791,330 @@ func _bloco_uniforme(b: Vector3i) -> bool:
 	return true
 
 
-## A conta de um bloco: densidades, superfície e triângulos separados por pedaço.
-## Roda fora da linha principal.
-func _calcular(b: Vector3i, edicoes: Dictionary) -> Dictionary:
+# --- a malha de um pedaço de trabalho -----------------------------------------
+
+## Tem caverna dentro do pedaço de trabalho? (olha numa grade grossa)
+func _tem_caverna(b: Vector3i) -> bool:
+	var origem := Vector3(b * TAM)
+	var passo := TAM / 4.0
+	var r := gerador.raio
+	for z in 5:
+		for y in 5:
+			for x in 5:
+				var p := origem + Vector3(x, y, z) * passo
+				var alt := gerador.altitude(p.normalized())
+				if alt < 3.0:
+					continue
+				var fundo := r + alt - p.length()
+				if fundo > FUNDO or fundo < -1.0:
+					continue
+				var topo := 0.0 if _entradas.get_noise_3dv(p.normalized() * r) > 0.58 else 4.0
+				if fundo < topo - 2.5:
+					continue
+				if _caverna(p, maxf(fundo, topo), topo) < passo * 0.9:
+					return true
+	return false
+
+
+## A conta de um pedaço de trabalho: as faces de bloco que dão para o ar,
+## separadas por pedaço fino do chão. Roda fora da linha principal.
+func _calcular(b: Vector3i, edicoes: Dictionary, luzes: Array) -> Dictionary:
 	if edicoes.is_empty() and _bloco_uniforme(b):
 		return {"grupos": {}}
-	var n := TAM + 2  # amostras de -1 a TAM em cada eixo
-	var origem := b * TAM
-	var dens := PackedFloat32Array()
-	dens.resize(n * n * n)
-	var solido := PackedByteArray()
-	solido.resize(n * n * n)
-	var colunas := {}  # [altitude, entrada] por direção (voxels na mesma vertical)
-	var tem_ar := false
-	var tem_chao := false
-	var i := 0
-	for z in n:
-		for y in n:
-			for x in n:
-				var v := origem + Vector3i(x - 1, y - 1, z - 1)
-				var p := Vector3(v)
-				var valor: float
-				if edicoes.has(v):
-					valor = edicoes[v]
+	var cols := {}
+	var macicos := {}  # bloco -> bool (cache)
+	var ceus := {}  # bloco de ar -> luz do céu (cache)
+	var topos := {}  # coluna -> camada do bloco maciço mais alto
+	var dirs := {}  # canto de coluna -> direção
+	var grupos := {}
+	var tem_caverna := _tem_caverna(b)
+	# colunas que têm algo mexido (podem ter bloco acima do relevo)
+	var editadas := {}
+	var k_editado := {}
+	for id: Vector4i in edicoes:
+		var chave := Vector3i(id.x, id.y, id.z)
+		editadas[chave] = true
+		k_editado[chave] = maxi(int(k_editado.get(chave, -100000)), id.w)
+	# faces do cubo que o pedaço de trabalho toca, e as colunas de cada uma
+	var origem := Vector3(b * TAM)
+	var meio := origem + Vector3.ONE * TAM * 0.5
+	var r_meio := meio.length()
+	var kmin := floori((r_meio - TAM * 0.87 - gerador.raio) / LADO)
+	var kmax := floori((r_meio + TAM * 0.87 - gerador.raio) / LADO)
+	var faces := {}
+	for c in 9:
+		var canto := meio if c == 8 else origem + Vector3((c & 1) * TAM, ((c >> 1) & 1) * TAM, ((c >> 2) & 1) * TAM)
+		faces[Subsolo.face_de(canto.normalized())] = true
+	for f: int in faces:
+		var e: Array = Pedaco.FACES[f]
+		var imin := N
+		var imax := -1
+		var jmin := N
+		var jmax := -1
+		for c in 8:
+			var canto := origem + Vector3((c & 1) * TAM, ((c >> 1) & 1) * TAM, ((c >> 2) & 1) * TAM)
+			var dn := canto.dot(e[0])
+			if dn <= 0.0:
+				continue
+			var ia := floori((atan(canto.dot(e[1]) / dn) * 4.0 / PI + 1.0) * 0.5 * N)
+			var ja := floori((atan(canto.dot(e[2]) / dn) * 4.0 / PI + 1.0) * 0.5 * N)
+			imin = mini(imin, ia)
+			imax = maxi(imax, ia)
+			jmin = mini(jmin, ja)
+			jmax = maxi(jmax, ja)
+		imin = maxi(imin - 1, 0)
+		jmin = maxi(jmin - 1, 0)
+		imax = mini(imax + 1, N - 1)
+		jmax = mini(jmax + 1, N - 1)
+		for j in range(jmin, jmax + 1):
+			for i in range(imin, imax + 1):
+				var id0 := Vector4i(f, i, j, 0)
+				var col := _coluna_de(id0, cols)
+				var ktop: int = col[3]
+				var alt: float = col[0]
+				var chave := Vector3i(f, i, j)
+				var k_alto := mini(kmax, ktop)
+				if editadas.has(chave):
+					k_alto = mini(kmax, maxi(ktop, int(k_editado[chave])))
+				var d: Vector3 = col[4]
+				# perto da superfície: abaixo do topo mais baixo dos vizinhos é
+				# tudo maciço por dentro (sem contar caverna)
+				var menor := ktop
+				for s in 4:
+					menor = mini(menor, int(_coluna_de(vizinho(id0, LADOS[s]), cols)[3]))
+				var k_sup := maxi(kmin, mini(menor + 1, ktop))
+				var camadas: Array[int] = []
+				if editadas.has(chave):
+					for k in range(maxi(kmin, floori((alt - FUNDO) / LADO) - 1), k_alto + 1):
+						camadas.append(k)
 				else:
-					var chave_d := Subsolo._coluna(p, gerador.raio)
-					var col: Array
-					if colunas.has(chave_d):
-						col = colunas[chave_d]
-					else:
-						col = _dados_da_coluna(chave_d)
-						colunas[chave_d] = col
-					valor = densidade_natural(p, col[0], col[1])
-				dens[i] = valor
-				if valor > 0.0:
-					solido[i] = 1
-					tem_chao = true
-				else:
-					tem_ar = true
-				i += 1
-	if not (tem_ar and tem_chao):
-		return {"grupos": {}}
-	# surface nets: um ponto por célula que cruza a superfície
-	var nc := n - 1
-	var pontos := {}  # índice da célula -> Vector3
-	var desvio := [0, 1, n, n + 1, n * n, n * n + 1, n * n + n, n * n + n + 1]
-	var cantos := [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(1, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 1), Vector3(0, 1, 1), Vector3(1, 1, 1)]
-	var arestas := [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7]
-	for z in nc:
-		for y in nc:
-			for x in nc:
-				var base := (z * n + y) * n + x
-				var quantos := 0
-				for k in 8:
-					quantos += solido[base + desvio[k]]
-				if quantos == 0 or quantos == 8:
-					continue
-				var soma := Vector3.ZERO
-				var conta := 0
-				for e in 12:
-					var ka: int = arestas[e * 2]
-					var kb: int = arestas[e * 2 + 1]
-					var da := dens[base + desvio[ka]]
-					var db := dens[base + desvio[kb]]
-					if (da > 0.0) != (db > 0.0):
-						soma += (cantos[ka] as Vector3).lerp(cantos[kb], da / (da - db))
-						conta += 1
-				pontos[(z * nc + y) * nc + x] = Vector3(origem) + Vector3(x - 1, y - 1, z - 1) + soma / conta
-	# quadriláteros: uma aresta da grade que cruza a superfície liga as 4 células em volta
-	var grupos := {}  # chave do pedaço -> [pontos, normais, cores]
-	var cache_bioma := {}
-	for z in range(1, TAM + 1):
-		for y in range(1, TAM + 1):
-			for x in range(1, TAM + 1):
-				var k0 := (z * n + y) * n + x
-				var s0 := solido[k0]
-				for eixo in 3:
-					var k1 := k0 + (1 if eixo == 0 else (n if eixo == 1 else n * n))
-					if solido[k1] == s0:
+					if tem_caverna and alt >= 3.0:
+						# mais fundo: de 2 em 2 m, pula o que está longe de qualquer
+						# caverna (maciço por dentro, nada a mostrar)
+						var k := maxi(kmin, floori((alt - FUNDO) / LADO) - 1)
+						var k_ate := mini(k_sup - 1, k_alto)
+						while k <= k_ate:
+							var k2 := mini(k + 4, k_ate)
+							var v1 := _caverna_bruta(d * (gerador.raio + (k + 0.5) * LADO), cols)
+							var v2 := _caverna_bruta(d * (gerador.raio + (k2 + 0.5) * LADO), cols)
+							if v1 < 4.5 or v2 < 4.5:
+								for kk in range(k, k2 + 1):
+									camadas.append(kk)
+							k = k2 + 1
+					for k in range(k_sup, k_alto + 1):
+						camadas.append(k)
+				for k in camadas:
+					var c := d * (gerador.raio + (k + 0.5) * LADO)
+					if Vector3i(floori(c.x / TAM), floori(c.y / TAM), floori(c.z / TAM)) != b:
 						continue
-					var passo := Vector3i(1, 0, 0) if eixo == 0 else (Vector3i(0, 1, 0) if eixo == 1 else Vector3i(0, 0, 1))
-					# as 4 células que dividem a aresta
-					var u := Vector3i(0, 1, 0) if eixo == 0 else Vector3i(1, 0, 0)
-					var w := Vector3i(0, 0, 1) if eixo != 2 else Vector3i(0, 1, 0)
-					var c2 := Vector3i(x, y, z)
-					var q: Array[Vector3] = []
-					var falta := false
-					for c: Vector3i in [c2 - u - w, c2 - w, c2, c2 - u]:
-						var kc := (c.z * nc + c.y) * nc + c.x
-						if not pontos.has(kc):
-							falta = true
-							break
-						q.append(pontos[kc])
-					if falta:
+					var id := Vector4i(f, i, j, k)
+					if not _m(id, cols, edicoes, macicos):
 						continue
-					# o lado do ar: para a frente no eixo se o começo é chão
-					var para_o_ar := Vector3(passo) if s0 == 1 else -Vector3(passo)
-					_triangulo(grupos, cache_bioma, q[0], q[1], q[2], para_o_ar)
-					_triangulo(grupos, cache_bioma, q[0], q[2], q[3], para_o_ar)
+					_faces_do_bloco(id, c, col, cols, edicoes, macicos, ceus, topos, dirs, luzes, grupos, b * TAM)
 	# para as malhas: listas viram arrays compactos
 	for chave: String in grupos:
 		var g: Array = grupos[chave]
-		grupos[chave] = [PackedVector3Array(g[0]), PackedVector3Array(g[1]), PackedColorArray(g[2])]
+		grupos[chave] = [PackedVector3Array(g[0]), PackedVector3Array(g[1]), PackedColorArray(g[2]),
+			PackedVector2Array(g[3]), PackedVector2Array(g[4]), PackedFloat32Array(g[5]), PackedFloat32Array(g[6])]
 	return {"grupos": grupos}
 
 
-func _triangulo(grupos: Dictionary, cache: Dictionary, a: Vector3, b: Vector3, c: Vector3, para_o_ar: Vector3) -> void:
-	var normal := (b - a).cross(c - a)
-	if normal.length_squared() < 0.000001:
+func _m(id: Vector4i, cols: Dictionary, edicoes: Dictionary, macicos: Dictionary) -> bool:
+	if macicos.has(id):
+		return macicos[id]
+	var sim := _solido(id, cols, edicoes)
+	macicos[id] = sim
+	return sim
+
+
+## As faces de um bloco maciço que dão para o ar.
+func _faces_do_bloco(id: Vector4i, c: Vector3, col: Array, cols: Dictionary, edicoes: Dictionary, macicos: Dictionary, ceus: Dictionary, topos: Dictionary, dirs: Dictionary, luzes: Array, grupos: Dictionary, origem: Vector3i) -> void:
+	# primeiro: alguma face dá para o ar? (quase todo bloco de dentro não tem)
+	var abertas: Array[int] = []
+	var foras: Array[Vector4i] = []
+	for s in 6:
+		var fora := vizinho(id, LADOS[s])
+		if not _m(fora, cols, edicoes, macicos):
+			abertas.append(s)
+			foras.append(fora)
+	if abertas.is_empty():
 		return
-	normal = normal.normalized()
-	# o Godot vê a frente do triângulo no sentido horário: a conta (b-a)x(c-a)
-	# tem que apontar para dentro do chão, e a normal guardada, para o ar
-	if normal.dot(para_o_ar) > 0.0:
-		var troca := b
-		b = c
-		c = troca
+	var alt: float = col[0]
+	var direcao: Vector3 = col[4]
+	var fundo := alt - (id.w + 0.5) * LADO
+	var em_cima_ar := 4 in abertas
+	# bloco de grama: o de cima do chão natural (o topo é da cor do bioma e
+	# os lados têm uma franja dela por cima da terra)
+	var grama := em_cima_ar and fundo < 1.3 and not edicoes.has(id)
+	var bioma := _bioma_de(col)
+	var posto := int(edicoes.get(id, 0))
+	var m_lado := (posto - 2 as Mat) if posto >= 2 else _material(c, direcao, alt, bioma, false)
+	var cor_lado: Color = CORES_MAT.get(m_lado, CORES_MAT[Mat.TERRA])
+	var cor_bioma: Color = Pedaco.PALETA[Pedaco.MATERIAL_DO_BIOMA[bioma]]
+	var h := fposmod(sin(c.x * 12.9898 + c.y * 78.233 + c.z * 37.719) * 43758.5453, 1.0)
+	var tom := 0.88 + 0.2 * h
+	# grupo: o pedaço fino do bloco (e os vizinhos a até 1,5 m, para não abrir
+	# fresta na borda); os fundos ficam no grupo sempre visível
+	var chaves: Dictionary
+	if fundo > FUNDO_SEMPRE:
+		chaves = {SEMPRE: true}
+	elif col.size() > 5:
+		chaves = col[5]
 	else:
-		normal = -normal
-	var meio := (a + b + c) / 3.0
-	var direcao := meio.normalized()
-	# o triângulo vai para o pedaço dele e também para os vizinhos a até 1,5 m:
-	# a borda de um pedaço em voxel cobre um pouco o vizinho e não fica fresta.
-	# Os do fundo (caverna) ficam num grupo sempre visível: lá embaixo não há
-	# chão em placas para trocar com eles.
-	var chaves := {}
-	var cd := Vector3i((direcao * gerador.raio * 0.5).round())
-	var info: Array
-	if cache.has(cd):
-		info = cache[cd]
-	else:
-		var alt := gerador.altitude(direcao)
-		info = [alt, gerador.bioma(alt, gerador.temperatura(direcao, alt), gerador.umidade(direcao))]
-		cache[cd] = info
-	if gerador.raio + float(info[0]) - meio.length() > FUNDO_SEMPRE:
-		chaves[SEMPRE] = true
-	else:
+		chaves = {}
 		chaves[Subsolo.chave_fina(direcao)] = true
 		var base := Planeta.base_local(direcao)
 		for desvio in [base.x, -base.x, base.z, -base.z]:
-			chaves[Subsolo.chave_fina((meio + desvio * 1.5).normalized())] = true
-	var de_cima := normal.dot(direcao) > 0.55
-	var m := _material(meio, direcao, info[0], info[1], de_cima)
-	var cor: Color
-	if m == Mat.SUPERFICIE:
-		cor = Pedaco.PALETA[Pedaco.MATERIAL_DO_BIOMA[info[1]]]
+			chaves[Subsolo.chave_fina((c + desvio * 1.5).normalized())] = true
+		col.append(chaves)
+	for qual in abertas.size():
+		var s := abertas[qual]
+		var fora := foras[qual]
+		var cor: Color
+		var franja := Color(0, 0, 0, 0)
+		if grama and s == 4:
+			cor = cor_bioma
+		elif grama and s < 4:
+			cor = cor_lado
+			franja = cor_bioma * tom
+			franja = franja.srgb_to_linear()
+			franja.a = 1.0
+		else:
+			cor = cor_lado
+		cor = (cor * tom).srgb_to_linear()
+		# luz que chega na face: a do bloco de ar na frente dela
+		var ceu := _ceu(fora, cols, edicoes, macicos, ceus, topos)
+		var tocha := 0.0
+		if not luzes.is_empty():
+			var cf := centro(fora)
+			var lp := Vector3i(roundi(cf.x), roundi(cf.y), roundi(cf.z))
+			for niveis: Dictionary in luzes:
+				tocha = maxf(tocha, float(niveis.get(lp, 0.0)))
+		# bordas da face: só onde a face não continua no bloco do lado (quina
+		# de degrau, beira de buraco); no chão plano os blocos emendam lisos
+		var bordas := [0.0, 0.0, 0.0, 0.0]  # u=0, u=1, v=0, v=1
+		var n_livre := 0
+		for eixo in 3:
+			if eixo == s / 2:
+				continue
+			for lado in 2:
+				var sinal := 1 if lado == 1 else -1
+				var t := Vector4i(0, sinal if eixo == 0 else 0, sinal if eixo == 1 else 0, sinal if eixo == 2 else 0)
+				var ao_lado := vizinho(id, t)
+				var continua := _m(ao_lado, cols, edicoes, macicos) and not _m(vizinho(ao_lado, LADOS[s]), cols, edicoes, macicos)
+				bordas[n_livre * 2 + lado] = 0.0 if continua else 1.0
+			n_livre += 1
+		# os 4 cantos, com o cantinho escuro (oclusão) de cada um
+		var lista: Array = CANTOS_DA_FACE[s]
+		var uvs: Vector2i = UV_DA_FACE[s]
+		var pts: Array[Vector3] = []
+		var aos: Array[float] = []
+		var uv: Array[Vector2] = []
+		for canto: Vector3i in lista:
+			var chave_d := Vector3i(id.x, id.y + canto.x, id.z + canto.y)
+			var d: Array
+			if dirs.has(chave_d):
+				d = dirs[chave_d]
+			else:
+				d = _dir_dupla(id.x, id.y + canto.x, id.z + canto.y)
+				dirs[chave_d] = d
+			# conta em precisão dupla e guarda perto da origem do pedaço de
+			# trabalho: a 5 km do centro, em precisão simples, as faces
+			# vizinhas ficariam com degraus de meio milímetro e o corpo enrosca
+			var r: float = gerador.raio + (id.w + canto.z) * LADO
+			pts.append(Vector3(float(d[0]) * r - origem.x, float(d[1]) * r - origem.y, float(d[2]) * r - origem.z))
+			uv.append(Vector2(canto[uvs.x], canto[uvs.y]))
+			# os dois eixos da face e para que lado o canto fica em cada um
+			var t1 := Vector4i(0, 0, 0, 0)
+			var t2 := Vector4i(0, 0, 0, 0)
+			var eixo_livre := 0
+			for eixo in 3:
+				if eixo == s / 2:
+					continue
+				var sinal := 1 if canto[eixo] == 1 else -1
+				var t := Vector4i(0, sinal if eixo == 0 else 0, sinal if eixo == 1 else 0, sinal if eixo == 2 else 0)
+				if eixo_livre == 0:
+					t1 = t
+				else:
+					t2 = t
+				eixo_livre += 1
+			var o := LADOS[s] as Vector4i
+			var lado1 := _m(vizinho(id, o + t1), cols, edicoes, macicos)
+			var lado2 := _m(vizinho(id, o + t2), cols, edicoes, macicos)
+			var quina := _m(vizinho(id, o + t1 + t2), cols, edicoes, macicos)
+			var ao := 0.0 if (lado1 and lado2) else (3.0 - float(int(lado1) + int(lado2) + int(quina))) / 3.0
+			aos.append(ao)
+		# sentido: o Godot vê a frente no sentido horário; a conta
+		# (b-a)x(c-a) tem que apontar para dentro do bloco
+		var para_fora := centro(fora) - c
+		var n := (pts[1] - pts[0]).cross(pts[2] - pts[0])
+		var ordem := [0, 1, 2, 3]
+		if n.dot(para_fora) > 0.0:
+			ordem = [0, 3, 2, 1]
+		# a diagonal do quadrado vai pelo lado que deixa a sombra certa
+		var tri := [ordem[0], ordem[1], ordem[2], ordem[0], ordem[2], ordem[3]]
+		if aos[ordem[0]] + aos[ordem[2]] < aos[ordem[1]] + aos[ordem[3]]:
+			tri = [ordem[1], ordem[2], ordem[3], ordem[1], ordem[3], ordem[0]]
+		var normal := para_fora.normalized()
+		for chave: String in chaves:
+			if not grupos.has(chave):
+				grupos[chave] = [[], [], [], [], [], [], []]  # listas comuns (as "Packed" seriam copiadas a cada append)
+			var g: Array = grupos[chave]
+			for k: int in tri:
+				(g[0] as Array).append(pts[k])
+				(g[1] as Array).append(normal)
+				var cv := cor
+				cv.a = aos[k]
+				(g[2] as Array).append(cv)
+				(g[3] as Array).append(uv[k])
+				(g[4] as Array).append(Vector2(ceu, tocha))
+				(g[5] as Array).append_array([franja.r, franja.g, franja.b, 1.0 if franja.a > 0.5 else 0.0])
+				(g[6] as Array).append_array(bordas)
+
+
+## Quanto do céu um bloco de ar vê (0 a 1): 1 se a coluna dele está aberta
+## acima; perto de uma coluna aberta (boca de caverna, buraco), um pouco.
+func _ceu(id: Vector4i, cols: Dictionary, edicoes: Dictionary, macicos: Dictionary, ceus: Dictionary, topos: Dictionary) -> float:
+	if ceus.has(id):
+		return ceus[id]
+	var v := 0.0
+	if _aberto(id, cols, edicoes, macicos, topos):
+		v = 1.0
 	else:
-		cor = CORES_MAT[m]
-	var h := fposmod(sin(meio.x * 12.9898 + meio.y * 78.233 + meio.z * 37.719) * 43758.5453, 1.0)
-	cor = (cor * (0.84 + 0.24 * h)).srgb_to_linear()
-	cor.a = 1.0
-	for chave: String in chaves:
-		if not grupos.has(chave):
-			grupos[chave] = [[], [], []]  # listas comuns (as "Packed" seriam copiadas a cada append)
-		var g: Array = grupos[chave]
-		var pts: Array = g[0]
-		var nrm: Array = g[1]
-		var crs: Array = g[2]
-		pts.append(a)
-		pts.append(b)
-		pts.append(c)
-		for _k in 3:
-			nrm.append(normal)
-			crs.append(cor)
+		var col := _coluna_de(id, cols)
+		var fundo: float = float(col[0]) - (id.w + 0.5) * LADO
+		if fundo < 8.0:
+			for r in range(1, 5):
+				var achou := false
+				for di in range(-r, r + 1):
+					for dj in range(-r, r + 1):
+						if maxi(absi(di), absi(dj)) != r:
+							continue
+						if _aberto(vizinho(id, Vector4i(0, di, dj, 0)), cols, edicoes, macicos, topos):
+							achou = true
+							break
+					if achou:
+						break
+				if achou:
+					v = 1.0 - r / 5.0
+					break
+	ceus[id] = v
+	return v
+
+
+## O bloco vê o céu subindo em linha reta? (está acima do maciço mais alto da coluna)
+func _aberto(id: Vector4i, cols: Dictionary, edicoes: Dictionary, macicos: Dictionary, topos: Dictionary) -> bool:
+	if _m(id, cols, edicoes, macicos):
+		return false
+	var chave := Vector3i(id.x, id.y, id.z)
+	if not topos.has(chave):
+		var col := _coluna_de(id, cols)
+		var k := int(col[3]) + 8
+		var fim := k - 200
+		while k > fim and not _m(Vector4i(id.x, id.y, id.z, k), cols, edicoes, macicos):
+			k -= 1
+		topos[chave] = k
+	return id.w > int(topos[chave])
 
 
 func _aplicar(b: Vector3i, dados: Dictionary) -> void:
@@ -644,6 +1125,7 @@ func _aplicar(b: Vector3i, dados: Dictionary) -> void:
 		(_blocos[b]["no"] as Node).queue_free()
 	var no := Node3D.new()
 	no.name = "Bloco_%d_%d_%d" % [b.x, b.y, b.z]
+	no.position = Vector3(b * TAM)  # a malha vem perto dessa origem (ver _faces_do_bloco)
 	add_child(no)
 	var grupos := {}
 	for chave: String in dados["grupos"]:
@@ -653,11 +1135,17 @@ func _aplicar(b: Vector3i, dados: Dictionary) -> void:
 		matriz[Mesh.ARRAY_VERTEX] = g[0]
 		matriz[Mesh.ARRAY_NORMAL] = g[1]
 		matriz[Mesh.ARRAY_COLOR] = g[2]
+		matriz[Mesh.ARRAY_TEX_UV] = g[3]
+		matriz[Mesh.ARRAY_TEX_UV2] = g[4]
+		matriz[Mesh.ARRAY_CUSTOM0] = g[5]
+		matriz[Mesh.ARRAY_CUSTOM1] = g[6]
 		var malha := ArrayMesh.new()
-		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, matriz)
+		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, matriz, [], {},
+			(Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
 		malha.surface_set_material(0, material)
 		var mi := MeshInstance3D.new()
 		mi.mesh = malha
+		mi.layers = FonteDeLuz.CAMADA_DO_CHAO  # só nessa camada: a luz pequena das tochas fincadas não pega
 		no.add_child(mi)
 		var corpo := StaticBody3D.new()
 		corpo.name = "Corpo"
@@ -678,16 +1166,81 @@ func _aplicar(b: Vector3i, dados: Dictionary) -> void:
 func para_salvar() -> Array:
 	var lista := []
 	for dono: Vector3i in _edicoes:
-		for v: Vector3i in _edicoes[dono]:
-			lista.append([v.x, v.y, v.z, snappedf(_edicoes[dono][v], 0.01)])
+		for id: Vector4i in _edicoes[dono]:
+			lista.append([id.x, id.y, id.z, id.w, int(_edicoes[dono][id])])
 	return lista
 
 
 func carregar(lista: Array) -> void:
 	for item: Array in lista:
-		var v := Vector3i(int(item[0]), int(item[1]), int(item[2]))
-		var dono := _dono(v)
+		if item.size() != 5:
+			continue  # do chão antigo (suave): não vale para blocos
+		var id := Vector4i(int(item[0]), int(item[1]), int(item[2]), int(item[3]))
+		var dono := _dono_do_bloco(id)
 		if not _edicoes.has(dono):
 			_edicoes[dono] = {}
-		_edicoes[dono][v] = float(item[3])
-		_pedacos_cavados[Subsolo.chave_fina(Vector3(v).normalized())] = true
+		_edicoes[dono][id] = int(item[4])
+		_pedacos_cavados[Subsolo.chave_fina(centro(id).normalized())] = true
+
+
+# --- relevo, cavernas e materiais --------------------------------------------
+
+static func _ruido(semente: int, desvio: int, frequencia: float) -> FastNoiseLite:
+	var r := FastNoiseLite.new()
+	r.seed = hash(Vector2i(semente, desvio))
+	r.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	r.frequency = frequencia
+	r.fractal_type = FastNoiseLite.FRACTAL_NONE
+	return r
+
+
+## Densidade natural (sem o que foi cavado). `alt` é a altitude do chão
+## naquela direção e `entrada` se ali é boca de caverna (passar para não
+## calcular de novo; -1 = calcular).
+func densidade_natural(p: Vector3, alt: float, entrada := -1) -> float:
+	var raio_do_chao := gerador.raio + alt
+	var fundo := raio_do_chao - p.length()  # metros abaixo do chão (negativo = acima)
+	if fundo < -1.0 or alt < 3.0 or fundo > FUNDO:
+		return fundo  # ar acima do chão; perto do mar e muito fundo não tem caverna
+	if entrada < 0:
+		entrada = 1 if _entradas.get_noise_3dv(p.normalized() * gerador.raio) > 0.58 else 0
+	# as cavernas ficam a partir de 4 m de fundo; nas "entradas", sobem até o chão
+	var topo := 0.0 if entrada == 1 else 4.0
+	if fundo < topo - 1.5:
+		return fundo
+	return minf(fundo, _caverna(p, fundo, topo))
+
+
+## Campo das cavernas em metros (negativo = ar): túneis onde dois ruídos
+## passam por zero juntos, e salões.
+func _caverna(p: Vector3, fundo: float, topo: float) -> float:
+	var a := _cavernas_a.get_noise_3dv(p)
+	var b := _cavernas_b.get_noise_3dv(p)
+	var tunel := (sqrt(a * a + b * b) - 0.085) * 34.0
+	var salao := (0.62 - _saloes.get_noise_3dv(p)) * 45.0
+	var caverna := minf(tunel, salao)
+	caverna += maxf(topo - fundo, 0.0) * 3.0
+	caverna += maxf(fundo - (FUNDO - 4.0), 0.0) * 3.0
+	return caverna
+
+
+func _material(p: Vector3, direcao: Vector3, alt: float, bioma: int, de_cima: bool) -> Mat:
+	var fundo := gerador.raio + alt - p.length()
+	var arenoso := bioma in [GeradorDoPlaneta.Bioma.PRAIA, GeradorDoPlaneta.Bioma.DESERTO]
+	if fundo < 1.3 and de_cima:
+		return Mat.SUPERFICIE
+	if fundo < 3.5:
+		if arenoso:
+			return Mat.AREIA
+		if _argila.get_noise_3dv(p) > 0.45:
+			return Mat.ARGILA
+		return Mat.TERRA
+	if _veios.get_noise_3dv(p) > 0.58:
+		return Mat.CARVAO
+	return Mat.PEDRA
+
+
+static func _dono(v: Vector3i) -> Vector3i:
+	return Vector3i(floori(v.x / float(TAM)), floori(v.y / float(TAM)), floori(v.z / float(TAM)))
+
+

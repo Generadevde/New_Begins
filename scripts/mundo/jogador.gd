@@ -14,7 +14,7 @@ extends CharacterBody3D
 
 const VEL_ANDAR := 4.0
 const VEL_CORRER := 7.5
-const VEL_NADAR := 2.6
+const VEL_NADAR := 3.6
 const PULO := 6.0
 const GRAVIDADE := 18.0
 const SENSIBILIDADE := 0.0025
@@ -52,6 +52,7 @@ var golpe_direito: Golpe  ## golpes da mão direita
 var _volta := {}  ## mão -> espaço para onde volta quando o item de duas mãos sai
 ## Quem sabe construir (o mundo liga): recebe o tipo e devolve true se construiu.
 var construir: Callable
+var por_bloco: Callable  ## (id do item) -> bool: põe um bloco dele onde se mira (Mundo)
 var pressa := 1.0  ## multiplica a velocidade (ferramenta do modo dev para cruzar o planeta)
 
 var _camera: Camera3D
@@ -111,7 +112,7 @@ func colocar(direcao: Vector3, rumo := Vector3.ZERO) -> void:
 	if rumo.length_squared() < 0.001:
 		rumo = Planeta.base_local(cima_aqui).z * -1.0  # olhando para o norte
 	frente = (rumo - cima_aqui * rumo.dot(cima_aqui)).normalized()
-	var altura := planeta.raio + maxf(planeta.gerador.altitude(cima_aqui), -CORPO_NA_AGUA) + 0.05
+	var altura := planeta.raio + maxf(Subsolo.topo_em_blocos(planeta.gerador.altitude(cima_aqui)), -CORPO_NA_AGUA) + 0.05
 	_velocidade = Vector3.ZERO
 	_queda = 0.0
 	velocity = Vector3.ZERO
@@ -212,6 +213,10 @@ func golpear(mao := "esquerda") -> void:
 		return
 	if dados.has("constroi"):
 		if construir != null and construir.call(dados["constroi"]):
+			inventario.gastar(espaco_da(mao))
+		return
+	if dados.get("bloco", false):
+		if por_bloco != null and por_bloco.call(id):
 			inventario.gastar(espaco_da(mao))
 		return
 	var cura: float = dados.get("cura", 0.0)
@@ -336,6 +341,8 @@ func _physics_process(delta: float) -> void:
 	up_direction = cima_aqui
 	velocity = _velocidade + cima_aqui * _queda + empurrao / maxf(delta, 0.001) * 0.5
 	move_and_slide()
+	if not nadando:
+		Degrau.tentar(self, _velocidade, delta)
 	if is_on_ceiling() and _queda > 0.0:
 		_queda = 0.0
 	no_chao = is_on_floor() or nadando
@@ -343,10 +350,10 @@ func _physics_process(delta: float) -> void:
 	var nova_cima := global_position.normalized()
 	var chao := planeta.gerador.altitude(nova_cima)
 	var alt := global_position.length() - planeta.raio
-	var no_voxel := planeta.subsolo.voxelado(Subsolo.chave_fina(nova_cima))
+	var no_voxel := planeta.subsolo.tem_chao_em(global_position)
 	if (not no_voxel and alt < chao - 1.5) or alt < chao - Subsolo.FUNDO - 6.0:
 		_queda = 0.0
-		alt = maxf(chao, -CORPO_NA_AGUA) + 0.1
+		alt = maxf(Subsolo.topo_em_blocos(chao), -CORPO_NA_AGUA) + 0.1
 	_orientar(nova_cima * (planeta.raio + alt))
 
 	# balanço leve da cabeça ao andar

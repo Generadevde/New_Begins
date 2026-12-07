@@ -1,6 +1,6 @@
 # Fauna e itens
 
-Como os bichos, os monstros e os itens funcionam. Vale para a versão 0.3.1.
+Como os bichos, os monstros e os itens funcionam. Vale para a versão 0.7.0.
 
 ## Seres: `scripts/fauna/`
 
@@ -8,12 +8,17 @@ Como os bichos, os monstros e os itens funcionam. Vale para a versão 0.3.1.
 | --- | --- |
 | `ser.gd` | Base de todo ser: vida, andar rente ao chão do planeta, levar golpe, morrer. |
 | `visual_do_ser.gd` | Desenha o ser: escolhe a vista pela posição da câmera e toca a animação. |
-| `porco.gd` | Comportamento do porco. |
+| `porco.gd` | Javali fêmea (o "porco"), e a base do macho e do leitão: comer, fugir, namorar, gestação. |
+| `javali_macho.gd` | Javali macho: revida, ataca com as presas e briga com outro macho. |
+| `leitao.gd` | Leitão: anda perto da mãe e vira macho ou fêmea. |
+| `coracoes.gd` | Os coraçõezinhos de pixel do namoro e do nascimento. |
 | `esqueleto.gd` | Comportamento do esqueleto. |
 | `fauna.gd` | Faz nascer, tira quem ficou longe, empurra um ser do outro, larga itens. |
 
-Os seres só existem perto do jogador (até 140 m). Longe dele não são simulados
-nem salvos: nascem de novo quando o jogador volta.
+Os seres só existem perto do jogador (até 140 m). Longe dele não são
+simulados. Os mansos (javalis) ficam **guardados** onde estavam, com vida, fome,
+gestação e idade, e voltam quando o jogador chega a 100 m; eles também vão no
+salvamento. Os agressivos (esqueletos) somem e nascem de novo no escuro.
 
 ### Vistas
 
@@ -22,19 +27,30 @@ três-quartos de costas e costas. O desenho de lado e de três-quartos olha para
 a direita e é espelhado quando a câmera está do outro lado. Vista sem
 animação mostra o desenho parado e, andando, dá um pulinho.
 
-### Porco
+### Javalis (fêmea, macho e leitão)
 
-- Vida 25. Cada soco tira 5: morre com 5 socos.
-- Passeia à toa: para um pouco, anda até um ponto perto, para de novo.
-- Fome: vai de saciado a faminto em 8 minutos. Com fome acima de 55, procura o
-  capim ou as flores mais perto (até 40 m) e come; cada planta tira 35 de fome
-  e ele continua comendo até ficar abaixo de 15.
-- Sem comida à vista, anda 15 a 25 m numa direção qualquer e procura de novo.
-- Com a fome no máximo, perde 1 de vida a cada 4 segundos.
-- Levando golpe: animação de dor, depois foge correndo para o lado contrário de
-  quem bateu por 7 segundos e para.
-- Morrendo: tomba, deixa de 2 a 5 linguiças e some.
-- Nasce em campo, floresta e savana, em grupos de 1 a 3, até 7 por perto.
+- Nascem em campo, floresta e savana, onde tem luz, em bandos de **1 macho e 2
+  a 3 fêmeas**, até 7 por perto.
+- Todos: passeiam, sentem fome (de saciado a faminto em 8 minutos), procuram
+  capim e flores até 40 m, comem; com a fome no máximo perdem 1 de vida a cada
+  4 s; cheios, recuperam 0,1 de vida por segundo.
+- **Fêmea** (vida 25, 1,1 / 5 m/s): apanhando, foge. Morre e deixa 2 a 5
+  linguiças.
+- **Macho** (vida 40, anda a 1,3 m/s, corre a 5 m/s para atacar, dano 7): não
+  foge; corre atrás de quem bateu e ataca com as presas, até 30 m ou 25 s sem
+  acertar. **Territorial**: dois machos adultos a menos de 12 m brigam até um
+  morrer. Morre e deixa 1 a 4 linguiças e 1 a 2 presas.
+- **Namoro**: a fêmea adulta, com a vida cheia e pouca fome (abaixo de 30),
+  procura um macho também assim a até 20 m. Os dois vão um até o outro, ficam
+  juntos 3,5 s soltando corações e ela fica prenhe. O macho descansa meio dia
+  antes de namorar de novo.
+- **Leitão**: nasce 2 a 3 dias depois do namoro (com corações), anda perto da
+  mãe (até 4 m), foge como ela (vida 10). Em 7 dias vira macho ou fêmea,
+  metade de chance cada. Depois do parto a fêmea descansa 1 dia.
+- Os tempos são em dias do jogo (15 minutos de verdade) e só correm com os
+  bichos perto do jogador.
+- Sem limite de população por reprodução (o limite de 7 é só do nascimento
+  natural).
 
 ### Esqueleto
 

@@ -250,3 +250,16 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Receitas das peças (escolha minha, na bancada): madeira — piso 2 madeiras refinadas, parede 3, teto 2 + 1 cabo, telhado 2 + 1 resina; pedra — piso 4 pedras + 1 argila, parede 5 + 2, teto 3 + 1, telhado 3 pedras + 1 argila + 1 madeira refinada.
 - Construções (bancada, tocha e peças) desmontam batendo nelas e devolvem o item (pedido antigo dele sobre a bancada).
 - Esqueletos também nascem dentro das cavernas, a qualquer hora.
+
+## Chão em blocos de 50 cm e javalis (0.7.0, 7/dez/2026)
+
+- Decisão dele: o terreno e os minérios em **blocos quadrados**, construção com blocos e módulos, personagens e bichos low poly, árvores low poly destrutíveis, vegetação orgânica, água com shader estilizado, iluminação dinâmica, partículas estilizadas (no jeito do Hytale). Blocos de **50 cm** ("dá mais liberdade para construir"); o planeta continua **redondo** (grade enrolada no cubo-esfera; detalhes em `docs/planeta.md`).
+- Cavar e pôr blocos um a um, com contorno; subir degrau de 50 cm andando.
+- Luz das tochas espalhando de bloco em bloco (todas clareiam, alcance dobrado para 22 m) e caverna escura de verdade.
+- Física trocada para a Jolt (a padrão enroscava no chão de blocos longe da origem).
+- Pá e picareta de duas mãos (pedido dele); a pá tem golpe próprio (finca a lâmina).
+- Cruz de mira cinza-clara no meio da tela; nado mais rápido (3,6 m/s); machado segurado na diagonal, golpe erguendo por cima do ombro e descendo na diagonal; árvore caída sólida com a forma inteira (tronco, galhos e copa).
+- Javalis (pedido dele): o porco virou a **fêmea**; **macho** maior com presas (vida 40, 1,3 / 5 m/s, dano 7, revida, territorial: briga até a morte); **leitão** listrado. Namoro com corações quando bem e cheios, leitão em 2-3 dias, adulto em 7 dias (50% macho/fêmea). Bandos de 1 macho + 2-3 fêmeas; a fêmea continua fugindo; sem limite de população. Item novo: presa.
+- Escolhas minhas: macho descansa meio dia entre namoros e a fêmea 1 dia depois do parto; cheios recuperam vida devagar (0,1/s); macho desiste de perseguir a 30 m ou 25 s sem acertar (outro macho, nunca); território de 12 m.
+- Bichos mansos ficam guardados quando o jogador se afasta e voltam quando ele chega (e vão no salvamento) — pedido dele, para o galpão de porcos.
+- Pedido dele para depois: limite de mobs por processamento (colisões simplificadas, navegação compartilhada por grupo, atualização localizada da navegação quando o voxel muda), pensando em hordas atacando construções (ogros, goblins, arqueiros, gigante). O dia, a noite, o sol e a lua são o próximo update.

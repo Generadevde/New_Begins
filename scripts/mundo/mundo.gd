@@ -38,6 +38,9 @@ func _ready() -> void:
 	previa = Previa.new()
 	previa.name = "Previa"
 	add_child(previa)
+	var mira_de_bloco := MiraDeBloco.new()
+	mira_de_bloco.name = "MiraDeBloco"
+	add_child(mira_de_bloco)
 	jogador = Jogador.new()
 	jogador.name = "Jogador"
 	jogador.planeta = planeta
@@ -55,6 +58,7 @@ func _ready() -> void:
 	planeta.fauna = fauna
 	jogador.fauna = fauna
 	jogador.construir = _construir
+	jogador.por_bloco = _por_bloco
 	jogador.morreu.connect(_ao_jogador_morrer)
 
 	ponto_inicial = _ponto_de_partida()
@@ -69,6 +73,7 @@ func _ready() -> void:
 		for chave: String in salvo["tirados"]:
 			planeta.tirados[chave] = true
 	planeta.subsolo.carregar(salvo.get("cavado", []))
+	fauna.carregar(salvo.get("bichos", []))
 	for c: Dictionary in salvo.get("construcoes", []):
 		if not Construcao.TIPOS.has(c.get("tipo", "")):
 			continue
@@ -128,6 +133,38 @@ func _construir(tipo: String) -> bool:
 		return false
 	_por_construcao(tipo, onde["lugar"], onde["grade"])
 	return true
+
+
+## Onde vai o bloco se pôr agora (o ar na frente da face mirada), ou
+## Subsolo.NENHUM: fora do alcance, no mar, ou em cima de alguém.
+func onde_por_bloco() -> Vector4i:
+	var mira := mira_de_construir()
+	if mira.is_empty():
+		return Subsolo.NENHUM
+	var subsolo := planeta.subsolo
+	var id := subsolo.bloco_para_por(mira["ponto"], mira["normal"])
+	if id == Subsolo.NENHUM:
+		return id
+	# não põe bloco dentro de quem está ali (jogador ou bicho)
+	var c := subsolo.centro(id)
+	var corpos: Array[Node3D] = [jogador]
+	for ser in fauna.seres:
+		corpos.append(ser)
+	for corpo in corpos:
+		var pe := corpo.global_position
+		var cabeca := pe + pe.normalized() * (Jogador.ALTURA_DO_CORPO if corpo == jogador else float(corpo.get("altura_do_corpo")))
+		var raio := Jogador.RAIO_DO_CORPO if corpo == jogador else float(corpo.get("raio_do_corpo"))
+		var perto := Geometry3D.get_closest_point_to_segment(c, pe, cabeca)
+		if perto.distance_to(c) < raio + Subsolo.LADO * 0.6:
+			return Subsolo.NENHUM
+	return id
+
+
+func _por_bloco(item: String) -> bool:
+	var id := onde_por_bloco()
+	if id == Subsolo.NENHUM:
+		return false
+	return planeta.subsolo.por_bloco(id, Subsolo.MAT_DO_ITEM[item])
 
 
 func _por_construcao(tipo: String, lugar: Transform3D, grade := Transform3D.IDENTITY) -> void:

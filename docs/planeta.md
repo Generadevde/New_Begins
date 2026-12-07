@@ -68,29 +68,43 @@ outra versão avisam que o terreno pode ter mudado.
 
 ## Subsolo: `scripts/planeta/subsolo.gd`
 
-Perto do jogador (até 78 m; sai a 110 m) o chão vira voxel para dar para
-cavar e para existir caverna. É uma grade cartesiana global de 1 m, em blocos
-de 16³, com a superfície tirada por *surface nets*.
+Perto do jogador (até 78 m; sai a 110 m) o chão vira **blocos de 50 cm**, para
+cavar bloco a bloco, pôr blocos e existir caverna.
 
-- Densidade = (raio + altitude) − distância ao centro, menos as cavernas,
-  menos o que foi cavado. As cavernas são túneis (dois ruídos cruzados) e
-  salões, a partir de 4 m de fundo até 36 m; nas entradas o túnel sobe até
-  a superfície.
-- Materiais pela profundidade: grama/chão do bioma em cima; até 3,5 m terra,
-  areia (praia e deserto) ou argila; mais fundo pedra, com veios de carvão.
-- A altitude de cada "coluna" (direção quantizada) vai num cache, para os
-  blocos vizinhos baterem e não abrir fresta.
-- Os triângulos são agrupados pelo pedaço fino do chão em placas (com 1,5 m
-  de sobra nos vizinhos). Quando todos os blocos de um pedaço ficam prontos,
-  o grupo aparece e o chão em placas daquele pedaço some. Os triângulos com
-  mais de 3 m de fundo (caverna) ficam num grupo sempre visível.
-- Blocos calculados em 4 linhas de execução; blocos todo ar ou todo maciço
-  pulam o cálculo.
-- O que foi cavado é guardado como edição por voxel e vai no salvamento
-  (`"cavado"`).
-- Debaixo da terra a Iluminacao mede quanto a câmera está coberta pelo chão e
-  o céu apaga a luz e fecha uma neblina preta: caverna é escura de verdade, só
-  a tocha ilumina.
+- **Grade enrolada no planeta**: cada face do cubo-esfera (as mesmas faces
+  dos Pedacos) tem 15.744 colunas por lado (128 pedaços finos x 123), e cada
+  coluna tem camadas de 50 cm a partir do raio do planeta. Um bloco é
+  `Vector4i(face, i, j, camada)`. Em qualquer lugar a parede fica em pé e o
+  chão, reto. Nas 12 quinas do cubo os blocos de duas faces se encontram meio
+  tortos.
+- Maciço ou ar: abaixo da altitude do relevo é maciço (o topo fica em degraus
+  de 50 cm, `topo_em_blocos`); as cavernas (túneis e salões de ruído 3D, de 4
+  a 36 m de fundo, com bocas na superfície) furam; o que o jogador mexeu manda
+  (`_edicoes`: 0 ar, 2 + material posto).
+- Materiais: grama do bioma em cima (com franja verde nos lados); até 3,5 m
+  terra, areia (praia e deserto) ou argila; mais fundo pedra, com veios de
+  carvão.
+- O trabalho é feito em pedaços de 16 x 16 x 16 m de uma grade cartesiana do
+  mundo; cada bloco pertence ao pedaço onde cai o meio dele. Primeiro o chão
+  raso (até 6 m de fundo) de toda a área; depois o fundo (cavernas), só a até
+  40 m do jogador. A conta roda em 4 linhas de execução; trechos de pedra
+  longe de qualquer caverna são pulados.
+- A malha tem só as faces que dão para o ar. Cada vértice leva: cor, cantinho
+  escuro (oclusão), quanto do céu ele vê (caverna = 0) e a luz das tochas. A
+  borda do bloco escurece só nas quinas (no chão plano os blocos emendam).
+  Shader: `shaders/blocos.gdshader`.
+- Os cantos são calculados em precisão dupla e a malha fica perto da origem do
+  seu pedaço de trabalho: a 5 km do centro, em precisão simples, as faces
+  vizinhas ficariam com degraus de meio milímetro e o corpo enroscaria.
+- A física é a Jolt (`physics/3d/physics_engine`): com a física padrão do
+  Godot o corpo enroscava no chão de blocos longe da origem. Subir degrau de
+  50 cm andando: `scripts/mundo/degrau.gd`.
+- **Luz das tochas como no Minecraft**: cada tocha fincada espalha a luz pelo
+  ar numa grade de 1 m (não atravessa chão, dobra esquinas, até 22 m) e ela
+  fica gravada nos vértices; a luz do motor da tocha é pequena e só pega nas
+  coisas, não no chão. Dá para ter muitas sem pesar. A tocha na mão continua
+  sendo luz do motor.
+- O que foi cavado e posto vai no salvamento (`"cavado"`).
 
 ## Vegetação: `scripts/planeta/flora.gd`
 

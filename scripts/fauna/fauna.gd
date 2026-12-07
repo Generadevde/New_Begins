@@ -19,7 +19,8 @@ const ESQUELETOS_MAXIMO := 8
 const ESQUELETOS_DISTANCIA := Vector2(25.0, 40.0)
 const BANDO_DE_ESQUELETOS := Vector2i(2, 4)
 const INTERVALO_DE_ESQUELETOS := Vector2(25.0, 45.0)  ## segundos entre um bando e outro
-const DISTANCIA_DE_SUMIR := 140.0
+const DISTANCIA_DE_SUMIR := 140.0  ## longe assim, o bicho sai (o manso fica guardado)
+const DISTANCIA_DE_VOLTAR := 100.0  ## o guardado volta quando o jogador chega a essa distância
 
 var planeta: Planeta
 var jogador: Jogador
@@ -31,6 +32,10 @@ var iluminacao: Iluminacao
 var _conta := 0.0
 var _proximo_bando := 8.0
 var _itens: Node3D
+## Os bichos mansos que saíram de perto do jogador: ficam guardados (onde
+## estavam, com vida, fome, idade...) e voltam quando ele chega perto. Vão
+## também no salvamento. Longe do jogador o tempo deles não corre.
+var _guardados: Array = []
 
 
 func preparar(o_planeta: Planeta, o_jogador: Jogador, o_ceu: Ceu) -> void:
@@ -69,7 +74,8 @@ func _physics_process(delta: float) -> void:
 	_tirar_os_longe()
 	if not ligada:
 		return
-	if _contar(Porco) < PORCOS_MAXIMO and randf() < 0.35:
+	_trazer_os_guardados()
+	if _contar_mansos() < PORCOS_MAXIMO and randf() < 0.35:
 		_nascer_porcos()
 	# o esqueleto na luz desmonta e vira crânio; no escuro, levanta
 	for ser in seres:
@@ -128,6 +134,15 @@ func _criar_item(id: String, ponto: Vector3, quantidade: int) -> ItemNoChao:
 	return item
 
 
+## Javalis vivos por perto (fêmeas, machos e leitões).
+func _contar_mansos() -> int:
+	var n := 0
+	for ser in seres:
+		if ser.vivo and ser is Porco:
+			n += 1
+	return n
+
+
 func _contar(especie: GDScript) -> int:
 	var n := 0
 	for ser in seres:
@@ -147,11 +162,15 @@ func _nascer_porcos() -> void:
 	var alt := gerador.altitude(centro)
 	if not gerador.bioma(alt, gerador.temperatura(centro, alt), gerador.umidade(centro)) in BIOMAS_DE_PORCO:
 		return
-	for i in randi_range(1, 3):
+	# bando: um macho e 2 a 3 fêmeas
+	var bando: Array[GDScript] = [JavaliMacho]
+	for i in randi_range(2, 3):
+		bando.append(Porco)
+	for especie in bando:
 		var base := Planeta.base_local(centro)
-		var perto := (centro * planeta.raio + base.x * randf_range(-3, 3) + base.z * randf_range(-3, 3)).normalized()
+		var perto := (centro * planeta.raio + base.x * randf_range(-4, 4) + base.z * randf_range(-4, 4)).normalized()
 		if gerador.altitude(perto) > 1.0:
-			nascer(Porco, perto)
+			nascer(especie, perto)
 
 
 func _nascer_esqueletos() -> void:
@@ -219,7 +238,40 @@ func _ponto_em_volta(distancia: Vector2, atras: bool) -> Vector3:
 func _tirar_os_longe() -> void:
 	for ser in seres.duplicate():
 		if ser.global_position.distance_to(jogador.global_position) > DISTANCIA_DE_SUMIR:
+			if ser.vivo and not ser.agressivo:
+				_guardados.append(ser.para_guardar())
+			seres.erase(ser)
 			ser.queue_free()
+
+
+## Os guardados perto do jogador voltam, do jeito que estavam.
+func _trazer_os_guardados() -> void:
+	for d: Dictionary in _guardados.duplicate():
+		var p: Array = d["pos"]
+		var ponto := Vector3(p[0], p[1], p[2])
+		if ponto.distance_to(jogador.global_position) > DISTANCIA_DE_VOLTAR:
+			continue
+		_guardados.erase(d)
+		var especie := load(String(d["especie"])) as GDScript
+		if especie == null:
+			continue
+		var ser := nascer(especie, ponto.normalized())
+		ser.colocar_em(ponto)
+		ser.restaurar(d)
+
+
+## Para o salvamento: os mansos vivos por perto e os guardados.
+func para_salvar() -> Array:
+	var lista := _guardados.duplicate()
+	for ser in seres:
+		if ser.vivo and not ser.agressivo:
+			lista.append(ser.para_guardar())
+	return lista
+
+
+## Do salvamento: todos ficam guardados e voltam quando o jogador chega perto.
+func carregar(lista: Array) -> void:
+	_guardados = lista.duplicate()
 
 
 ## Um ser não entra no outro, e o jogador não atravessa os bichos.

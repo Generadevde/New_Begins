@@ -143,9 +143,9 @@ func _atualizar() -> void:
 	_luz.light_energy *= aberto
 	_ambiente.ambient_light_color = atual.cor_ambiente.lerp(Color("1a1822"), coberto)
 	_ambiente.ambient_light_energy = lerpf(atual.energia_ambiente + 0.2 * na_troca, 0.12, coberto)
-	_ambiente.fog_light_color = atual.cor_da_neblina.lerp(Color("050508"), coberto)
-	_ambiente.fog_density = lerpf(atual.densidade_da_neblina, 0.045, coberto)
-	_ambiente.fog_sky_affect = coberto
+	# o chão da caverna já é escuro (luz gravada nele); a neblina fica a de sempre
+	_ambiente.fog_light_color = atual.cor_da_neblina
+	_ambiente.fog_density = atual.densidade_da_neblina
 	_material_ceu.set_shader_parameter("topo", atual.ceu_topo)
 	_material_ceu.set_shader_parameter("horizonte", atual.ceu_horizonte)
 	_material_ceu.set_shader_parameter("chao", atual.cor_da_neblina)

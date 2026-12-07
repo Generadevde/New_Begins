@@ -251,7 +251,7 @@ static func _plantar(gerador: GeradorDoPlaneta, a_face: int, o_ix: int, o_iy: in
 		if tipo.is_empty():
 			continue
 		var raio_do_tronco: float = Flora.TIPOS[tipo]["tronco"] * escala
-		var ponto := direcao * (gerador.raio + alt)
+		var ponto := direcao * (gerador.raio + Subsolo.topo_em_blocos(alt))  # em cima do bloco
 		if raio_do_tronco > 0.0:
 			# árvores não nascem coladas umas nas outras
 			var perto := false

@@ -171,6 +171,18 @@ static func porco(animacao: String, t: float) -> Dictionary:
 				"pata_fe": [Vector3(-0.4 * g, 0, 0)],
 				"pata_fd": [Vector3(-0.3 * g, 0, 0)],
 			}
+		"atacar":  # 0,64 s: abaixa a cabeça, investe e joga as presas para cima
+			var baixa := curva(t, [[0.0, 0.0], [0.22, 1.0], [0.32, -0.7], [0.64, 0.0]])
+			var vai := curva(t, [[0.0, 0.0], [0.22, -0.4], [0.32, 1.0], [0.64, 0.0]])
+			return {
+				"cabeca": [Vector3(0.55 * baixa, 0, 0)],
+				"corpo": [Vector3(0.12 * baixa, 0, 0), Vector3(0, 0, -0.18 * vai)],
+				"pata_fe": [Vector3(-0.5 * vai, 0, 0)],
+				"pata_fd": [Vector3(-0.5 * vai, 0, 0)],
+				"pata_te": [Vector3(0.4 * vai, 0, 0)],
+				"pata_td": [Vector3(0.4 * vai, 0, 0)],
+				"rabo": [Vector3(0, 0.6 * sin(t * 14.0), 0)],
+			}
 		"morto":
 			return {
 				"pata_fe": [Vector3(-0.4, 0, -0.2)],

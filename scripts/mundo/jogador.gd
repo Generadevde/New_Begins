@@ -194,6 +194,11 @@ func usar() -> void:
 	if bancada_na_mira() != null:
 		abrir_bancada.emit()
 		return
+	var ninho := _ninho_na_mira()
+	if ninho != null and ninho.ovos > 0:
+		if inventario.adicionar("ovo", 1) == 0:
+			ninho.tirar_ovo()
+		return
 	var alvo := planeta.pegavel_na_mira(_camera.global_position, -_camera.global_basis.z, ALCANCE_DE_PEGAR)
 	if not alvo.is_empty():
 		if inventario.adicionar(alvo["item"], 1) == 0:
@@ -207,6 +212,17 @@ func usar() -> void:
 		if dados.has("constroi") or dados.get("bloco", false) or float(dados.get("cura", 0.0)) > 0.0:
 			golpear(mao)
 			return
+
+
+## O ninho de galinha para onde o jogador está olhando, ao alcance (ou nulo).
+func _ninho_na_mira() -> Ninho:
+	var olho := _camera.global_position
+	var olhar := -_camera.global_basis.z
+	for n: Ninho in get_tree().get_nodes_in_group(Ninho.GRUPO):
+		var ate := n.global_position - olho
+		if ate.length() <= ALCANCE_DE_PEGAR + 0.6 and olhar.angle_to(ate) < deg_to_rad(18.0):
+			return n
+	return null
 
 
 ## A bancada de trabalho para onde o jogador está olhando, ao alcance (ou nula).

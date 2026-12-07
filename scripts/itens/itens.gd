@@ -35,6 +35,12 @@ extends RefCounted
 const DADOS := {
 	"linguica": {"nome": "Linguiça", "icone": "res://arte/itens/linguica.png", "de_onde": "Cai dos javalis quando morrem (fêmea 2 a 5, macho 1 a 4, leitão 1).", "pilha": 20, "cura": 10.0,
 		"modelo": "res://modelos/itens/linguica.glb", "na_mao": {"giro": Vector3(-55, 0, 20)}},
+	"carne_bovina": {"nome": "Carne bovina", "icone": "res://arte/itens/carne_bovina.png", "de_onde": "Cai dos bovinos quando morrem (vaca 2 a 5, boi 1 a 4, bezerro 1).", "pilha": 20, "cura": 14.0,
+		"modelo": "res://modelos/itens/carne_bovina.glb", "na_mao": {"giro": Vector3(-30, 0, 15)}},
+	"carne_frango": {"nome": "Carne de frango", "icone": "res://arte/itens/carne_frango.png", "de_onde": "Cai dos galináceos quando morrem (galinha e galo 1 a 2, pintinho 1).", "pilha": 20, "cura": 8.0,
+		"modelo": "res://modelos/itens/carne_frango.glb", "na_mao": {"giro": Vector3(-20, 0, 10)}},
+	"ovo": {"nome": "Ovo", "icone": "res://arte/itens/ovo.png", "de_onde": "Do ninho da galinha (botão direito mirando nele).", "pilha": 16, "cura": 4.0,
+		"modelo": "res://modelos/itens/ovo.glb", "na_mao": {"giro": Vector3(0, 0, 0)}},
 	"madeira": {"nome": "Tora de madeira", "icone": "res://arte/itens/madeira.png", "de_onde": "Cai da árvore derrubada (3 a 8 por árvore): bate até ela cair e continua batendo no tronco.", "pilha": 20,
 		"modelo": "res://modelos/itens/madeira.glb", "na_mao": {"giro": Vector3(-15, 0, 0)}},
 	"pedra": {"nome": "Pedra", "icone": "res://arte/itens/pedra.png", "de_onde": "Espalhada pelo chão, mais nas planícies e montanhas: botão direito para pegar.", "pilha": 20, "bloco": true,

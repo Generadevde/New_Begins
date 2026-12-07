@@ -57,7 +57,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.7.2)
+## Catálogo do jogo (versão 0.8.0)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -133,6 +133,104 @@ Filhote do javali, listrado. Anda perto da mãe, come e foge como ela. Em 7 dias
 | Velocidade fugindo | 4 m/s |
 | Vira adulto em | 7 dias |
 
+#### Boi (🟢 manso)
+
+<img src="docs/imagens/boi.png" width="160" alt="Boi">
+
+Como o javali macho: não foge; atacado, corre atrás de quem bateu e ataca com os chifres. Territorial: dois bois perto brigam até um morrer.
+
+- **Onde nasce:** Nos campos, florestas e savanas, onde tem luz, com 2 a 3 vacas.
+- **Deixa ao morrer:** Carne bovina (1 a 4)
+
+| Dado | Valor |
+| --- | --- |
+| Vida | 80 |
+| Dano | 7 |
+| Velocidade andando | 1,3 m/s |
+| Velocidade correndo para atacar | 5 m/s |
+| Território | 12 m |
+
+#### Vaca (🟢 manso)
+
+<img src="docs/imagens/vaca.png" width="160" alt="Vaca">
+
+Como a javali fêmea: passeia, come capim e flores, foge apanhando. Bem e cheia, namora com o boi (corações) e em 2 a 3 dias nasce um bezerro.
+
+- **Onde nasce:** Nos campos, florestas e savanas, onde tem luz, em bandos de um boi e 2 a 3 vacas.
+- **Deixa ao morrer:** Carne bovina (2 a 5)
+
+| Dado | Valor |
+| --- | --- |
+| Vida | 50 |
+| Velocidade andando | 1,1 m/s |
+| Velocidade fugindo | 5 m/s |
+| Enxerga comida a | 40 m |
+| Gestação | 2 a 3 dias |
+
+#### Bezerro (🟢 manso)
+
+<img src="docs/imagens/bezerro.png" width="160" alt="Bezerro">
+
+Filhote dos bovinos: anda perto da mãe, come e foge como ela. Em 7 dias vira boi ou vaca, metade de chance cada.
+
+- **Onde nasce:** Nasce da vaca, de 2 a 3 dias depois do namoro.
+- **Deixa ao morrer:** Carne bovina (1)
+
+| Dado | Valor |
+| --- | --- |
+| Vida | 20 |
+| Velocidade andando | 1 m/s |
+| Vira adulto em | 7 dias |
+
+#### Galo (🟢 manso)
+
+<img src="docs/imagens/galo.png" width="160" alt="Galo">
+
+Como o javali macho: não foge; atacado, corre atrás de quem bateu e ataca com bicadas. Territorial: dois galos perto brigam até um morrer.
+
+- **Onde nasce:** Nos campos, florestas e savanas, onde tem luz, com 2 a 3 galinhas.
+- **Deixa ao morrer:** Carne de frango (1 a 2)
+
+| Dado | Valor |
+| --- | --- |
+| Vida | 30 |
+| Dano | 7 |
+| Velocidade andando | 1,3 m/s |
+| Velocidade correndo para atacar | 5 m/s |
+| Território | 12 m |
+
+#### Galinha (🟢 manso)
+
+<img src="docs/imagens/galinha.png" width="160" alt="Galinha">
+
+Come, foge e namora como a javali fêmea. Depois do namoro com o galo faz um ninho de grama e bota 1 ovo por dia; com 12 ovos choca 2 dias sem sentir fome e nascem de 6 a 12 pintinhos. Os ovos podem ser pegos do ninho (botão direito).
+
+- **Onde nasce:** Nos campos, florestas e savanas, onde tem luz, em bandos de um galo e 2 a 3 galinhas.
+- **Deixa ao morrer:** Carne de frango (1 a 2); ovos no ninho
+
+| Dado | Valor |
+| --- | --- |
+| Vida | 18,75 |
+| Velocidade andando | 1,1 m/s |
+| Velocidade fugindo | 5 m/s |
+| Ovos para chocar | 12 |
+| Chocando | 2 dias |
+
+#### Pintinho (🟢 manso)
+
+<img src="docs/imagens/pintinho.png" width="160" alt="Pintinho">
+
+Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vira galo ou galinha, metade de chance cada.
+
+- **Onde nasce:** Nasce do ninho, 2 dias depois de a galinha juntar 12 ovos.
+- **Deixa ao morrer:** Carne de frango (1)
+
+| Dado | Valor |
+| --- | --- |
+| Vida | 7,5 |
+| Velocidade andando | 1 m/s |
+| Vira adulto em | 7 dias |
+
 ### Itens
 
 #### Linguiça
@@ -141,6 +239,27 @@ Filhote do javali, listrado. Anda perto da mãe, come e foge como ela. Em 7 dias
 
 - Empilha até 20; comer cura 10 de vida.
 - **Onde achar:** Cai dos javalis quando morrem (fêmea 2 a 5, macho 1 a 4, leitão 1).
+
+#### Carne bovina
+
+<img src="arte/itens/carne_bovina.png" width="64" alt="Carne bovina">
+
+- Empilha até 20; comer cura 14 de vida.
+- **Onde achar:** Cai dos bovinos quando morrem (vaca 2 a 5, boi 1 a 4, bezerro 1).
+
+#### Carne de frango
+
+<img src="arte/itens/carne_frango.png" width="64" alt="Carne de frango">
+
+- Empilha até 20; comer cura 8 de vida.
+- **Onde achar:** Cai dos galináceos quando morrem (galinha e galo 1 a 2, pintinho 1).
+
+#### Ovo
+
+<img src="arte/itens/ovo.png" width="64" alt="Ovo">
+
+- Empilha até 16; comer cura 4 de vida.
+- **Onde achar:** Do ninho da galinha (botão direito mirando nele).
 
 #### Tora de madeira
 

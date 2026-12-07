@@ -1,7 +1,9 @@
 class_name Porco
 extends Ser
 ## Javali fêmea (o "porco"; o macho é JavaliMacho e o filhote, Leitao, e os
-## dois herdam daqui). Passeia à toa, sente fome e come capim e flores do
+## dois herdam daqui). É também a base dos outros bichos mansos que vivem em
+## bando e se reproduzem do mesmo jeito: Vaca/Boi/Bezerro e Galinha/Galo/
+## Pintinho. Cada um diz o seu grupo(): só namora e briga dentro dele. Passeia à toa, sente fome e come capim e flores do
 ## chão. Sem comida por perto, sai procurando. Com fome demais, perde vida.
 ## Levando golpe, grita e foge correndo para o lado contrário de quem bateu.
 ##
@@ -53,7 +55,7 @@ const NAMORO := 3.5  ## segundos juntos soltando corações
 const CRESCER := 7.0  ## dias para o leitão virar adulto
 const RECUPERA := 0.1  ## vida por segundo que volta quando está cheio
 
-enum Estado { PARADO, PASSEANDO, INDO_COMER, COMENDO, PROCURANDO, DOR, FUGINDO, MORTO, NAMORANDO, ATACANDO, PERSEGUINDO }
+enum Estado { PARADO, PASSEANDO, INDO_COMER, COMENDO, PROCURANDO, DOR, FUGINDO, MORTO, NAMORANDO, ATACANDO, PERSEGUINDO, INDO_AO_NINHO, CHOCANDO }
 
 var estado := Estado.PARADO
 var fome := 0.0
@@ -69,6 +71,7 @@ var vel_andar := VEL_ANDAR
 var vel_correr := VEL_CORRER
 var faro := ALCANCE_DO_FARO
 var linguicas := LINGUICAS
+var carne := "linguica"  ## o item que cai quando morre
 
 var _espera := 0.0
 var _tempo_com_fome := 0.0
@@ -112,6 +115,16 @@ func eh_femea() -> bool:
 
 func eh_macho() -> bool:
 	return false
+
+
+## A que grupo de bichos pertence (só namora e briga dentro dele).
+func grupo() -> String:
+	return "javali"
+
+
+## O filhote que nasce da fêmea deste grupo.
+func _classe_do_filhote() -> GDScript:
+	return Leitao
 
 
 ## Bem e cheio, adulto e sem descanso de namoro: pode namorar.
@@ -214,7 +227,7 @@ func _procurar_par() -> void:
 	var melhor: Porco
 	var perto := PERTO_DO_PAR
 	for ser in fauna.seres:
-		if ser is Porco and ser != self and (ser as Porco).eh_macho() and (ser as Porco).pode_namorar():
+		if ser is Porco and ser != self and (ser as Porco).grupo() == grupo() and (ser as Porco).eh_macho() and (ser as Porco).pode_namorar():
 			var d := ser.global_position.distance_to(global_position)
 			if d < perto:
 				perto = d
@@ -248,13 +261,18 @@ func _namorar(delta: float) -> void:
 		par._namoro = 0.001
 	_namoro += delta
 	if _namoro >= NAMORO and eh_femea():
-		prenhe = randf_range(GESTACAO.x, GESTACAO.y) * Porco.dia()
-		descanso_do_namoro = 1.0  # até o fim da gestação ela não procura
+		_ficou_prenhe()
 		par.descanso_do_namoro = DESCANSO_DO_MACHO * Porco.dia()
 		par.par = null
 		par._parar()
 		par = null
 		_parar()
+
+
+## Depois do namoro (a galinha troca por botar ovos num ninho).
+func _ficou_prenhe() -> void:
+	prenhe = randf_range(GESTACAO.x, GESTACAO.y) * Porco.dia()
+	descanso_do_namoro = 1.0  # até o fim da gestação ela não procura
 
 
 ## O tempo passando: gestação (fêmea) e crescimento (leitão).
@@ -265,7 +283,7 @@ func _tempo_de_vida(delta: float) -> void:
 	if prenhe <= 0.0:
 		prenhe = -1.0
 		descanso_do_namoro = DESCANSO_DO_PARTO * Porco.dia()
-		var filhote: Leitao = fauna.nascer(Leitao, cima()) as Leitao
+		var filhote: Leitao = fauna.nascer(_classe_do_filhote(), cima()) as Leitao
 		filhote.colocar_em(global_position + Planeta.base_local(cima()).x.rotated(cima(), randf() * TAU) * 0.9)
 		filhote.mae = self
 		Coracoes.soltar(filhote, 0.8)
@@ -347,7 +365,7 @@ func _ao_morrer(_de_onde: Vector3) -> void:
 	var tombo := create_tween()
 	tombo.tween_property(visual, "giro", PI / 2.0 * (1.0 if randf() < 0.5 else -1.0), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	for i in randi_range(linguicas.x, linguicas.y):
-		fauna.soltar_item("linguica", global_position + cima() * 0.4)
+		fauna.soltar_item(carne, global_position + cima() * 0.4)
 	_soltar_mais()
 	_sumir(2.0)
 

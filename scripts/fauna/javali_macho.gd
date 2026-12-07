@@ -26,6 +26,9 @@ const LINGUICAS_MACHO := Vector2i(1, 4)
 const PRESAS := Vector2i(1, 2)
 
 var inimigo: Node3D  ## quem ele está atacando (jogador, outro bicho)
+var alcance := ALCANCE
+var alcance_do_golpe := ALCANCE_DO_GOLPE
+var dano := DANO
 var _descanso := 0.0
 var _bateu := false
 var _sem_acertar := 0.0
@@ -70,7 +73,7 @@ func _vigiar_territorio() -> void:
 	if estado in [Estado.PERSEGUINDO, Estado.ATACANDO, Estado.DOR] or not vivo:
 		return
 	for ser in fauna.seres:
-		if ser != self and ser is JavaliMacho and ser.vivo and ser.global_position.distance_to(global_position) < TERRITORIO:
+		if ser != self and ser is JavaliMacho and (ser as JavaliMacho).grupo() == grupo() and ser.vivo and ser.global_position.distance_to(global_position) < TERRITORIO:
 			atacar(ser)
 			(ser as JavaliMacho).atacar(self)
 			return
@@ -102,13 +105,13 @@ func _outro_estado(delta: float) -> void:
 	match estado:
 		Estado.PERSEGUINDO:
 			_sem_acertar += delta
-			var rival := inimigo is JavaliMacho
+			var rival := inimigo is JavaliMacho and (inimigo as JavaliMacho).grupo() == grupo()
 			if not _inimigo_valido() or (not rival and (distancia_ate(inimigo.global_position) > DESISTE_LONGE or _sem_acertar > DESISTE_TEMPO)):
 				inimigo = null
 				_parar()
 				return
 			var d := distancia_ate(inimigo.global_position)
-			if d <= ALCANCE:
+			if d <= alcance:
 				virar_para_direcao(inimigo.global_position - global_position, delta)
 				if _descanso <= 0.0:
 					estado = Estado.ATACANDO
@@ -124,12 +127,12 @@ func _outro_estado(delta: float) -> void:
 				virar_para_direcao(inimigo.global_position - global_position, delta)
 			if not _bateu and visual.quadro_atual() >= QUADRO_DO_GOLPE:
 				_bateu = true
-				if _inimigo_valido() and distancia_ate(inimigo.global_position) <= ALCANCE_DO_GOLPE:
+				if _inimigo_valido() and distancia_ate(inimigo.global_position) <= alcance_do_golpe:
 					_sem_acertar = 0.0
 					if inimigo is Jogador:
-						(inimigo as Jogador).receber_dano(DANO, global_position)
+						(inimigo as Jogador).receber_dano(dano, global_position)
 					else:
-						(inimigo as Ser).receber_golpe(DANO, global_position)
+						(inimigo as Ser).receber_golpe(dano, global_position)
 
 
 func _ao_terminar_animacao(nome: String) -> void:
@@ -147,7 +150,7 @@ func _ao_levar_golpe(de_onde: Vector3) -> void:
 	if de_onde.distance_to(global_position) < 0.01:
 		return  # dor da fome
 	var quem := _quem_bateu(de_onde)
-	if quem != null and not (inimigo is JavaliMacho and _inimigo_valido()):
+	if quem != null and not (inimigo is JavaliMacho and (inimigo as JavaliMacho).grupo() == grupo() and _inimigo_valido()):
 		atacar(quem)
 	if estado != Estado.ATACANDO:
 		estado = Estado.DOR
@@ -170,8 +173,9 @@ func _quem_bateu(de_onde: Vector3) -> Node3D:
 
 func _soltar_mais() -> void:
 	inimigo = null
-	for i in randi_range(PRESAS.x, PRESAS.y):
-		fauna.soltar_item("presa", global_position + cima() * 0.4)
+	if grupo() == "javali":
+		for i in randi_range(PRESAS.x, PRESAS.y):
+			fauna.soltar_item("presa", global_position + cima() * 0.4)
 
 
 static func ficha() -> Dictionary:

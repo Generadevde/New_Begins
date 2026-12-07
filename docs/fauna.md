@@ -1,6 +1,6 @@
 # Fauna e itens
 
-Como os bichos, os monstros e os itens funcionam. Vale para a versão 0.7.0.
+Como os bichos, os monstros e os itens funcionam. Vale para a versão 0.8.0.
 
 ## Seres: `scripts/fauna/`
 
@@ -12,6 +12,9 @@ Como os bichos, os monstros e os itens funcionam. Vale para a versão 0.7.0.
 | `javali_macho.gd` | Javali macho: revida, ataca com as presas e briga com outro macho. |
 | `leitao.gd` | Leitão: anda perto da mãe e vira macho ou fêmea. |
 | `coracoes.gd` | Os coraçõezinhos de pixel do namoro e do nascimento. |
+| `vaca.gd`, `boi.gd`, `bezerro.gd` | Bovinos: herdam da fêmea, do macho e do filhote do javali. |
+| `galinha.gd`, `galo.gd`, `pintinho.gd` | Galináceos: a galinha troca a gestação por ninho e ovos. |
+| `ninho.gd` | O ninho de grama da galinha, com os ovos (fica no mundo e no salvamento). |
 | `esqueleto.gd` | Comportamento do esqueleto. |
 | `fauna.gd` | Faz nascer, tira quem ficou longe, empurra um ser do outro, larga itens. |
 
@@ -51,6 +54,25 @@ animação mostra o desenho parado e, andando, dá um pulinho.
   bichos perto do jogador.
 - Sem limite de população por reprodução (o limite de 7 é só do nascimento
   natural).
+
+### Bovinos e galináceos
+
+Seguem a mesma lógica dos javalis (bandos de 1 macho e 2 a 3 fêmeas, namoro,
+filhote que cresce em 7 dias e vira macho ou fêmea, macho que revida e briga
+até a morte com outro do mesmo grupo). Cada grupo só namora e briga entre si.
+
+- **Vaca / boi / bezerro**: o dobro da vida dos javalis (vaca 50, boi 80,
+  bezerro 20). Deixam carne bovina (vaca 2 a 5, boi 1 a 4, bezerro 1).
+- **Galinha / galo / pintinho**: 25% menos vida que os javalis (galinha
+  18,75, galo 30, pintinho 7,5). Deixam carne de frango (galinha e galo 1 a
+  2, pintinho 1).
+- **Ovos**: depois do namoro com o galo a galinha faz um ninho de grama onde
+  está e bota 1 ovo por dia nele. Com 12, senta e choca 2 dias sem sentir
+  fome; nascem de 6 a 12 pintinhos (não mais que os ovos que sobraram). O
+  jogador pega ovos do ninho com o botão direito. Se o ninho some, ela perde a
+  ninhada.
+- Os bandos que nascem sozinhos são de um grupo sorteado (javalis, bovinos ou
+  galináceos), até 12 mansos por perto.
 
 ### Esqueleto
 

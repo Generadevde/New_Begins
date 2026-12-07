@@ -81,6 +81,7 @@ func _ready() -> void:
 	# o que foi mexido só vale na mesma grade de blocos (de 50 cm não serve para os de 1 m)
 	if int(salvo.get("grade_dos_blocos", 0)) == Subsolo.N:
 		planeta.subsolo.carregar(salvo.get("cavado", []))
+	fauna.carregar_ninhos(salvo.get("ninhos", []))
 	fauna.carregar(salvo.get("bichos", []))
 	for c: Dictionary in salvo.get("construcoes", []):
 		if not Construcao.TIPOS.has(c.get("tipo", "")):

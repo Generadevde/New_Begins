@@ -279,3 +279,10 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Pôr e tirar bloco ficou imediato (o pedaço mexido é refeito na hora).
 - A iluminação ficava esquisita debaixo de um teto de blocos: o jogo achava que era caverna e apagava o sol do mundo todo. Agora isso só acontece debaixo da terra de verdade (mais de 3 m abaixo do relevo); debaixo de um teto construído a luz do céu gravada nos blocos já escurece o lugar.
 - O que foi cavado e posto na grade de 50 cm não vale na de 1 m (o salvamento antigo carrega sem essas mudanças).
+
+## Bovinos, galináceos e noite um pouco mais clara (0.8.0, 7/dez/2026)
+
+- Pedido dele: vaca, boi e bezerro; galinha, galo e pintinho, "seguindo a mesma lógica" dos javalis. Bovinos com o dobro da vida, carne bovina; galináceos com 25% menos vida, carne de frango.
+- Galinha (decisões dele): ovo é item que se pega do ninho; precisa namorar com o galo; bota 1 ovo por dia; com 12 ovos fica no ninho de grama e em 2 dias nascem 6 a 12 pintinhos, sem sentir fome nesse tempo; o galo revida e briga como o javali.
+- Escolhas minhas: quantidades de carne (vaca 2-5, boi 1-4, bezerro 1; galinha e galo 1-2, pintinho 1); carne bovina cura 14, frango 8, ovo 4; dano do boi e do galo igual ao do javali (7); bandos que nascem sozinhos sorteiam o grupo e o limite subiu de 7 para 12 mansos por perto; se o jogador pega ovos durante o choco, nascem no máximo os que sobraram.
+- A noite ficou uns 10% mais clara (pedido dele).

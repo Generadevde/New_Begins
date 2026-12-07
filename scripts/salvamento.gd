@@ -37,6 +37,7 @@ static func salvar(mundo: Node) -> void:
 		"cavado": mundo.planeta.subsolo.para_salvar(),
 		"grade_dos_blocos": Subsolo.N,
 		"bichos": mundo.fauna.para_salvar(),
+		"ninhos": mundo.fauna.ninhos_para_salvar(),
 		"itens_no_chao": no_chao,
 		"construcoes": construidas,
 	}

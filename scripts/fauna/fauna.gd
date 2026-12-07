@@ -12,7 +12,8 @@ extends Node3D
 ## Os seres só existem perto do jogador (onde o chão e as plantas estão
 ## carregados); longe dele não são simulados nem salvos.
 
-const PORCOS_MAXIMO := 7
+const MANSOS_MAXIMO := 12  ## bichos mansos que nascem sozinhos por perto (a reprodução não tem limite)
+
 const PORCOS_DISTANCIA := Vector2(35.0, 75.0)  ## de quão perto a quão longe nascem
 const BIOMAS_DE_PORCO := [GeradorDoPlaneta.Bioma.CAMPO, GeradorDoPlaneta.Bioma.FLORESTA, GeradorDoPlaneta.Bioma.SAVANA]
 const ESQUELETOS_MAXIMO := 8
@@ -36,6 +37,7 @@ var _itens: Node3D
 ## estavam, com vida, fome, idade...) e voltam quando ele chega perto. Vão
 ## também no salvamento. Longe do jogador o tempo deles não corre.
 var _guardados: Array = []
+var _ninhos: Node3D  ## os ninhos das galinhas (ficam no mundo mesmo longe)
 
 
 func preparar(o_planeta: Planeta, o_jogador: Jogador, o_ceu: Ceu) -> void:
@@ -75,7 +77,7 @@ func _physics_process(delta: float) -> void:
 	if not ligada:
 		return
 	_trazer_os_guardados()
-	if _contar_mansos() < PORCOS_MAXIMO and randf() < 0.35:
+	if _contar_mansos() < MANSOS_MAXIMO and randf() < 0.35:
 		_nascer_porcos()
 	# o esqueleto na luz desmonta e vira crânio; no escuro, levanta
 	for ser in seres:
@@ -162,10 +164,11 @@ func _nascer_porcos() -> void:
 	var alt := gerador.altitude(centro)
 	if not gerador.bioma(alt, gerador.temperatura(centro, alt), gerador.umidade(centro)) in BIOMAS_DE_PORCO:
 		return
-	# bando: um macho e 2 a 3 fêmeas
-	var bando: Array[GDScript] = [JavaliMacho]
+	# bando de um grupo (javalis, bovinos ou galináceos): um macho e 2 a 3 fêmeas
+	var grupo: Array = _grupos_mansos().pick_random()
+	var bando: Array[GDScript] = [grupo[0]]
 	for i in randi_range(2, 3):
-		bando.append(Porco)
+		bando.append(grupo[1])
 	for especie in bando:
 		var base := Planeta.base_local(centro)
 		var perto := (centro * planeta.raio + base.x * randf_range(-4, 4) + base.z * randf_range(-4, 4)).normalized()
@@ -258,6 +261,48 @@ func _trazer_os_guardados() -> void:
 		var ser := nascer(especie, ponto.normalized())
 		ser.colocar_em(ponto)
 		ser.restaurar(d)
+
+
+## Os grupos de mansos: [macho, fêmea]. Cada bando que nasce é de um grupo.
+func _grupos_mansos() -> Array:
+	return [[JavaliMacho, Porco], [Boi, Vaca], [Galo, Galinha]]
+
+
+## Um ninho de galinha novo no ponto (deitado no chão).
+func criar_ninho(ponto: Vector3) -> Ninho:
+	if _ninhos == null:
+		_ninhos = Node3D.new()
+		_ninhos.name = "Ninhos"
+		add_child(_ninhos)
+	var n := Ninho.new()
+	_ninhos.add_child(n)
+	n.global_transform = Transform3D(Planeta.base_local(ponto.normalized()), ponto)
+	return n
+
+
+## O ninho mais perto do ponto (até 1,5 m), ou nulo.
+func ninho_em(ponto: Vector3) -> Ninho:
+	if _ninhos == null:
+		return null
+	for n: Ninho in _ninhos.get_children():
+		if n.global_position.distance_to(ponto) < 1.5 and not n.is_queued_for_deletion():
+			return n
+	return null
+
+
+func ninhos_para_salvar() -> Array:
+	var lista := []
+	if _ninhos != null:
+		for n: Ninho in _ninhos.get_children():
+			if not n.is_queued_for_deletion():
+				lista.append(n.para_salvar())
+	return lista
+
+
+func carregar_ninhos(lista: Array) -> void:
+	for d: Array in lista:
+		var n := criar_ninho(Vector3(d[0], d[1], d[2]))
+		n.ovos = int(d[3])
 
 
 ## Para o salvamento: os mansos vivos por perto e os guardados.

@@ -62,9 +62,15 @@ func _tempo_de_vida(delta: float) -> void:
 		_crescer()
 
 
+## Os adultos em que ele pode virar: [macho, fêmea].
+func _adultos() -> Array:
+	return [JavaliMacho, Porco]
+
+
 ## Vira adulto: macho ou fêmea, no mesmo lugar, com a mesma fome.
 func _crescer() -> void:
-	var adulto: Porco = fauna.nascer(JavaliMacho if randf() < 0.5 else Porco, cima()) as Porco
+	var os_dois := _adultos()
+	var adulto: Porco = fauna.nascer(os_dois[0] if randf() < 0.5 else os_dois[1], cima()) as Porco
 	adulto.colocar_em(global_position, frente)
 	adulto.fome = fome
 	queue_free()

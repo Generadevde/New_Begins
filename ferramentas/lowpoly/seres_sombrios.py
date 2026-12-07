@@ -329,10 +329,221 @@ def porco(variante="porco"):
     exportar(variante)
 
 
+# ---------------------------------------------------------------- bovinos
+def bovino(variante="vaca"):
+    """variante: "vaca" (malhada de preto e branco, úbere rosa, chifres
+    curtos), "boi" (maior, escuro, cupim nas costas e chifres grandes) ou
+    "bezerro" (pequeno, castanho claro, cabeça grande, sem chifres). As peças
+    têm os mesmos nomes das do porco, para usar as mesmas poses."""
+    m.limpar()
+    boi = variante == "boi"
+    bezerro = variante == "bezerro"
+    rnd = random.Random(11)
+    if boi:
+        pele = [s.mat("pele%d" % i, c, 0.9) for i, c in enumerate(["#3a2f2b", "#332925", "#40342f", "#2c2420"])]
+    elif bezerro:
+        pele = [s.mat("pele%d" % i, c, 0.9) for i, c in enumerate(["#9a6f4c", "#8f6646", "#a37753", "#7e5a3e"])]
+    else:
+        pele = [s.mat("pele%d" % i, c, 0.9) for i, c in enumerate(["#d9d4c8", "#cfc9bc", "#e0dbd0", "#c4bdb0"])]
+    malha = s.mat("malha", "#2a2423", 0.95)
+    focinho = s.mat("focinho", "#b98d86" if not boi else "#4a3c39", 0.8)
+    narina = s.mat("narina", "#1c1414")
+    casco = s.mat("casco", "#26201e", 0.8)
+    chifre = s.mat("chifre", "#cbbf9f", 0.7)
+    ponta = s.mat("ponta", "#3a332c", 0.7)
+    olho = s.mat("olho", "#0c0a0a", 0.3)
+    ubere = s.mat("ubere", "#d6a39b", 0.8)
+    tufo = s.mat("tufo", "#231d1b", 0.95)
+    C = Corpo()
+    centro = Vector((0, 0, 1.0))
+    C.parte("corpo", centro)
+    C.parte("cabeca", Vector((0, -0.72, 1.18)), "corpo")
+    patas = {("e", "f"): (-0.22, -0.5), ("d", "f"): (0.22, -0.5), ("e", "t"): (-0.22, 0.52), ("d", "t"): (0.22, 0.52)}
+    for (l, ft), (x, y) in patas.items():
+        C.parte("pata_%s%s" % (ft, l), Vector((x, y, 0.82)), "corpo")
+    C.parte("rabo", Vector((0, 0.8, 1.18)), "corpo")
+
+    # corpo: comprido e alto, de lombo reto
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.5)
+    for v in bm.verts:
+        v.co *= 1 + rnd.uniform(-0.03, 0.03)
+        v.co = Vector((v.co.x * 0.86, v.co.y * 1.72, v.co.z * 0.8))
+        if v.co.z > 0.25:
+            v.co.z = 0.25 + (v.co.z - 0.25) * 0.35  # lombo achatado
+    m.bm_transformar(bm, Matrix.Translation(centro))
+    corpo = m.objeto("caixa", s.facetado(bm), pele[0])
+    for mt in pele[1:] + [malha]:
+        corpo.data.materials.append(mt)
+    for p in corpo.data.polygons:
+        p.material_index = rnd.randrange(4)
+        # vaca: manchas pretas grandes (a marca da vaca)
+        if variante == "vaca":
+            c = p.center
+            if math.sin(c.x * 6.0 + 1.0) * math.sin(c.y * 4.2 + 0.4) + 0.3 * math.sin(c.z * 9.0) > -0.05:
+                p.material_index = 4
+    C.por("corpo", corpo)
+    if boi:
+        # cupim (corcova) no alto do ombro
+        C.por("corpo", m.objeto("cupim", s.pedra(0.24, centro + Vector((0, -0.42, 0.3)), (0.9, 1.1, 0.8), 13, 0.15), pele[1]))
+    if variante == "vaca":
+        C.por("corpo", m.objeto("ubere", s.pedra(0.15, centro + Vector((0, 0.38, -0.4)), (1.1, 1, 0.75), 14, 0.1), ubere))
+        for x in (-0.06, 0.06):
+            for y in (0.32, 0.44):
+                C.por("corpo", m.objeto("teta", s.facetado(m.bm_cilindro(0.022, 0.016, 0.07, 5, centro + Vector((x, y, -0.48)), Vector((0, 0, -1)))), ubere))
+    # cabeça: comprida, focinho largo e claro
+    cab = Vector((0, -0.95, 1.18))
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.22 * (1.3 if bezerro else 1.0))
+    for v in bm.verts:
+        v.co = Vector((v.co.x * 0.9, v.co.y * 1.35, v.co.z * 1.0))
+    m.bm_transformar(bm, Matrix.Translation(cab))
+    C.por("cabeca", m.objeto("cabeca", s.facetado(bm), pele[1] if variante != "vaca" else malha))
+    if variante == "vaca":
+        # faixa branca no meio da cara
+        C.por("cabeca", m.objeto("estrela", s.pedra(0.09, cab + Vector((0, -0.14, 0.12)), (0.9, 1.4, 0.5), 15, 0.1), pele[0]))
+    C.por("cabeca", m.objeto("focinho", s.pedra(0.13, cab + Vector((0, -0.3, -0.07)), (1.15, 0.8, 0.85), 16, 0.08), focinho))
+    for x in (-0.05, 0.05):
+        C.por("cabeca", m.objeto("narina", s.pedra(0.025, cab + Vector((x, -0.41, -0.05)), (1, 0.5, 1.2), 17, 0), narina))
+    for l in (-1, 1):
+        C.por("cabeca", m.objeto("olho", s.pedra(0.028, cab + Vector((0.16 * l, -0.12, 0.08)), (1, 1, 1), 18, 0), olho))
+        # orelhas de lado, quase na horizontal
+        bm = bmesh.new()
+        base = cab + Vector((0.18 * l, 0.06, 0.12))
+        v = [bm.verts.new(base + Vector((0, -0.04, 0.03))), bm.verts.new(base + Vector((0, 0.04, -0.03))),
+             bm.verts.new(base + Vector((0.16 * l, 0.0, 0.0)))]
+        bm.faces.new(v)
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.03)
+        C.por("cabeca", m.objeto("orelha", bm, pele[2] if variante != "vaca" else malha))
+        if not bezerro:
+            # chifres: curtos e para cima (vaca); grandes, para os lados e para a frente (boi)
+            raiz = cab + Vector((0.12 * l, 0.06, 0.2))
+            if boi:
+                pts = [raiz, raiz + Vector((0.14 * l, 0.0, 0.03)), raiz + Vector((0.26 * l, -0.06, 0.12)), raiz + Vector((0.3 * l, -0.14, 0.24))]
+                raios = [0.05, 0.04, 0.028, 0.006]
+            else:
+                pts = [raiz, raiz + Vector((0.05 * l, 0, 0.06)), raiz + Vector((0.06 * l, -0.02, 0.13))]
+                raios = [0.03, 0.022, 0.006]
+            C.por("cabeca", m.objeto("chifre", s.tubo(pts, raios, 6, 0, 50 + l), chifre))
+            C.por("cabeca", m.objeto("ponta", s.pedra(raios[-2] * 0.7, pts[-1], (1, 1, 1.4), 51, 0), ponta))
+    # pernas compridas e cascos
+    for (l, ft), (x, y) in patas.items():
+        topo = Vector((x, y, 0.88))
+        C.por("pata_%s%s" % (ft, l), m.objeto("perna", s.tubo([topo, topo + Vector((0, 0.02 if ft == "t" else 0, -0.42)), topo + Vector((0, 0.0, -0.8))],
+                                                              [0.1, 0.07, 0.06], 6, 0.08, 21), pele[3]))
+        C.por("pata_%s%s" % (ft, l), m.objeto("casco", s.facetado(m.bm_cilindro(0.065, 0.06, 0.08, 5, topo + Vector((0, 0, -0.87)))), casco))
+    # rabo comprido com tufo na ponta
+    r0 = Vector((0, 0.8, 1.18))
+    pts = [r0, r0 + Vector((0, 0.06, -0.2)), r0 + Vector((0, 0.07, -0.5)), r0 + Vector((0, 0.06, -0.62))]
+    C.por("rabo", m.objeto("rabo", s.tubo(pts, [0.035, 0.025, 0.02, 0.018], 5, 0, 31), pele[0] if variante != "vaca" else malha))
+    C.por("rabo", m.objeto("tufo", s.pedra(0.06, r0 + Vector((0, 0.06, -0.7)), (0.8, 0.8, 1.6), 32, 0.2), tufo))
+    C.montar("corpo", 1.12 if boi else (0.5 if bezerro else 1.0))
+    exportar(variante)
+
+
+# ---------------------------------------------------------------- galináceos
+def galinha(variante="galinha"):
+    """variante: "galinha" (castanha, crista pequena), "galo" (pescoço
+    laranja, rabo alto de penas escuras em arco, crista e barbelas grandes)
+    ou "pintinho" (bolinha amarela). Peças: corpo, cabeca, pata_e, pata_d,
+    asa_e, asa_d e rabo (as poses "ave")."""
+    m.limpar()
+    galo = variante == "galo"
+    pinto = variante == "pintinho"
+    rnd = random.Random(21)
+    if pinto:
+        penas = [s.mat("pena%d" % i, c, 0.9) for i, c in enumerate(["#e3c454", "#d9b94a", "#ebcd60", "#cfae40"])]
+    elif galo:
+        penas = [s.mat("pena%d" % i, c, 0.9) for i, c in enumerate(["#7a3b22", "#6e341e", "#843f25", "#5f2c19"])]
+    else:
+        penas = [s.mat("pena%d" % i, c, 0.9) for i, c in enumerate(["#9a6a43", "#8f623e", "#a5734a", "#835936"])]
+    pescoco = s.mat("pescoco", "#c56a2a" if galo else "#a87650", 0.85)
+    rabo_m = s.mat("rabo", "#1f2a26" if galo else "#6e4a30", 0.8)
+    crista = s.mat("crista", "#b8262a", 0.75)
+    bico = s.mat("bico", "#d8a63a", 0.7)
+    perna = s.mat("perna", "#c9952f", 0.8)
+    olho = s.mat("olho", "#0c0a0a", 0.3)
+    dz = 0.12 if pinto else 0.0  # o pintinho tem perninhas curtas: tudo mais baixo
+    C = Corpo()
+    centro = Vector((0, 0, 0.34 - dz))
+    C.parte("corpo", centro)
+    C.parte("cabeca", Vector((0, -0.16, 0.5 - dz)), "corpo")
+    for l, x in (("e", -0.07), ("d", 0.07)):
+        C.parte("pata_" + l, Vector((x, 0.02, 0.22 - dz)), "corpo")
+        C.parte("asa_" + l, Vector((x * 2.1, -0.06, 0.42 - dz)), "corpo")
+    C.parte("rabo", Vector((0, 0.18, 0.42 - dz)), "corpo")
+    # corpo: gota deitada, de peito estufado
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.17)
+    for v in bm.verts:
+        v.co *= 1 + rnd.uniform(-0.04, 0.04)
+        v.co = Vector((v.co.x * 0.85, v.co.y * (1.05 if pinto else 1.3), v.co.z * 0.92))
+    m.bm_transformar(bm, Matrix.Translation(centro))
+    corpo = m.objeto("corpo", s.facetado(bm), penas[0])
+    for mt in penas[1:]:
+        corpo.data.materials.append(mt)
+    for p in corpo.data.polygons:
+        p.material_index = rnd.randrange(4)
+    C.por("corpo", corpo)
+    # pescoço e cabeça
+    cab = Vector((0, -0.2, 0.6)) if not pinto else Vector((0, -0.14, 0.5 - dz))
+    if not pinto:
+        C.por("cabeca", m.objeto("pescoco", s.tubo([centro + Vector((0, -0.1, 0.1)), cab + Vector((0, 0.02, -0.05))], [0.07, 0.05], 6, 0.05, 22), pescoco))
+    C.por("cabeca", m.objeto("cabeca", s.pedra(0.07 if not pinto else 0.09, cab, (0.9, 1.05, 1.0), 23, 0.08), pescoco if not pinto else penas[1]))
+    C.por("cabeca", m.objeto("bico", s.facetado(m.bm_cilindro(0.025, 0.0, 0.07, 4, cab + Vector((0, -0.06, -0.01)), Vector((0, -1, -0.3)))), bico))
+    for l in (-1, 1):
+        C.por("cabeca", m.objeto("olho", s.pedra(0.013, cab + Vector((0.058 * l, -0.03, 0.02)), (1, 1, 1), 24, 0), olho))
+    if not pinto:
+        # crista serrilhada e barbela
+        n = 5 if galo else 3
+        for i in range(n):
+            y = -0.04 + i * 0.03
+            alto = (0.08 if galo else 0.04) * (1 - abs(i - (n - 1) / 2) / n)
+            C.por("cabeca", m.objeto("crista", s.facetado(m.bm_cilindro(0.02, 0.004, alto, 4, cab + Vector((0, y, 0.055)), Vector((0, 0.2, 1)))), crista))
+        C.por("cabeca", m.objeto("barbela", s.pedra(0.028 if galo else 0.016, cab + Vector((0, -0.05, -0.07)), (0.7, 0.8, 1.6), 25, 0.1), crista))
+    # asas dobradas dos lados
+    for l, x in (("e", -1), ("d", 1)):
+        bm = bmesh.new()
+        base = Vector((0.145 * x * (0.85 if pinto else 1.0), -0.06, 0.42 if not pinto else 0.38 - dz))
+        v = [bm.verts.new(base + Vector((0, -0.04, 0.02))), bm.verts.new(base + Vector((0, 0.2 if not pinto else 0.12, 0.0))),
+             bm.verts.new(base + Vector((0.01 * x, 0.16 if not pinto else 0.1, -0.12))), bm.verts.new(base + Vector((0.01 * x, -0.02, -0.08)))]
+        bm.faces.new(v)
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.025)
+        C.por("asa_" + l, m.objeto("asa", bm, penas[2]))
+    # rabo: penas em leque (o galo tem um arco alto de penas escuras)
+    if not pinto:
+        n = 7 if galo else 4
+        for i in range(n):
+            ang = (i - (n - 1) / 2) * 0.22
+            r0 = Vector((0, 0.17, 0.42))
+            alto = 0.32 if galo else 0.14
+            pts = [r0, r0 + Vector((math.sin(ang) * 0.05, 0.05, alto * 0.6)), r0 + Vector((math.sin(ang) * 0.09, 0.14 + (0.1 if galo else 0), alto)),
+                   r0 + Vector((math.sin(ang) * 0.11, 0.24 + (0.12 if galo else 0), alto * (0.6 if galo else 0.9)))]
+            C.por("rabo", m.objeto("pena", s.tubo(pts, [0.03, 0.028, 0.02, 0.004], 4, 0, 60 + i), rabo_m))
+    else:
+        C.por("rabo", m.objeto("rabinho", s.pedra(0.03, Vector((0, 0.17, 0.42 - dz)), (1, 1, 0.7), 26, 0.1), penas[3]))
+    # pernas finas com três dedos
+    for l, x in (("e", -0.07), ("d", 0.07)):
+        topo = Vector((x, 0.02, 0.24 - dz))
+        pe = Vector((x, 0.0, 0.01))
+        C.por("pata_" + l, m.objeto("perna", s.tubo([topo, pe + Vector((0, 0, 0.04))], [0.018, 0.012], 4, 0, 70), perna))
+        for ang in (-0.5, 0.0, 0.5):
+            d = Vector((math.sin(ang) * 0.07, -math.cos(ang) * 0.07, 0))
+            C.por("pata_" + l, m.objeto("dedo", s.tubo([pe + Vector((0, 0, 0.02)), pe + d], [0.012, 0.007], 3, 0, 71), perna))
+    C.montar("corpo", 1.15 if galo else (0.5 if pinto else 1.0))
+    exportar(variante)
+
+
 if __name__ == "__main__":
-    quais = sys.argv[2:] or ["esqueleto", "porco", "javali", "leitao"]
+    quais = sys.argv[2:] or ["esqueleto", "porco", "javali", "leitao", "vaca", "boi", "bezerro", "galinha", "galo", "pintinho"]
     if "esqueleto" in quais:
         esqueleto()
     for variante in ("porco", "javali", "leitao"):
         if variante in quais:
             porco(variante)
+    for variante in ("vaca", "boi", "bezerro"):
+        if variante in quais:
+            bovino(variante)
+    for variante in ("galinha", "galo", "pintinho"):
+        if variante in quais:
+            galinha(variante)

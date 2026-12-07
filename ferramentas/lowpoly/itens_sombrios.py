@@ -424,9 +424,83 @@ def presa():
     junta_e_cozinha("presa", p)
 
 
+def carne_bovina():
+    """Bife cru: pedaço achatado vermelho com uma beira de gordura clara."""
+    m.limpar()
+    carne = [s.mat("c0", "#8e2f2a"), s.mat("c1", "#7d2824"), s.mat("c2", "#9c3a32")]
+    gordura = s.mat("gordura", "#d9c7a8")
+    osso = s.mat("osso", "#e4dccb")
+    bife = m.objeto("bife", s.pedra(0.11, Vector((0, 0, 0)), (1.2, 0.35, 0.9), 41, 0.18), carne[0])
+    for mt in carne[1:]:
+        bife.data.materials.append(mt)
+    rnd = random.Random(4)
+    for f in bife.data.polygons:
+        f.material_index = rnd.randrange(3)
+    pts = [Vector((-0.1, 0.0, 0.06)), Vector((-0.02, 0.0, 0.1)), Vector((0.08, 0.0, 0.08)), Vector((0.13, 0.0, 0.0))]
+    beira = m.objeto("gordura", s.tubo(pts, [0.02, 0.025, 0.022, 0.012], 5, 0.1, 5), gordura)
+    o = m.objeto("osso", s.facetado(m.bm_cilindro(0.018, 0.018, 0.06, 6, Vector((-0.02, -0.03, -0.01)), Vector((0, 1, 0)))), osso)
+    junta_e_cozinha("carne_bovina", [bife, beira, o])
+
+
+def carne_frango():
+    """Coxa de frango crua: carne rosada em gota e o ossinho saindo."""
+    m.limpar()
+    carne = [s.mat("f0", "#d79a86"), s.mat("f1", "#c98a77"), s.mat("f2", "#e2a894")]
+    osso = s.mat("osso", "#ece4d2")
+    coxa = m.objeto("coxa", s.pedra(0.07, Vector((0, 0, -0.03)), (1.0, 0.9, 1.35), 42, 0.15), carne[0])
+    for mt in carne[1:]:
+        coxa.data.materials.append(mt)
+    rnd = random.Random(6)
+    for f in coxa.data.polygons:
+        f.material_index = rnd.randrange(3)
+    o = m.objeto("osso", s.facetado(m.bm_cilindro(0.014, 0.014, 0.09, 6, Vector((0, 0, 0.05)))), osso)
+    ponta = m.objeto("ponta", s.pedra(0.022, Vector((0, 0, 0.14)), (1.2, 1, 0.9), 43, 0.1), osso)
+    junta_e_cozinha("carne_frango", [coxa, o, ponta])
+
+
+def ovo():
+    """Ovo de galinha: oval, creme, com pintinhas."""
+    m.limpar()
+    casca = [s.mat("o0", "#e6dcc4"), s.mat("o1", "#ddd2b8"), s.mat("o2", "#c9b99a")]
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.05)
+    for v in bm.verts:
+        z = v.co.z
+        v.co = Vector((v.co.x * (1.0 - 0.18 * z / 0.05), v.co.y * (1.0 - 0.18 * z / 0.05), z * 1.3))
+    o = m.objeto("ovo", s.facetado(bm), casca[0])
+    for mt in casca[1:]:
+        o.data.materials.append(mt)
+    rnd = random.Random(8)
+    for f in o.data.polygons:
+        f.material_index = 2 if rnd.random() < 0.12 else rnd.randrange(2)
+    junta_e_cozinha("ovo", [o])
+
+
+def ninho():
+    """Ninho de grama: um anel baixo e fofo de palha, com o fundo forrado."""
+    m.limpar()
+    palha = [s.mat("p0", "#8a7a45"), s.mat("p1", "#7a6b3c"), s.mat("p2", "#9b8a52"), s.mat("p3", "#6a5c33")]
+    p = []
+    rnd = random.Random(9)
+    for i in range(16):
+        a = i / 16 * math.tau
+        c = Vector((math.cos(a) * 0.2, math.sin(a) * 0.2, 0.05))
+        p.append(m.objeto("tufo", s.pedra(0.075, c, (1.3, 0.8, 0.7), 90 + i, 0.3), palha[i % 4]))
+        # fios de palha soltos
+        d = Vector((math.cos(a + 0.3), math.sin(a + 0.3), 0))
+        pts = [c + Vector((0, 0, 0.03)), c + d * 0.09 + Vector((0, 0, 0.07 + rnd.uniform(0, 0.04)))]
+        p.append(m.objeto("fio", s.tubo(pts, [0.008, 0.003], 3, 0, 120 + i), palha[(i + 1) % 4]))
+    fundo = bmesh.new()
+    bmesh.ops.create_circle(fundo, cap_ends=True, segments=10, radius=0.2)
+    m.bm_transformar(fundo, Matrix.Translation(Vector((0, 0, 0.01))))
+    p.append(m.objeto("fundo", s.facetado(fundo), palha[3]))
+    junta_e_cozinha("ninho", p)
+
+
 PECAS = {"bracos": lambda: (braco(1), braco(-1)), "faca": faca, "machado": machado, "lanca": lanca, "linguica": linguica,
          "madeira": tora, "pedra": pedra_item, "madeira_refinada": tabua, "cabo": cabo, "resina": resina, "bancada": bancada, "tocha": tocha,
-         "terra": terra, "areia": areia, "argila": argila, "carvao": carvao, "pa": pa, "picareta": picareta, "presa": presa}
+         "terra": terra, "areia": areia, "argila": argila, "carvao": carvao, "pa": pa, "picareta": picareta, "presa": presa,
+          "carne_bovina": carne_bovina, "carne_frango": carne_frango, "ovo": ovo, "ninho": ninho}
 
 if __name__ == "__main__":
     for nome in sys.argv[2:] or list(PECAS):

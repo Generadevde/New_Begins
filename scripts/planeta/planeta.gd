@@ -15,7 +15,6 @@ const MALHAS_POR_QUADRO := 3  ## quantas malhas prontas entram por quadro, para 
 const TEMPO_DE_GUARDA := 12.0  ## segundos que um pedaço fora de uso fica guardado antes de sair da memória
 const MAXIMO_NA_MEMORIA := 700  ## acima disso os pedaços fora de uso saem mais depressa
 const ALCANCE_DA_COLISAO := 90.0
-const TEXTURAS := ["grama_01", "chao_floresta_01", "areia_01", "neve_01", "rocha_01", "grama_seca_01", "terra_01"]
 
 var gerador: GeradorDoPlaneta
 var foco := Vector3.ZERO  ## onde está a câmera
@@ -253,12 +252,16 @@ func bater_na_arvore(chave: String, base: Vector3, dano: float, de_onde: Vector3
 		return
 	vida_das_arvores.erase(chave)
 	tirados[chave] = true
-	_mostrar_planta(chave, false)
 	var partes := chave.split("/")
+	var lugar := Transform3D()
+	var p: Pedaco = _finos.get("%s/%s/%s" % [partes[0], partes[1], partes[2]])
+	if p != null and is_instance_valid(p):
+		lugar = p.lugar_da_planta(partes[3], int(partes[4]))
+	_mostrar_planta(chave, false)
 	var caida := ArvoreCaida.new()
 	caida.name = "ArvoreCaida"
 	add_child(caida)
-	caida.preparar(self, partes[3], base, vida, de_onde)
+	caida.preparar(self, partes[3], base, vida, de_onde, lugar)
 
 
 ## Eixos do lugar: x aponta para o leste, y para cima e z para o sul.
@@ -422,20 +425,8 @@ func _limpar(p: Pedaco) -> bool:
 
 
 func _criar_material() -> void:
-	var imagens: Array[Image] = []
-	for nome: String in TEXTURAS:
-		var imagem := (load("res://arte/chao/%s.png" % nome) as Texture2D).get_image()
-		if imagem.is_compressed():
-			imagem.decompress()
-		imagem.convert(Image.FORMAT_RGBA8)
-		imagem.generate_mipmaps()
-		imagens.append(imagem)
-	var pilha := Texture2DArray.new()
-	pilha.create_from_images(imagens)
 	_material = ShaderMaterial.new()
 	_material.shader = preload("res://shaders/terreno.gdshader")
-	_material.set_shader_parameter("texturas", pilha)
-	_material.set_shader_parameter("pixels_da_textura", float(imagens[0].get_width()))
 
 
 func _criar_mar() -> void:
@@ -446,7 +437,6 @@ func _criar_mar() -> void:
 	esfera.rings = 256
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/agua.gdshader")
-	material.set_shader_parameter("textura", load("res://arte/chao/agua_01.png"))
 	esfera.material = material
 	var mar := MeshInstance3D.new()
 	mar.name = "Mar"

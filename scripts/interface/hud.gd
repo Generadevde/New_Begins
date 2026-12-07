@@ -291,7 +291,7 @@ func _trocar_textura(mao: TextureRect, textura: Texture2D) -> void:
 
 
 func _criar_barras() -> void:
-	# tudo fica numa coluna presa ao meio de baixo da tela
+	# a barra de itens fica presa ao meio de baixo da tela
 	var coluna := Control.new()
 	coluna.name = "Barras"
 	coluna.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -334,8 +334,17 @@ func _criar_barras() -> void:
 	_marca = _criar_marca(itens, Color("ffd76a"), "E", 0.0, false)
 	_marca_direita = _criar_marca(itens, Color("5aa9ff"), "D", 2.0, true)
 
-	var folego := _figura(coluna, "barra_folego", 1.0)
-	folego.position = Vector2(-folego.size.x / 2.0, itens.position.y - folego.size.y - 3.0)
+	# vida e fôlego ficam no canto de cima, à esquerda (ali vai nascer o
+	# quadro com o rosto do personagem)
+	var status := Control.new()
+	status.name = "Status"
+	status.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	status.position = Vector2(16, 14)
+	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(status)
+	var textura_moldura: Texture2D = load(PASTA + "moldura_vida_fina.png")
+	var folego := _figura(status, "barra_folego", 1.0)
+	folego.position = Vector2((textura_moldura.get_width() - folego.size.x) / 2.0, textura_moldura.get_height() + 2.0)
 	_folego_vazio = ColorRect.new()
 	_folego_vazio.color = Color("0d1626")
 	_folego_vazio.position = MIOLO_FOLEGO.position
@@ -343,12 +352,10 @@ func _criar_barras() -> void:
 	folego.add_child(_folego_vazio)
 
 	# vida: fundo escuro, enchimento vermelho e a moldura por cima
-	var textura_moldura: Texture2D = load(PASTA + "moldura_vida_fina.png")
 	var caixa := Control.new()
 	caixa.size = textura_moldura.get_size()
-	caixa.position = Vector2(-caixa.size.x / 2.0, folego.position.y - caixa.size.y - 2.0)
 	caixa.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	coluna.add_child(caixa)
+	status.add_child(caixa)
 	var fundo := ColorRect.new()
 	fundo.color = Color("1c1210")
 	fundo.position = MIOLO_VIDA.position

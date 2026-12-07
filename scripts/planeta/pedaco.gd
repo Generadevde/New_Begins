@@ -24,6 +24,10 @@ const FACES := [
 	[Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0)],
 ]
 
+## Cor de cada material do chão, no estilo sombrio: grama, chão de floresta,
+## areia, neve, rocha, grama seca e terra.
+const PALETA := [Color("3b4631"), Color("2e3428"), Color("6a6352"), Color("a3a8b3"), Color("4a4b4f"), Color("57553a"), Color("46392e")]
+
 ## Qual material de chão cada bioma usa (índice em MATERIAIS).
 const MATERIAL_DO_BIOMA := [2, 2, 0, 1, 0, 5, 2, 3, 4]
 
@@ -52,6 +56,7 @@ var _malha: MeshInstance3D
 var _colisao: StaticBody3D
 var _conjuntos := {}  ## tipo de planta -> MultiMesh
 var _lugares := {}  ## tipo de planta -> lugares originais
+var _conjuntos_longe := {}  ## tipo de árvore -> MultiMesh da versão de longe
 
 
 static func criar(a_face: int, o_nivel: int, o_ix: int, o_iy: int, gerador: GeradorDoPlaneta) -> Pedaco:
@@ -114,14 +119,10 @@ static func calcular(gerador: GeradorDoPlaneta, a_face: int, o_nivel: int, o_ix:
 	var saia := 4 * lado_v
 	var pontos := PackedVector3Array()
 	var normais := PackedVector3Array()
-	var cores := PackedColorArray()
-	var pesos_b := PackedVector2Array()
-	var pesos_c := PackedVector2Array()
+	var mats := PackedInt32Array()
+	mats.resize(total + saia)
 	pontos.resize(total + saia)
 	normais.resize(total + saia)
-	cores.resize(total + saia)
-	pesos_b.resize(total + saia)
-	pesos_c.resize(total + saia)
 	for j in lado_v:
 		for i in lado_v:
 			var k := (j + 1) * m + (i + 1)
@@ -132,11 +133,9 @@ static func calcular(gerador: GeradorDoPlaneta, a_face: int, o_nivel: int, o_ix:
 			if normal.dot(direcao) < 0.8 and alt > 1.0:
 				material = 4  # ladeira muito inclinada vira rocha
 			var v := j * lado_v + i
+			mats[v] = material
 			pontos[v] = pontos_largos[k] - o_centro
 			normais[v] = normal
-			cores[v] = Color(float(material == 0), float(material == 1), float(material == 2), float(material == 3))
-			pesos_b[v] = Vector2(float(material == 4), float(material == 5))
-			pesos_c[v] = Vector2(float(material == 6), 0.0)
 
 	# Saia: uma aba para baixo em toda a borda. Se o vizinho estiver em outro
 	# nível de detalhe, a aba tapa a fresta.
@@ -162,23 +161,66 @@ static func calcular(gerador: GeradorDoPlaneta, a_face: int, o_nivel: int, o_ix:
 			var direcao := direcoes[(origem / lado_v + 1) * m + (origem % lado_v + 1)]
 			pontos[proximo + i] = pontos[origem] - direcao * descida
 			normais[proximo + i] = normais[origem]
-			cores[proximo + i] = cores[origem]
-			pesos_b[proximo + i] = pesos_b[origem]
-			pesos_c[proximo + i] = pesos_c[origem]
+			mats[proximo + i] = mats[origem]
 		for i in n:
 			var a: int = borda[i]
 			var b: int = borda[i + 1]
 			indices.append_array([a, b, proximo + i, b, proximo + i + 1, proximo + i])
 		proximo += lado_v
 
+	var facetas := _facetar(pontos, mats, indices, o_centro)
 	var resultado := {
-		"pontos": pontos, "normais": normais, "cores": cores, "pesos_b": pesos_b, "pesos_c": pesos_c,
-		"indices": indices, "plantas": {}, "troncos": PackedVector3Array(), "raios": PackedFloat32Array(), "troncos_id": PackedStringArray(),
+		"pontos": facetas[0], "normais": facetas[1], "cores": facetas[2], "plantas": {}, "troncos": PackedVector3Array(), "raios": PackedFloat32Array(), "troncos_id": PackedStringArray(),
 	}
 	if o_nivel == NIVEL_MAXIMO:
 		_plantar(gerador, a_face, o_ix, o_iy, a0, b0, lado, o_centro, resultado)
 	resultado["tempo_ms"] = (Time.get_ticks_usec() - inicio) / 1000.0
 	return resultado
+
+
+## Desfaz a malha em triângulos soltos, cada um com a sua normal e a sua cor:
+## o chão fica facetado. Onde dois materiais se encontram, cada triângulo
+## sorteia (sempre igual) qual deles fica, e a fronteira sai em dente.
+static func _facetar(pontos: PackedVector3Array, mats: PackedInt32Array, indices: PackedInt32Array, o_centro: Vector3) -> Array:
+	var n := indices.size()
+	var fp := PackedVector3Array()
+	var fn := PackedVector3Array()
+	var fc := PackedColorArray()
+	fp.resize(n)
+	fn.resize(n)
+	fc.resize(n)
+	var paleta: Array[Color] = []
+	for c: Color in PALETA:
+		paleta.append(c.srgb_to_linear())
+	for t in range(0, n, 3):
+		var ia := indices[t]
+		var ib := indices[t + 1]
+		var ic := indices[t + 2]
+		var a := pontos[ia]
+		var b := pontos[ib]
+		var c := pontos[ic]
+		var normal := (b - a).cross(c - a).normalized()
+		var meio := (a + b + c) / 3.0 + o_centro
+		if normal.dot(meio) < 0.0:
+			normal = -normal
+		var h := fposmod(sin(meio.x * 12.9898 + meio.y * 78.233 + meio.z * 37.719) * 43758.5453, 1.0)
+		var h2 := fposmod(h * 91.17, 1.0)
+		var mat := mats[ia]
+		if mats[ib] == mats[ic]:
+			mat = mats[ib]
+		elif h > 0.66:
+			mat = mats[ic]
+		elif h > 0.33:
+			mat = mats[ib]
+		var cor: Color = paleta[mat] * (0.84 + 0.24 * h2)
+		cor.a = 1.0
+		fp[t] = a
+		fp[t + 1] = b
+		fp[t + 2] = c
+		for k in 3:
+			fn[t + k] = normal
+			fc[t + k] = cor
+	return [fp, fn, fc]
 
 
 ## Sorteia as plantas do pedaço. O sorteio depende só da semente do mundo e do
@@ -221,7 +263,9 @@ static func _plantar(gerador: GeradorDoPlaneta, a_face: int, o_ix: int, o_iy: in
 			raios.append(raio_do_tronco)
 			ids.append("%s/%d" % [tipo, plantas[tipo].size() if plantas.has(tipo) else 0])
 		var lado_x := direcao.cross(Vector3.UP if absf(direcao.y) < 0.9 else Vector3.RIGHT).normalized()
-		var base := Basis(lado_x, direcao, lado_x.cross(direcao)).scaled(Vector3.ONE * escala)
+		# cada planta virada para um lado; tirado do lugar, para não mexer no sorteio
+		var giro := fposmod(ponto.x * 12.9898 + ponto.z * 78.233 + ponto.y * 37.719, TAU)
+		var base := (Basis(direcao, giro) * Basis(lado_x, direcao, lado_x.cross(direcao))).scaled(Vector3.ONE * escala)
 		if not plantas.has(tipo):
 			plantas[tipo] = []
 		plantas[tipo].append(Transform3D(base, ponto - o_centro))
@@ -237,9 +281,6 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 	matriz[Mesh.ARRAY_VERTEX] = dados["pontos"]
 	matriz[Mesh.ARRAY_NORMAL] = dados["normais"]
 	matriz[Mesh.ARRAY_COLOR] = dados["cores"]
-	matriz[Mesh.ARRAY_TEX_UV] = dados["pesos_b"]
-	matriz[Mesh.ARRAY_TEX_UV2] = dados["pesos_c"]
-	matriz[Mesh.ARRAY_INDEX] = dados["indices"]
 	var malha := ArrayMesh.new()
 	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, matriz)
 	malha.surface_set_material(0, material)
@@ -277,7 +318,26 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 		visual.extra_cull_margin = 8.0
 		visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Flora.TIPOS[tipo]["tronco"] > 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_malha.add_child(visual)
+		# árvores: de longe, a mesma árvore com menos faces
+		var simples := Flora.malha_de_longe(tipo)
+		if simples != null:
+			visual.visibility_range_end = Flora.DISTANCIA_DE_LONGE
+			var longe := MultiMeshInstance3D.new()
+			longe.name = tipo.capitalize() + "Longe"
+			longe.multimesh = conjunto.duplicate() as MultiMesh
+			longe.multimesh.mesh = simples
+			longe.extra_cull_margin = 8.0
+			longe.visibility_range_begin = Flora.DISTANCIA_DE_LONGE
+			longe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_conjuntos_longe[tipo] = longe.multimesh
+			_malha.add_child(longe)
 	pronto = true
+
+
+## Onde está (no mundo) a planta, com giro e tamanho.
+func lugar_da_planta(tipo: String, indice: int) -> Transform3D:
+	var lugar: Transform3D = _lugares[tipo][indice]
+	return Transform3D(lugar.basis, centro + lugar.origin)
 
 
 ## Esconde (comida, pega, derrubada) ou mostra uma planta do pedaço.
@@ -288,6 +348,8 @@ func mostrar_planta(tipo: String, indice: int, sim: bool) -> void:
 	if not sim:
 		lugar.basis = lugar.basis.scaled(Vector3.ONE * 0.0001)
 	(_conjuntos[tipo] as MultiMesh).set_instance_transform(indice, lugar)
+	if _conjuntos_longe.has(tipo):
+		(_conjuntos_longe[tipo] as MultiMesh).set_instance_transform(indice, lugar)
 
 
 func mostrar(sim: bool) -> void:

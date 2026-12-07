@@ -3,18 +3,16 @@ extends RefCounted
 ## Tabela de plantas: quais existem, que tamanho têm e em que bioma nascem.
 ## Para um bioma ganhar vegetação nova, basta pôr a arte em arte/ e uma linha aqui.
 
-const SHADER := preload("res://shaders/sprite_mundo.gdshader")
-
-## altura em metros, balanço do vento, quanto afunda no chão e raio do tronco
-## (0 = não bloqueia o jogador).
+## modelo (.glb), altura em metros (o modelo já vem nela), balanço do vento e
+## raio do tronco (0 = não bloqueia o jogador).
 const TIPOS := {
-	"carvalho": {"textura": "res://arte/arvores/carvalho_03.png", "altura": 11.0, "balanco": 0.0, "afunda": 0.25, "tronco": 0.9},
-	"pinheiro": {"textura": "res://arte/arvores/pinheiro_02.png", "altura": 14.0, "balanco": 0.0, "afunda": 0.15, "tronco": 0.5},
-	"arvore_outono": {"textura": "res://arte/arvores/arvore_outono_02.png", "altura": 12.0, "balanco": 0.0, "afunda": 0.15, "tronco": 0.4},
-	"arbusto": {"textura": "res://arte/vegetacao/arbusto_01.png", "altura": 1.7, "balanco": 0.03, "afunda": 0.05, "tronco": 0.0},
-	"capim": {"textura": "res://arte/vegetacao/capim_01.png", "altura": 0.8, "balanco": 0.06, "afunda": 0.03, "tronco": 0.0},
-	"flores": {"textura": "res://arte/vegetacao/flores_01.png", "altura": 0.55, "balanco": 0.02, "afunda": 0.04, "tronco": 0.0},
-	"pedra": {"textura": "res://arte/itens/pedra_chao.png", "altura": 0.45, "balanco": 0.0, "afunda": 0.03, "tronco": 0.0},
+	"carvalho": {"modelo": "res://modelos/flora/carvalho.glb", "altura": 11.0, "balanco": 0.0, "tronco": 0.9},
+	"pinheiro": {"modelo": "res://modelos/flora/pinheiro.glb", "altura": 14.0, "balanco": 0.0, "tronco": 0.5},
+	"arvore_outono": {"modelo": "res://modelos/flora/arvore_outono.glb", "altura": 12.0, "balanco": 0.0, "tronco": 0.5},
+	"arbusto": {"modelo": "res://modelos/flora/arbusto.glb", "altura": 1.3, "balanco": 0.05, "tronco": 0.0},
+	"capim": {"modelo": "res://modelos/flora/capim.glb", "altura": 0.8, "balanco": 0.08, "tronco": 0.0},
+	"flores": {"modelo": "res://modelos/flora/flores.glb", "altura": 0.55, "balanco": 0.04, "tronco": 0.0},
+	"pedra": {"modelo": "res://modelos/flora/pedra.glb", "altura": 0.45, "balanco": 0.0, "tronco": 0.0},
 }
 
 ## Plantas que os bichos comem.
@@ -46,29 +44,20 @@ const POR_BIOMA := {
 	GeradorDoPlaneta.Bioma.MONTANHA: {"pedra": 0.05},
 }
 
+## Daqui para longe (metros até o pedaço) as árvores usam a versão simples.
+const DISTANCIA_DE_LONGE := 90.0
+
 const PONTOS_POR_PEDACO := 110  ## quantos pontos são sorteados em cada pedaço
 
-static var _malhas := {}
+## Malha da planta, pronta para um MultiMesh. Lida uma vez só por tipo.
+static func malha(tipo: String) -> Mesh:
+	var dados: Dictionary = TIPOS[tipo]
+	return Modelo.malha(dados["modelo"], float(dados["balanco"]))
 
 
-## Quadro com a textura da planta, pronto para um MultiMesh. Feito uma vez só
-## por tipo e reaproveitado por todos os pedaços.
-static func malha(tipo: String) -> QuadMesh:
-	if not _malhas.has(tipo):
-		var dados: Dictionary = TIPOS[tipo]
-		var textura: Texture2D = load(dados["textura"])
-		var altura: float = dados["altura"]
-		var quadro := QuadMesh.new()
-		quadro.size = Vector2(altura * textura.get_width() / float(textura.get_height()), altura)
-		quadro.center_offset = Vector3(0.0, altura / 2.0 - float(dados["afunda"]), 0.0)
-		var material := ShaderMaterial.new()
-		material.shader = SHADER
-		material.set_shader_parameter("textura", textura)
-		material.set_shader_parameter("balanco", float(dados["balanco"]) * altura)
-		# árvores ficam sempre em pé (são altas, a gente olha de lado); o
-		# resto inclina para trás quando se olha de cima
-		material.set_shader_parameter("inclina_max", 0.0 if float(dados["tronco"]) > 0.0 else 1.3)
-		material.set_shader_parameter("meio", altura * 0.5)
-		quadro.material = material
-		_malhas[tipo] = quadro
-	return _malhas[tipo]
+## Versão com menos faces para ver de longe (só as árvores têm). Nula se não houver.
+static func malha_de_longe(tipo: String) -> Mesh:
+	var caminho := (TIPOS[tipo]["modelo"] as String).replace(".glb", "_longe.glb")
+	if not ResourceLoader.exists(caminho):
+		return null
+	return Modelo.malha(caminho, float(TIPOS[tipo]["balanco"]))

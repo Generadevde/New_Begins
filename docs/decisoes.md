@@ -202,3 +202,14 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - A mão fechada tem a manga comprida e inclinada (vindo do canto da tela), para poder subir no golpe sem aparecer o corte.
 - Sprites olhando de cima: além de girar para a câmera, inclinam para trás (presos pelo pé) o tanto que a câmera está acima do meio do desenho, para não ficarem finos. Vale para plantas, pedras, bichos, itens no chão, bancada e árvore caída. As árvores em pé não inclinam (são altas).
 - Lança: segura deitada, apontando para o meio da tela; a estocada empurra ao longo dela.
+
+## Estilo sombrio low poly (7/dez/2026)
+
+- O jogo sai do pixel art e vai para low poly facetado num clima sombrio, na pegada do Celestia e do Warcraft 3: cores apagadas e frias, fundo escuro, poucos pontos de luz (fungos, resina, olhos) e formas tortas e gastas. Não é terror: incomoda e instiga.
+- Os modelos são feitos por código no Blender (`ferramentas/lowpoly/`). Rodar com `python3 flora_sombria.py <pasta>`; os .glb vão para `modelos/`.
+- Cada modelo guarda a cor de cada face nos vértices e tem só dois materiais: `corpo` e `brilho` (a força do brilho vai no alfa da cor). No jogo, `Modelo.malha()` troca os materiais pelo `shaders/lowpoly.gdshader`.
+- O chão é facetado: cada triângulo tem a sua cor (`Pedaco.PALETA`) e a sua normal. Na fronteira entre materiais cada triângulo sorteia um, e a borda sai em dente.
+- As árvores têm uma versão com menos faces para ver de longe (`*_longe.glb`, a partir de 90 m).
+- A árvore derrubada cai em 3D, para longe de quem bateu.
+- Ciclo do dia mantido, tudo dessaturado: dia pálido e nublado, tarde fria com dourado apagado, noite bem escura.
+- Ordem da troca: 1) mundo (luz, chão, plantas, pedras) e vida/fôlego no canto de cima à esquerda (ali vai nascer um quadro com o rosto do personagem, como no Warcraft 3); 2) porco e esqueleto em 3D; 3) braços e itens em 3D (mão normal; vestimentas e terceira pessoa depois); 4) HUD e inventário estilo Minecraft.

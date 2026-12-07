@@ -275,8 +275,43 @@ def bancada():
     junta_e_cozinha("bancada", p)
 
 
+def tocha():
+    m.limpar()
+    madeira = s.mat("cabo", "#4f3d2e")
+    pano = s.mat("pano", "#3e3326")
+    resina_m = s.mat("resina", "#3c5a34")
+    chama_fora = s.brilho("chama", "#ff6a1a", 3.0)
+    chama_meio = s.brilho("chama2", "#ffc03a", 4.0)
+    chama_dentro = s.brilho("chama3", "#fff2c0", 5.0)
+    p = []
+    p.append(m.objeto("cabo", s.tubo([(0, 0, -0.32), (0.004, 0, 0.0), (-0.003, 0, 0.32)], [0.016, 0.018, 0.022], 6, 0.08, 1), madeira))
+    # pano enrolado e encharcado de resina na ponta
+    for i, z in enumerate((0.27, 0.31, 0.35)):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.036 - i * 0.002, radius2=0.034 - i * 0.002, depth=0.045)
+        m.bm_transformar(bm, Matrix.Rotation(0.25 * (1 if i % 2 else -1), 4, "X"))
+        m.bm_transformar(bm, Matrix.Translation((0, 0, z)))
+        p.append(m.objeto("pano", s.facetado(bm), resina_m if i == 1 else pano))
+    # chama: línguas de fogo de alturas diferentes, laranjas e amarelas
+    # alternadas, em volta de um miolo quase branco (lê como fogo, não cone)
+    rnd = random.Random(7)
+    p.append(m.objeto("miolo", s.facetado(s.pedra(0.034, (0, 0, 0.405), (1, 1, 1.2), 9, 0.15)), chama_dentro))
+    linguas = [(0.0, 0.0, 0.2, chama_fora, 0.034), (0.022, 0.4, 0.13, chama_meio, 0.024), (0.024, 1.7, 0.16, chama_fora, 0.026),
+               (0.02, 3.0, 0.11, chama_meio, 0.022), (0.024, 4.3, 0.14, chama_fora, 0.024), (0.018, 5.4, 0.09, chama_dentro, 0.018)]
+    for k, (d, a, alto, mt, raio) in enumerate(linguas):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=5, radius1=raio, radius2=0.0, depth=alto)
+        m.bm_transformar(bm, Matrix.Translation((0, 0, alto / 2)))
+        # inclina um pouco para fora e torce, como fogo dançando
+        m.bm_transformar(bm, Matrix.Rotation(0.25 * (d > 0), 4, "X"))
+        m.bm_transformar(bm, Matrix.Rotation(a, 4, "Z"))
+        m.bm_transformar(bm, Matrix.Translation((math.cos(a) * d, math.sin(a) * d, 0.37)))
+        p.append(m.objeto("chama", s.facetado(bm), mt))
+    junta_e_cozinha("tocha", p)
+
+
 PECAS = {"bracos": lambda: (braco(1), braco(-1)), "faca": faca, "machado": machado, "lanca": lanca, "linguica": linguica,
-         "madeira": tora, "pedra": pedra_item, "madeira_refinada": tabua, "cabo": cabo, "resina": resina, "bancada": bancada}
+         "madeira": tora, "pedra": pedra_item, "madeira_refinada": tabua, "cabo": cabo, "resina": resina, "bancada": bancada, "tocha": tocha}
 
 if __name__ == "__main__":
     for nome in sys.argv[2:] or list(PECAS):

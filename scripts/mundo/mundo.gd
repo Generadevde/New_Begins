@@ -8,6 +8,7 @@ var ceu: Ceu
 var planeta: Planeta
 var mapa_local: MapaLocal
 var fauna: Fauna
+var iluminacao: Iluminacao
 var construcoes: Node3D  ## bancadas e o que mais o jogador construir
 var ponto_inicial := Vector3.RIGHT  ## onde o jogador começa e renasce
 var carregando := true
@@ -37,10 +38,15 @@ func _ready() -> void:
 	jogador.planeta = planeta
 	add_child(jogador)
 
+	iluminacao = Iluminacao.new()
+	iluminacao.name = "Iluminacao"
+	add_child(iluminacao)
+	iluminacao.preparar(ceu, planeta)
 	fauna = Fauna.new()
 	fauna.name = "Fauna"
 	add_child(fauna)
 	fauna.preparar(planeta, jogador, ceu)
+	fauna.iluminacao = iluminacao
 	planeta.fauna = fauna
 	jogador.fauna = fauna
 	jogador.construir = _construir

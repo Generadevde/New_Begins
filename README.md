@@ -18,6 +18,7 @@ diversão, devagar e aos poucos.
 | Espaço | Pular (dá para subir em árvore caída e na bancada) |
 | Botão esquerdo / direito | Usar o que está na mão esquerda / direita: soco, arma, comer, construir, pegar pedra |
 | Botão direito na bancada | Abre a criação da bancada (4 espaços), segurando o que for |
+| Segurando tocha, clicar no chão | Finca a tocha ali (na mão ela já ilumina) |
 | 1 a 9 e 0, roda do mouse | Escolher o item da mão esquerda (com Ctrl, da direita) |
 | Tab | Inventário e criação (3 espaços) |
 | Mouse | Olhar em volta |
@@ -50,7 +51,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.5.5)
+## Catálogo do jogo (versão 0.5.6)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -62,7 +63,7 @@ Gerado sozinho a partir do código a cada versão publicada.
 
 Persegue o jogador que chega perto; sem jogador, caça porcos. Bate com a espada. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.
 
-- **Onde nasce:** No escuro, em bandos de 2 a 4: de noite, ou de dia dentro da mata fechada.
+- **Onde nasce:** No escuro, em bandos de 2 a 4: de noite, ou de dia dentro da mata fechada; nunca perto de uma tocha.
 - **Deixa ao morrer:** Nada
 
 | Dado | Valor |
@@ -130,7 +131,7 @@ Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanh
 
 - Empilha até 20.
 - **Criação:** 1 Madeira refinada → 4 Cabo de madeira.
-- **Serve para criar:** Faca simples, Machado de pedra, Lança.
+- **Serve para criar:** Faca simples, Tocha, Machado de pedra, Lança.
 
 #### Resina vegetal
 
@@ -138,7 +139,7 @@ Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanh
 
 - Empilha até 20.
 - **Onde achar:** Quebrando os arbustos (2 a 4 por arbusto).
-- **Serve para criar:** Faca simples, Machado de pedra, Lança.
+- **Serve para criar:** Faca simples, Tocha, Machado de pedra, Lança.
 
 #### Faca simples
 
@@ -163,6 +164,13 @@ Passeia à toa e come capim e flores do chão; com fome demais perde vida. Apanh
 - Empilha até 1; usa as duas mãos.
 - **Arma:** dano 15, um golpe a cada 1,2 s, alcance 3,9 m, fura para a frente.
 - **Criação:** 4 Cabo de madeira + 1 Pedra + 2 Resina vegetal → 1 Lança (só na bancada).
+
+#### Tocha
+
+<img src="arte/itens/tocha.png" width="64" alt="Tocha">
+
+- Empilha até 20; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 1 Cabo de madeira + 1 Resina vegetal → 2 Tocha.
 
 #### Bancada de trabalho primitiva
 

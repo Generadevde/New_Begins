@@ -231,3 +231,11 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Novo lema: de dia um dia bonito (céu azul, chão verde vivo, entardecer dourado), de noite tenebroso (escuro, neblina fechada).
 - Luz manda em quem nasce (`Fauna.luz_em`: luz do sol menos a sombra das árvores em volta). Agressivos (esqueletos) nascem no escuro: de noite, ou de dia dentro da mata fechada. Mansos (porcos) nascem onde tem luz. O esqueleto na luz desmonta e vira crânio; no escuro levanta.
 - Catálogo de bichos e itens na página do projeto (README) e em `docs/CATALOGO.md`, gerado do próprio código por `ferramentas/catalogo.gd` a cada publicação (`publicar.sh`), então está sempre igual ao jogo.
+
+## Luz de verdade e tocha (7/dez/2026)
+
+- A luz que o jogo "sente" agora é simulada (`scripts/mundo/iluminacao.gd`) com as mesmas coisas que iluminam a tela: o sol só conta se o caminho até ele estiver livre (cada copa de árvore no caminho segura 45% da luz; morro e coisas sólidas tapam tudo), mais a luz do céu aberto acima do ponto, um fiozinho de lua de noite e as fontes de luz por perto (`FonteDeLuz`: forte de perto, fraca de longe, tapada por coisa sólida). Construções sólidas que vierem já vão tapar a luz sozinhas.
+- Sombra de tocha pesa: só as 2 fontes de luz mais perto da câmera projetam sombra.
+- Tocha (1 cabo + 1 resina → 2 tochas, sem bancada): na mão ilumina em volta; segurando e clicando no chão, fica fincada iluminando (raio de 11 m). Esqueleto não nasce perto e, se chegar na luz dela, desmonta.
+- De noite a gradação azulada não apaga mais o laranja do fogo (`luzes_quentes` no shader da atmosfera).
+- Próximo grande passo, pedido por ele: cavar, minerar e construir.

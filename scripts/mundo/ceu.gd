@@ -24,6 +24,7 @@ var acelerado := false  ## o tempo corre 60 vezes mais rápido (ferramenta do mo
 var _ambiente: Environment
 var _material_ceu: ShaderMaterial
 var _luz: DirectionalLight3D
+var _para_o_sol := Vector3.UP  ## nos eixos do céu (que segue o jogador)
 var _sol: MeshInstance3D
 var _lua: MeshInstance3D
 var _roda_de_nuvens: Node3D
@@ -122,6 +123,7 @@ func _atualizar() -> void:
 	var angulo := (hora - 6.0) / 12.0 * PI
 	var para_o_sol := Vector3(cos(angulo), sin(angulo), 0.35 * sin(angulo)).normalized()
 	var altura := para_o_sol.y  # 1 = sol a pino, 0 = no horizonte, negativo = noite
+	_para_o_sol = para_o_sol
 
 	# de dia a luz vem do sol; de noite, da lua. Na troca, perto do horizonte,
 	# a luz direta some por um instante e a luz ambiente segura a cena.
@@ -147,6 +149,17 @@ func _atualizar() -> void:
 	_posicionar(_lua, -para_o_sol, Color.WHITE)
 	for material in _materiais_nuvem:
 		material.set_shader_parameter("tinta", atual.tinta_das_nuvens)
+
+
+## Para onde está o sol, no mundo (de noite fica abaixo do horizonte).
+func direcao_do_sol() -> Vector3:
+	return (global_basis * _para_o_sol).normalized()
+
+
+## Quanto de luz do dia: 0 de noite, 1 de dia, passando devagar no
+## amanhecer e no anoitecer.
+func luz_do_dia() -> float:
+	return smoothstep(-0.05, 0.25, _para_o_sol.y)
 
 
 ## Põe a figura no céu, na direção dada, e some com ela abaixo do horizonte.

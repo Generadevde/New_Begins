@@ -15,6 +15,8 @@ extends RefCounted
 ##            "golpe" (animação: "estocada" fura para a frente, "diagonal"
 ##            corta de cima para baixo), "bonus_madeira" (opcional: dano vezes
 ##            isso em árvores e coisas de madeira)}
+##   luz      ilumina (na mão e posta no chão): {"raio" (metros), "forca" (1 =
+##            claro como o dia bem do lado)}. Ver FonteDeLuz e Iluminacao.
 ##   constroi o que vira quando, segurando o item, se clica no chão
 ##            (ver Construcao)
 ##   de_onde  como se consegue na natureza (texto do catálogo; os que saem
@@ -47,6 +49,8 @@ const DADOS := {
 	"lanca": {"nome": "Lança", "icone": "res://arte/itens/lanca.png", "pilha": 1, "duas_maos": true,
 		"arma": {"dano": 15.0, "recarga": 1.2, "alcance": 3.9, "golpe": "estocada"},
 		"modelo": "res://modelos/itens/lanca.glb", "na_mao": {"entre_maos": 0.5}},
+	"tocha": {"nome": "Tocha", "icone": "res://arte/itens/tocha.png", "pilha": 20, "constroi": "tocha", "luz": {"raio": 9.0, "forca": 1.0},
+		"modelo": "res://modelos/itens/tocha.glb", "na_mao": {"giro": Vector3(-28, 0, 12), "escala": 0.75}},
 	"bancada": {"nome": "Bancada de trabalho primitiva", "icone": "res://arte/itens/bancada.png", "pilha": 1,
 		"constroi": "bancada",
 		"modelo": "res://modelos/itens/bancada.glb", "na_mao": {"giro": Vector3(0, 0, 0), "escala": 0.25, "desvio": Vector3(0, 0.05, 0)}},

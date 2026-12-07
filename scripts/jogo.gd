@@ -97,6 +97,7 @@ func _process(delta: float) -> void:
 	var atmosfera: PeriodoDoDia = _mundo.ceu.atual
 	_gradacao.set_shader_parameter("tinta", atmosfera.tinta)
 	_gradacao.set_shader_parameter("saturacao", atmosfera.saturacao)
+	_gradacao.set_shader_parameter("luzes_quentes", atmosfera.luzes_quentes)
 	_gradacao.set_shader_parameter("contraste", atmosfera.contraste)
 	_gradacao.set_shader_parameter("brilho", atmosfera.brilho)
 	# com algum painel de depuração aberto, o mouse fica solto para clicar nele

@@ -2,12 +2,16 @@ class_name Construcao
 extends Node3D
 ## Coisa que o jogador constrói no mundo segurando o item e clicando no chão
 ## (campo "constroi" em Itens). Por enquanto só a bancada de trabalho
-## primitiva: perto dela, a criação ganha o 4º espaço e as receitas de bancada.
+## primitiva (botão direito nela abre a criação de 4 espaços) e a tocha, que
+## fica fincada no chão iluminando em volta (FonteDeLuz).
 ## É um modelo 3D (o mesmo do item), de frente para quem construiu. É sólida
 ## (Obstaculos): trombam nela, e quem pular sobe em cima.
 
 const TIPOS := {
-	"bancada": {"modelo": "res://modelos/itens/bancada.glb", "grupo": "bancada", "meia_largura": Vector2(0.62, 0.32), "altura": 0.95},
+	"bancada": {"modelo": "res://modelos/itens/bancada.glb", "grupo": "bancada", "solido": true, "meia_largura": Vector2(0.62, 0.32), "altura": 0.95},
+	# tocha fincada no chão: não é sólida; a chama fica a "chama" metros do chão
+	"tocha": {"modelo": "res://modelos/itens/tocha.glb", "grupo": "tocha", "solido": false, "erguer": 0.3, "escala": 1.4, "chama": 1.2,
+		"luz": {"raio": 11.0, "forca": 1.0}},
 }
 const ALCANCE_DA_BANCADA := 3.5  ## metros: perto assim, a criação usa a bancada
 const ALCANCE_DE_USAR := 4.6  ## metros do olho até a bancada para clicar nela
@@ -23,13 +27,25 @@ func preparar(o_tipo: String, ponto: Vector3) -> void:
 	tipo = o_tipo
 	var dados: Dictionary = TIPOS[tipo]
 	add_to_group(dados["grupo"])
-	add_to_group(Obstaculos.GRUPO)
-	_meia = dados["meia_largura"]
-	_altura = dados["altura"]
-	alcance = _meia.length()
+	if dados.get("solido", false):
+		add_to_group(Obstaculos.GRUPO)
+		_meia = dados["meia_largura"]
+		_altura = dados["altura"]
+		alcance = _meia.length()
 	_cima = ponto.normalized()
 	var visual := Modelo.cena(dados["modelo"])
+	visual.position.y = float(dados.get("erguer", 0.0)) * float(dados.get("escala", 1.0))
+	visual.scale = Vector3.ONE * float(dados.get("escala", 1.0))
 	add_child(visual)
+	if dados.has("luz"):
+		# a própria tocha não faz sombra (senão tapa a luz dela mesma)
+		for no in visual.find_children("*", "GeometryInstance3D", true, false):
+			(no as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var luz := FonteDeLuz.new()
+		luz.name = "Luz"
+		luz.position.y = dados["chama"]
+		add_child(luz)
+		luz.preparar(dados["luz"]["raio"], dados["luz"]["forca"])
 	# fica de frente para quem construiu
 	var frente := Planeta.base_local(_cima).z
 	var camera := get_viewport().get_camera_3d()

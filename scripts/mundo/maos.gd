@@ -89,6 +89,14 @@ func _item(mao: String, id: String) -> Node3D:
 			novo = Modelo.cena(Itens.modelo(id))
 			_sem_sombra(novo)
 			add_child(novo)
+			# item que ilumina (tocha): a luz vai junto, na ponta
+			var luz_do_item: Dictionary = Itens.dados(id).get("luz", {})
+			if not luz_do_item.is_empty():
+				var luz := FonteDeLuz.new()
+				luz.name = "Luz"
+				luz.position = Vector3(0, 0.5, 0)
+				novo.add_child(luz)
+				luz.preparar(luz_do_item["raio"], luz_do_item["forca"])
 		_itens[mao] = [id, novo]
 	return _itens[mao][1]
 

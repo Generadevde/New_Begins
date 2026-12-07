@@ -182,17 +182,24 @@ func arvores_em_volta(ponto: Vector3, raio: float) -> PackedVector3Array:
 	return lista
 
 
-## Quantas árvores (em pé) há a até `raio` metros do ponto, nos pedaços
-## carregados. Serve para saber se ali é mata fechada (escuro).
-func contar_arvores(ponto: Vector3, raio: float) -> int:
-	var n := 0
+## Copas das árvores (em pé) perto do ponto: [centro, raio] de cada uma, para
+## a sombra que elas fazem (Iluminacao).
+func copas_perto(ponto: Vector3, raio: float) -> Array:
+	var lista := []
 	for p: Pedaco in _finos.values():
 		if not is_instance_valid(p) or p.centro.distance_to(ponto) > raio + p.tamanho:
 			continue
 		for i in p.troncos.size():
-			if p.troncos[i].distance_squared_to(ponto) < raio * raio and not tirados.has("%s/%s" % [p.chave, p.troncos_id[i]]):
-				n += 1
-	return n
+			if p.troncos[i].distance_squared_to(ponto) > raio * raio:
+				continue
+			var id: String = p.troncos_id[i]
+			if tirados.has("%s/%s" % [p.chave, id]):
+				continue
+			var partes := id.split("/")
+			var lugar := p.lugar_da_planta(partes[0], int(partes[1]))
+			var alto: float = Flora.TIPOS[partes[0]]["altura"] * lugar.basis.get_scale().y
+			lista.append([lugar.origin + lugar.basis.y.normalized() * alto * 0.68, alto * 0.3])
+	return lista
 
 
 ## A coisa para pegar (pedra) para onde o jogador está olhando, até o alcance.

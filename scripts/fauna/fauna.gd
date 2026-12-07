@@ -4,8 +4,9 @@ extends Node3D
 ## mundo quem ficou longe, empurra um ser para fora do outro e larga os itens
 ## que eles deixam.
 ##
-## Luz manda em quem nasce: os agressivos (esqueletos) nascem no escuro (de
-## noite, ou de dia dentro da mata fechada) e os mansos (porcos) onde tem luz.
+## Luz manda em quem nasce (Iluminacao): os agressivos (esqueletos) nascem no
+## escuro (de noite, dentro da mata fechada, longe das tochas) e os mansos
+## (porcos) onde tem luz.
 ## O esqueleto que fica na luz desmonta e vira crânio; no escuro, levanta.
 ##
 ## Os seres só existem perto do jogador (onde o chão e as plantas estão
@@ -25,6 +26,7 @@ var jogador: Jogador
 var ceu: Ceu
 var seres: Array[Ser] = []
 var ligada := true  ## o modo dev pode desligar o nascimento
+var iluminacao: Iluminacao
 
 var _conta := 0.0
 var _proximo_bando := 8.0
@@ -44,23 +46,11 @@ func preparar(o_planeta: Planeta, o_jogador: Jogador, o_ceu: Ceu) -> void:
 const ESCURO := 0.3
 ## Acima disso é claro (nascem porcos; esqueleto desmonta).
 const CLARO := 0.45
-const RAIO_DA_SOMBRA := 9.0  ## metros em volta onde as árvores fazem sombra
-const SOMBRA_POR_ARVORE := 0.12
 
 
-## Luz do sol agora: 0 de noite, 1 de dia, passando devagar no amanhecer e no anoitecer.
-func luz_do_sol() -> float:
-	return smoothstep(5.0, 7.0, ceu.hora) * (1.0 - smoothstep(18.5, 20.0, ceu.hora))
-
-
-## Quanta luz tem num ponto, de 0 a 1: a do sol, menos a sombra das árvores
-## em volta (mata fechada é escura mesmo de dia).
+## Quanta luz tem num ponto, de 0 a 1 (ver Iluminacao).
 func luz_em(ponto: Vector3) -> float:
-	var sol := luz_do_sol()
-	if sol <= 0.0:
-		return 0.0
-	var sombra := minf(planeta.contar_arvores(ponto, RAIO_DA_SOMBRA) * SOMBRA_POR_ARVORE, 0.8)
-	return sol * (1.0 - sombra)
+	return iluminacao.luz_em(ponto) if iluminacao != null else 1.0
 
 
 func _physics_process(delta: float) -> void:

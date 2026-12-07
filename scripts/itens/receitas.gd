@@ -17,6 +17,7 @@ static var lista: Array[Dictionary] = [
 	{"entra": {"madeira_refinada": 1}, "sai": {"id": "cabo", "quantidade": 4}},
 	{"entra": {"cabo": 1, "pedra": 1, "resina": 1}, "sai": {"id": "faca", "quantidade": 1}},
 	{"entra": {"madeira_refinada": 4, "pedra": 3}, "sai": {"id": "bancada", "quantidade": 1}},
+	{"entra": {"cabo": 1, "resina": 1}, "sai": {"id": "tocha", "quantidade": 2}},
 	{"entra": {"cabo": 2, "pedra": 4, "resina": 4}, "sai": {"id": "machado_de_pedra", "quantidade": 1}, "precisa_bancada": true},
 	{"entra": {"cabo": 4, "pedra": 1, "resina": 2}, "sai": {"id": "lanca", "quantidade": 1}, "precisa_bancada": true},
 ]

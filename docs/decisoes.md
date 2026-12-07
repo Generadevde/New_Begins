@@ -164,3 +164,11 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Ao morrer cai tudo no chão, inclusive o equipamento.
 - Barras: vida mais fina e fôlego mais fino, os dois da largura da barra de itens.
 - Arte do painel e dos desenhos de equipamento feita no PixelLab, com o HUD como referência; os espaços são recortados da própria barra de itens.
+
+## As duas mãos (dez/2026)
+
+- Cada mão tem o seu espaço na barra de itens e segura o item dele. Botão esquerdo usa a mão esquerda; botão direito usa a direita.
+- Mão vazia dá soco com aquele braço (a direita usa os quadros do soco espelhados). Com comida na mão, come.
+- Roda do mouse e teclas 1 a 0 trocam o espaço da mão esquerda; com Ctrl, da direita.
+- As duas mãos podem ficar no mesmo espaço. Item de duas mãos (`duas_maos` em Itens) puxa a outra mão junto; quando a mão sai dele, a outra volta para onde estava.
+- Na barra: marca dourada com E (esquerda) e azul com D (direita).

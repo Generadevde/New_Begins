@@ -120,10 +120,14 @@ func _input(evento: InputEvent) -> void:
 	if evento is InputEventMouseMotion and preso and not _mundo.carregando:
 		_mundo.jogador.olhar(evento.relative)
 	elif evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT and preso and not _mundo.carregando:
-		_mundo.jogador.golpear()
+		_mundo.jogador.golpear("esquerda")
+	elif evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_RIGHT and preso and not _mundo.carregando:
+		_mundo.jogador.golpear("direita")
 	elif evento is InputEventMouseButton and evento.pressed and preso and evento.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var passo := 1 if evento.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
-		_mundo.jogador.espaco = posmod(_mundo.jogador.espaco + passo, Inventario.NA_BARRA)
+		# roda: mão esquerda; Ctrl + roda: mão direita
+		var mao := "direita" if evento.ctrl_pressed else "esquerda"
+		_mundo.jogador.escolher_espaco(mao, posmod(_mundo.jogador.espaco_da(mao) + passo, Inventario.NA_BARRA))
 	elif evento.is_action_pressed("ui_cancel"):
 		if not _mundo.carregando:
 			Salvamento.salvar(_mundo)

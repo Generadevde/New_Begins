@@ -35,9 +35,15 @@ signal morreu
 var vivo := true
 var protegido := 0.0  ## segundos de invencibilidade que ainda restam
 var inventario := Inventario.new()
-var espaco := 0  ## espaço da barra escolhido: o item dele está na mão
+## Cada mão tem o seu espaço da barra e segura o item dele. As duas podem
+## estar no mesmo espaço. Item de duas mãos ("duas_maos" em Itens) puxa a
+## outra mão para o mesmo espaço; quando a mão sai dele, a outra volta.
+var espaco := 0  ## espaço da mão esquerda
+var espaco_direito := 1  ## espaço da mão direita
 var fauna: Fauna
-var golpe: Golpe
+var golpe: Golpe  ## golpes da mão esquerda
+var golpe_direito: Golpe  ## golpes da mão direita
+var _volta := {}  ## mão -> espaço para onde volta quando o item de duas mãos sai
 var pressa := 1.0  ## multiplica a velocidade (ferramenta do modo dev para cruzar o planeta)
 
 var _camera: Camera3D
@@ -61,6 +67,13 @@ func _ready() -> void:
 	golpe.name = "Golpe"
 	golpe.jogador = self
 	add_child(golpe)
+	golpe_direito = Golpe.new()
+	golpe_direito.name = "GolpeDireito"
+	golpe_direito.jogador = self
+	add_child(golpe_direito)
+	inventario.mudou.connect(func() -> void:
+		_puxar_outra_mao("esquerda")
+		_puxar_outra_mao("direita"))
 
 
 ## Põe o jogador de pé num ponto do planeta. `direcao` aponta do centro para lá.
@@ -75,23 +88,65 @@ func colocar(direcao: Vector3, rumo := Vector3.ZERO) -> void:
 	_orientar(cima_aqui * altura)
 
 
-## O id do item na mão, ou "" com a mão vazia.
-func item_na_mao() -> String:
-	return inventario.item(espaco)
+## Espaço da barra de uma mão ("esquerda" ou "direita").
+func espaco_da(mao: String) -> int:
+	return espaco if mao == "esquerda" else espaco_direito
 
 
-## Botão esquerdo: soco com a mão vazia; com comida na mão, come.
-func golpear() -> void:
+func golpe_da(mao: String) -> Golpe:
+	return golpe if mao == "esquerda" else golpe_direito
+
+
+## Troca o espaço de uma mão (roda do mouse, teclas de número).
+func escolher_espaco(mao: String, i: int) -> void:
+	var outra := "direita" if mao == "esquerda" else "esquerda"
+	var antes := espaco_da(mao)
+	# a mão saiu de um item de duas mãos: a outra volta para onde estava
+	if antes != i and _duas_maos(antes) and espaco_da(outra) == antes and _volta.has(outra):
+		_por_espaco(outra, _volta[outra])
+		_volta.erase(outra)
+	_por_espaco(mao, i)
+	_puxar_outra_mao(mao)
+
+
+func _puxar_outra_mao(mao: String) -> void:
+	var outra := "direita" if mao == "esquerda" else "esquerda"
+	var i := espaco_da(mao)
+	if _duas_maos(i) and espaco_da(outra) != i:
+		_volta[outra] = espaco_da(outra)
+		_por_espaco(outra, i)
+
+
+func _duas_maos(i: int) -> bool:
+	var id := inventario.item(i)
+	return not id.is_empty() and Itens.dados(id).get("duas_maos", false)
+
+
+func _por_espaco(mao: String, i: int) -> void:
+	if mao == "esquerda":
+		espaco = i
+	else:
+		espaco_direito = i
+
+
+## O id do item numa mão, ou "" com a mão vazia.
+func item_na_mao(mao := "esquerda") -> String:
+	return inventario.item(espaco_da(mao))
+
+
+## Botão esquerdo usa a mão esquerda, o direito usa a direita. Mão vazia dá
+## soco com aquele braço; com comida na mão, come.
+func golpear(mao := "esquerda") -> void:
 	if not vivo:
 		return
-	var id := item_na_mao()
+	var id := item_na_mao(mao)
 	if id.is_empty():
-		golpe.comecar("soco")
+		golpe_da(mao).comecar("soco")
 		return
 	var cura: float = Itens.dados(id).get("cura", 0.0)
 	if cura > 0.0 and vida < vida_max:
 		vida = minf(vida + cura, vida_max)
-		inventario.gastar(espaco)
+		inventario.gastar(espaco_da(mao))
 
 
 ## Dano vindo de monstros, quedas etc.

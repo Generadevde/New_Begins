@@ -18,6 +18,7 @@ const MIOLO_MINIMAPA := Rect2(16, 13, 119, 119)
 const ALCANCE_MINIMAPA := 80.0  ## metros de mundo que cabem no minimapa
 const CAMINHO_DO_GOLPE := Vector2(190, -45)  ## para onde a mão anda no golpe, em pixels da tela
 const PALMA := Vector2(150, 150)  ## onde fica o item segurado, a partir do canto da mão esquerda
+const PALMA_DIREITA := Vector2(110, 100)  ## o mesmo na mão direita
 
 var jogador: Jogador
 
@@ -25,15 +26,18 @@ var _mao_esquerda: TextureRect
 var _mao_direita: TextureRect
 var _vida: ColorRect
 var _folego_vazio: ColorRect
-var _marca: Panel
+var _marca: Panel  ## espaço da mão esquerda (dourado, E)
+var _marca_direita: Panel  ## espaço da mão direita (azul, D)
 var _seta: TextureRect
 var _material_mapa: ShaderMaterial
 var _mapa: MapaLocal
 var _textura_parada: Texture2D
+var _textura_parada_direita: Texture2D
 var _material_maos := ShaderMaterial.new()
 var _icones: Array[TextureRect] = []
 var _contas: Array[Label] = []
 var _na_mao: TextureRect
+var _na_mao_direita: TextureRect
 var _clarao: ColorRect
 var _barra_de_itens: TextureRect
 
@@ -67,25 +71,43 @@ func _process(delta: float) -> void:
 	_mao_esquerda.self_modulate.a = 0.35 if piscando else 1.0
 	_mao_direita.self_modulate.a = 0.35 if piscando else 1.0
 	_marca.position.x = ESPACOS_X[jogador.espaco] - 1
+	_marca_direita.position.x = ESPACOS_X[jogador.espaco_direito] + 1
 	# as mãos balançam com o passo
 	var balanco := jogador.balanco()
 	var golpe := jogador.golpe
 	if golpe.ativo:
-		# no golpe a mão esquerda troca pelos quadros da animação, com o canto
-		# da manga preso no canto da tela, e anda para o meio da tela
+		# no golpe a mão troca pelos quadros da animação, com o canto da manga
+		# preso no canto da tela, e anda para o meio da tela
 		_trocar_textura(_mao_esquerda, golpe.textura())
 		var canto := Vector2(-14.0, size.y + 16.0)  # o mesmo canto de baixo da mão parada
 		_mao_esquerda.position = canto - golpe.ancora() * ESCALA_MAOS + CAMINHO_DO_GOLPE * golpe.avanco()
 	else:
 		_trocar_textura(_mao_esquerda, _textura_parada)
 		_mao_esquerda.position = _base_mao(_mao_esquerda, true) + Vector2(balanco.x, balanco.y) * 9.0
-	# o item do espaço escolhido aparece na palma da mão esquerda
-	var id := jogador.item_na_mao()
+	# a mão direita usa os mesmos quadros do soco, espelhados
+	var golpe_d := jogador.golpe_direito
+	if golpe_d.ativo:
+		_trocar_textura(_mao_direita, golpe_d.textura())
+		_mao_direita.flip_h = true
+		var canto_d := Vector2(size.x + 14.0, size.y + 16.0)
+		var ancora := Vector2(_mao_direita.size.x / ESCALA_MAOS - golpe_d.ancora().x, golpe_d.ancora().y)
+		_mao_direita.position = canto_d - ancora * ESCALA_MAOS + Vector2(-CAMINHO_DO_GOLPE.x, CAMINHO_DO_GOLPE.y) * golpe_d.avanco()
+	else:
+		_trocar_textura(_mao_direita, _textura_parada_direita)
+		_mao_direita.flip_h = false
+		_mao_direita.position = _base_mao(_mao_direita, false) + Vector2(-balanco.x, balanco.y) * 9.0
+	# o item do espaço de cada mão aparece na palma dela
+	var id := jogador.item_na_mao("esquerda")
 	_na_mao.visible = not id.is_empty() and not golpe.ativo
 	if _na_mao.visible:
 		_trocar_textura(_na_mao, Itens.icone(id))
 		_na_mao.position = _mao_esquerda.position + PALMA - _na_mao.size / 2.0
-	_mao_direita.position = _base_mao(_mao_direita, false) + Vector2(-balanco.x, balanco.y) * 9.0
+	var id_d := jogador.item_na_mao("direita")
+	_na_mao_direita.visible = not id_d.is_empty() and not golpe_d.ativo
+	if _na_mao_direita.visible:
+		_trocar_textura(_na_mao_direita, Itens.icone(id_d))
+		_na_mao_direita.flip_h = true
+		_na_mao_direita.position = _mao_direita.position + PALMA_DIREITA - _na_mao_direita.size / 2.0
 
 	_vida.size.x = MIOLO_VIDA.size.x * clampf(jogador.vida / jogador.vida_max, 0.0, 1.0)
 	var falta := 1.0 - clampf(jogador.folego / jogador.folego_max, 0.0, 1.0)
@@ -97,10 +119,11 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_key_input(evento: InputEvent) -> void:
-	# teclas 1 a 9 e 0 escolhem o espaço de itens
+	# teclas 1 a 9 e 0 escolhem o espaço da mão esquerda; com Ctrl, da direita
 	if evento.pressed and not evento.echo and evento.physical_keycode >= KEY_0 and evento.physical_keycode <= KEY_9:
 		var numero: int = evento.physical_keycode - KEY_0
-		jogador.espaco = 9 if numero == 0 else numero - 1
+		var mao := "direita" if evento.ctrl_pressed else "esquerda"
+		jogador.escolher_espaco(mao, 9 if numero == 0 else numero - 1)
 
 
 ## Põe na barra o ícone e a quantidade de cada espaço.
@@ -116,12 +139,19 @@ func _criar_maos() -> void:
 	_mao_esquerda = _figura(self, "mao_esquerda", ESCALA_MAOS)
 	_mao_direita = _figura(self, "mao_direita", ESCALA_MAOS)
 	_textura_parada = _mao_esquerda.texture
+	_textura_parada_direita = _mao_direita.texture
 	_na_mao = TextureRect.new()
 	_na_mao.name = "NaMao"
 	_na_mao.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_na_mao.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_na_mao.material = _material_maos
 	add_child(_na_mao)
+	_na_mao_direita = TextureRect.new()
+	_na_mao_direita.name = "NaMaoDireita"
+	_na_mao_direita.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_na_mao_direita.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_na_mao_direita.material = _material_maos
+	add_child(_na_mao_direita)
 	# as mãos fazem parte do mundo: recebem a luz e a gradação do período do dia
 	_material_maos.shader = SHADER_ATMOSFERA
 	_mao_esquerda.material = _material_maos
@@ -190,16 +220,10 @@ func _criar_barras() -> void:
 		conta.size = Vector2(ESPACO.size.x - 2, 18)
 		itens.add_child(conta)
 		_contas.append(conta)
-	_marca = Panel.new()
-	var borda := StyleBoxFlat.new()
-	borda.bg_color = Color(1, 0.85, 0.4, 0.08)
-	borda.border_color = Color("ffd76a")
-	borda.set_border_width_all(2)
-	_marca.add_theme_stylebox_override("panel", borda)
-	_marca.position = Vector2(ESPACOS_X[0] - 1, ESPACO.position.y)
-	_marca.size = ESPACO.size
-	_marca.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	itens.add_child(_marca)
+	# marcas das mãos: dourada com E (esquerda) e azul com D (direita). No
+	# mesmo espaço, a azul fica por dentro da dourada e as letras não se tapam.
+	_marca = _criar_marca(itens, Color("ffd76a"), "E", 0.0, false)
+	_marca_direita = _criar_marca(itens, Color("5aa9ff"), "D", 2.0, true)
 
 	var folego := _figura(coluna, "barra_folego", 1.0)
 	folego.position = Vector2(-folego.size.x / 2.0, itens.position.y - folego.size.y - 3.0)
@@ -267,6 +291,30 @@ func _criar_minimapa(mapa: MapaLocal) -> void:
 	_seta = _figura(caixa, "minimapa_seta", 1.0)
 	_seta.pivot_offset = _seta.size / 2.0
 	_seta.position = MIOLO_MINIMAPA.get_center() - _seta.size / 2.0
+
+
+func _criar_marca(pai: Control, cor: Color, letra: String, recuo: float, direita: bool) -> Panel:
+	var marca := Panel.new()
+	var borda := StyleBoxFlat.new()
+	borda.bg_color = Color(cor.r, cor.g, cor.b, 0.06)
+	borda.border_color = cor
+	borda.set_border_width_all(2)
+	marca.add_theme_stylebox_override("panel", borda)
+	marca.position = Vector2(ESPACOS_X[0] - 1 + recuo, ESPACO.position.y + recuo)
+	marca.size = ESPACO.size - Vector2(recuo, recuo) * 2.0
+	marca.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pai.add_child(marca)
+	var rotulo := Label.new()
+	rotulo.text = letra
+	# letra simples (a fonte enfeitada deixa o E pequeno parecido com C)
+	rotulo.add_theme_font_size_override("font_size", 12)
+	rotulo.add_theme_color_override("font_color", cor)
+	rotulo.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
+	rotulo.add_theme_constant_override("outline_size", 4)
+	rotulo.position = Vector2(marca.size.x - 9.0 if direita else 2.0, -15.0 - recuo)
+	rotulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marca.add_child(rotulo)
+	return marca
 
 
 ## Onde fica, na tela, o espaço i da barra de itens (o painel do inventário usa).

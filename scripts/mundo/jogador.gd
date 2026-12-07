@@ -65,6 +65,11 @@ func _ready() -> void:
 	_camera.far = 6000.0
 	add_child(_camera)
 	_camera.current = true
+	_camera.near = 0.05
+	var maos := Maos.new()
+	maos.name = "Maos"
+	_camera.add_child(maos)
+	maos.preparar(self)
 	golpe = Golpe.new()
 	golpe.name = "Golpe"
 	golpe.jogador = self

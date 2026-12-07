@@ -17,44 +17,41 @@ extends RefCounted
 ##            isso em árvores e coisas de madeira)}
 ##   constroi o que vira quando, segurando o item, se clica no chão
 ##            (ver Construcao)
-##   na_mao   como a mão segura: {"imagem" (opcional: desenho maior para a
-##            mão; sem ela usa o ícone), "escala", "angulo" (graus), "pega"
-##            (ponto do desenho, de 0 a 1, que fica no meio do punho),
-##            "frente" (opcional: true desenha na frente dos dedos, para
-##            coisas pequenas como a pedra; sem ele, o item passa por trás),
-##            "entre_maos" (itens de duas mãos: distância na tela, ao longo do
-##            cabo, da mão direita até a esquerda)}.
-##            Sem ele, NA_MAO.
+##   modelo   modelo 3D (.glb em modelos/itens/): na mão e no chão
+##   na_mao   como a mão segura: {"giro" (graus em x, y, z, a partir do
+##            item em pé no punho), "desvio" (metros, nos eixos do punho),
+##            "escala", "entre_maos" (itens de duas mãos: metros ao longo do
+##            cabo, da mão direita até a esquerda)}. Sem ele, NA_MAO.
 
 const DADOS := {
 	"linguica": {"nome": "Linguiça", "icone": "res://arte/itens/linguica.png", "pilha": 20, "cura": 10.0,
-		"na_mao": {"imagem": "res://arte/itens/linguica_mao.png", "escala": 2.0, "angulo": -65.0, "pega": Vector2(0.5, 0.5)}},
+		"modelo": "res://modelos/itens/linguica.glb", "na_mao": {"giro": Vector3(-55, 0, 20)}},
 	"madeira": {"nome": "Tora de madeira", "icone": "res://arte/itens/madeira.png", "pilha": 20,
-		"na_mao": {"imagem": "res://arte/itens/madeira_mao.png", "escala": 2.0, "angulo": -10.0, "pega": Vector2(0.5, 0.85), "frente": true}},
+		"modelo": "res://modelos/itens/madeira.glb", "na_mao": {"giro": Vector3(-15, 0, 0)}},
 	"pedra": {"nome": "Pedra", "icone": "res://arte/itens/pedra.png", "pilha": 20,
-		"na_mao": {"imagem": "res://arte/itens/pedra_mao.png", "escala": 2.0, "angulo": 0.0, "pega": Vector2(0.5, 0.85), "frente": true}},
+		"modelo": "res://modelos/itens/pedra.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
 	"madeira_refinada": {"nome": "Madeira refinada", "icone": "res://arte/itens/madeira_refinada.png", "pilha": 20,
-		"na_mao": {"imagem": "res://arte/itens/madeira_refinada_mao.png", "escala": 2.0, "angulo": 0.0, "pega": Vector2(0.5, 0.85), "frente": true}},
+		"modelo": "res://modelos/itens/madeira_refinada.glb", "na_mao": {"giro": Vector3(-20, 0, 0)}},
 	"cabo": {"nome": "Cabo de madeira", "icone": "res://arte/itens/cabo.png", "pilha": 20,
-		"na_mao": {"imagem": "res://arte/itens/cabo_mao.png", "escala": 2.0, "angulo": -20.0, "pega": Vector2(0.5, 0.55)}},
+		"modelo": "res://modelos/itens/cabo.glb", "na_mao": {"giro": Vector3(-30, 0, 0)}},
 	"resina": {"nome": "Resina vegetal", "icone": "res://arte/itens/resina.png", "pilha": 20,
-		"na_mao": {"imagem": "res://arte/itens/resina_mao.png", "escala": 2.0, "angulo": 0.0, "pega": Vector2(0.5, 0.8), "frente": true}},
+		"modelo": "res://modelos/itens/resina.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.045, 0.01)}},
 	"faca": {"nome": "Faca simples", "icone": "res://arte/itens/faca.png", "pilha": 1,
 		"arma": {"dano": 8.0, "recarga": 0.8, "alcance": 1.9, "golpe": "estocada"},
-		"na_mao": {"imagem": "res://arte/itens/faca_mao.png", "escala": 2.0, "angulo": -20.0, "pega": Vector2(0.5, 0.8)}},
+		"modelo": "res://modelos/itens/faca.glb", "na_mao": {"giro": Vector3(-25, 0, 0)}},
 	"machado_de_pedra": {"nome": "Machado de pedra", "icone": "res://arte/itens/machado.png", "pilha": 1, "duas_maos": true,
 		"arma": {"dano": 20.0, "recarga": 1.5, "alcance": 2.9, "golpe": "diagonal", "bonus_madeira": 1.3},
-		"na_mao": {"imagem": "res://arte/itens/machado_mao.png", "escala": 2.0, "angulo": -25.0, "pega": Vector2(0.5, 0.9), "entre_maos": 170.0}},
+		"modelo": "res://modelos/itens/machado_de_pedra.glb", "na_mao": {"entre_maos": 0.34}},
 	"lanca": {"nome": "Lança", "icone": "res://arte/itens/lanca.png", "pilha": 1, "duas_maos": true,
 		"arma": {"dano": 15.0, "recarga": 1.2, "alcance": 3.9, "golpe": "estocada"},
-		"na_mao": {"imagem": "res://arte/itens/lanca_mao.png", "escala": 2.0, "angulo": -52.0, "pega": Vector2(0.5, 0.86), "entre_maos": 200.0}},
+		"modelo": "res://modelos/itens/lanca.glb", "na_mao": {"entre_maos": 0.5}},
 	"bancada": {"nome": "Bancada de trabalho primitiva", "icone": "res://arte/itens/bancada.png", "pilha": 1,
 		"constroi": "bancada",
-		"na_mao": {"imagem": "res://arte/itens/bancada_mao.png", "escala": 2.0, "angulo": 0.0, "pega": Vector2(0.5, 0.9), "frente": true}},
+		"modelo": "res://modelos/itens/bancada.glb", "na_mao": {"giro": Vector3(0, 0, 0), "escala": 0.25, "desvio": Vector3(0, 0.05, 0)}},
 }
 
 ## Jeito de segurar quando o item não diz o seu.
-const NA_MAO := {"escala": 2.5, "angulo": -70.0, "pega": Vector2(0.5, 0.5)}
+const NA_MAO := {"giro": Vector3(-20, 0, 0)}
 
 const TEMPO_NO_CHAO := 300.0  ## segundos até um item largado sumir (5 minutos)
 
@@ -75,11 +72,6 @@ static func jeito_na_mao(id: String) -> Dictionary:
 	return dados(id).get("na_mao", NA_MAO)
 
 
-## Desenho do item na mão: o próprio, se houver, ou o ícone.
-static func imagem_na_mao(id: String) -> Texture2D:
-	var caminho: String = jeito_na_mao(id).get("imagem", "")
-	if caminho.is_empty():
-		return icone(id)
-	if not _icones.has(caminho):
-		_icones[caminho] = load(caminho)
-	return _icones[caminho]
+## Modelo 3D do item.
+static func modelo(id: String) -> String:
+	return dados(id).get("modelo", "res://modelos/itens/pedra.glb")

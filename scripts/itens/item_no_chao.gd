@@ -3,7 +3,7 @@ extends Node3D
 ## Item largado no chão. Cai, quica, fica balançando de leve, vai para a
 ## barra quando o jogador encosta e some sozinho depois de 5 minutos.
 
-const TAMANHO := 0.42  ## metros de largura do desenho
+const TAMANHO := 0.7  ## maior tamanho (metros) de um item no chão; o maior que isso encolhe
 const ALCANCE_DE_PEGAR := 1.4
 
 var id := ""
@@ -15,24 +15,30 @@ var restante := Itens.TEMPO_NO_CHAO  ## segundos até sumir
 var _velocidade := Vector3.ZERO
 var _no_chao := false
 var _tempo := 0.0
-var _visual: MeshInstance3D
-var _material := ShaderMaterial.new()
+var _visual: Node3D
 
 
 func _ready() -> void:
-	var textura := Itens.icone(id)
-	var quadro := QuadMesh.new()
-	quadro.size = Vector2(TAMANHO, TAMANHO * textura.get_height() / float(textura.get_width()))
-	quadro.center_offset = Vector3(0.0, quadro.size.y / 2.0, 0.0)
-	_material.shader = preload("res://shaders/sprite_ser.gdshader")
-	_material.set_shader_parameter("textura", textura)
-	_material.set_shader_parameter("meio", quadro.size.y * 0.5)
-	quadro.material = _material
-	_visual = MeshInstance3D.new()
-	_visual.mesh = quadro
-	_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# o item deitado no chão, girando devagar; coisas grandes ficam menores
+	var modelo := Modelo.cena(Itens.modelo(id))
+	modelo.rotation.x = PI / 2.0 if not Itens.dados(id).has("constroi") else 0.0
+	var caixa := _tamanho(modelo)
+	modelo.scale = Vector3.ONE * minf(1.0, TAMANHO / maxf(caixa, 0.01))
+	_visual = Node3D.new()
+	_visual.add_child(modelo)
 	add_child(_visual)
 	_tempo = randf() * TAU
+
+
+## Maior lado do modelo, em metros.
+func _tamanho(no: Node) -> float:
+	var maior := 0.0
+	if no is MeshInstance3D:
+		var c := (no as MeshInstance3D).get_aabb()
+		maior = maxf(c.size.x, maxf(c.size.y, c.size.z))
+	for filho in no.get_children():
+		maior = maxf(maior, _tamanho(filho))
+	return maior
 
 
 ## Joga o item para cima e para um lado, como se tivesse caído do bicho.
@@ -62,7 +68,8 @@ func _physics_process(delta: float) -> void:
 			ponto = ponto.normalized() * chao
 			_no_chao = true
 		_por_em(ponto)
-	_visual.position.y = 0.06 + sin(_tempo * 2.5) * 0.04 if _no_chao else 0.0
+	_visual.position.y = 0.12 + sin(_tempo * 2.5) * 0.04 if _no_chao else 0.0
+	_visual.rotation.y = _tempo * 0.8
 	# nos últimos 20 segundos pisca, avisando que vai sumir
 	_visual.visible = restante > 20.0 or fmod(restante, 0.5) > 0.2
 

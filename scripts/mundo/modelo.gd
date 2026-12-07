@@ -35,6 +35,37 @@ static func malha(caminho: String, balanco := 0.0) -> Mesh:
 	return copia
 
 
+## O modelo inteiro (com as partes, se tiver), já com os materiais do estilo.
+## Cada chamada devolve uma cópia nova, para pôr na cena.
+static func cena(caminho: String) -> Node3D:
+	var raiz: Node3D = (load(caminho) as PackedScene).instantiate()
+	_trocar_materiais(raiz)
+	return raiz
+
+
+static func _trocar_materiais(no: Node) -> void:
+	if no is MeshInstance3D:
+		var malha := no as MeshInstance3D
+		for i in malha.mesh.get_surface_count():
+			var antigo := malha.mesh.surface_get_material(i)
+			var nome := antigo.resource_name if antigo != null else ""
+			malha.set_surface_override_material(i, _material(nome.begins_with("brilho")))
+	for filho in no.get_children():
+		_trocar_materiais(filho)
+
+
+static var _comuns := {}
+
+
+static func _material(brilha: bool) -> ShaderMaterial:
+	if not _comuns.has(brilha):
+		var material := ShaderMaterial.new()
+		material.shader = SHADER
+		material.set_shader_parameter("brilha", brilha)
+		_comuns[brilha] = material
+	return _comuns[brilha]
+
+
 static func _achar_malha(no: Node) -> Mesh:
 	if no is MeshInstance3D:
 		return (no as MeshInstance3D).mesh

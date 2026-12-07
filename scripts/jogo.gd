@@ -98,7 +98,6 @@ func _process(delta: float) -> void:
 	_gradacao.set_shader_parameter("saturacao", atmosfera.saturacao)
 	_gradacao.set_shader_parameter("contraste", atmosfera.contraste)
 	_gradacao.set_shader_parameter("brilho", atmosfera.brilho)
-	_hud.aplicar_atmosfera(atmosfera)
 	# com algum painel de depuração aberto, o mouse fica solto para clicar nele
 	var solto := _painel_aberto()
 	if solto != (Input.mouse_mode == Input.MOUSE_MODE_VISIBLE):

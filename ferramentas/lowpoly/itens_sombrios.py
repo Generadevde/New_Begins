@@ -1,0 +1,283 @@
+"""Braços em primeira pessoa e itens do New Begins, no estilo sombrio.
+
+Braços: braco_esquerdo.glb e braco_direito.glb, cada um com três partes:
+"antebraco" (com a manga), "aberta" e "fechada" (a mão). A origem é o meio
+do punho fechado; o antebraço vai para trás (-Y no Blender = para a câmera).
+
+Itens: cada um com a pega na origem e o cabo em pé (Z no Blender). O que
+corta (gume, ponta) fica para cima ou para a frente (+Y).
+
+Uso: python3 itens_sombrios.py <pasta_de_saida> [peças...]
+"""
+import math
+import os
+import random
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy  # antes de bmesh
+import bmesh
+from mathutils import Matrix, Vector
+
+import modelos as m
+import sombrio as s
+from flora_sombria import cozinhar
+from seres_sombrios import Corpo
+
+SAIDA = sys.argv[1] if len(sys.argv) > 1 else "itens"
+os.makedirs(SAIDA, exist_ok=True)
+
+PELE = ["#9a7b68", "#8a6d5c", "#a58671"]
+MANGA = "#3b3530"
+
+
+def exportar_tudo(nome):
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.export_scene.gltf(filepath=os.path.join(SAIDA, nome + ".glb"), use_selection=True, export_format="GLB",
+                              export_vertex_color="ACTIVE", export_all_vertex_colors=False,
+                              export_normals=True, export_apply=True)
+    print(nome, "pronto", flush=True)
+
+
+def caixa(tam, centro, rx=0.0, ry=0.0, rz=0.0):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    m.bm_transformar(bm, Matrix.Diagonal((tam[0], tam[1], tam[2], 1)))
+    m.bm_transformar(bm, Matrix.Rotation(rx, 4, "X") @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Rotation(rz, 4, "Z"))
+    m.bm_transformar(bm, Matrix.Translation(Vector(centro)))
+    return s.facetado(bm)
+
+
+# ---------------------------------------------------------------- braços
+def braco(lado):
+    """lado = 1: braço esquerdo (o polegar fica do lado de dentro, +X)."""
+    m.limpar()
+    pele = [s.mat("pele%d" % i, c, 0.85) for i, c in enumerate(PELE)]
+    manga = s.mat("manga", MANGA, 0.98)
+    unha = s.mat("unha", "#b39a8a", 0.7)
+    C = Corpo()
+    C.parte("antebraco", (0, 0, 0))
+    C.parte("aberta", (0, 0, 0), "antebraco")
+    C.parte("fechada", (0, 0, 0), "antebraco")
+    L = lado
+    # antebraço: do pulso para trás, com a manga no fim
+    pulso = Vector((-0.005 * L, -0.06, -0.005))
+    cotovelo = Vector((-0.04 * L, -0.42, -0.07))
+    C.por("antebraco", m.objeto("braco", s.tubo([pulso, pulso.lerp(cotovelo, 0.5), cotovelo], [0.036, 0.046, 0.05], 6, 0.06, 1), pele[0]))
+    C.por("antebraco", m.objeto("manga", s.tubo([pulso.lerp(cotovelo, 0.45), pulso.lerp(cotovelo, 0.5), cotovelo + Vector((0, -0.25, -0.04))],
+                                                [0.058, 0.062, 0.07], 7, 0.12, 2), manga))
+    # mão fechada: punho em volta da pega (a origem), dedos dobrados na frente
+    C.por("fechada", m.objeto("palma", caixa((0.075, 0.09, 0.1), (-0.035 * L, -0.025, 0.0)), pele[0]))
+    for i in range(4):
+        z = 0.035 - i * 0.024
+        C.por("fechada", m.objeto("dedo", caixa((0.05, 0.03, 0.022), (0.002 * L, 0.03, z), rz=0.15 * L), pele[(i + 1) % 3]))
+        C.por("fechada", m.objeto("dobra", caixa((0.03, 0.028, 0.02), (0.03 * L, 0.012, z)), pele[i % 3]))
+    C.por("fechada", m.objeto("polegar", s.tubo([Vector((0.0, -0.05, 0.05)), Vector((0.03 * L, -0.01, 0.055)), Vector((0.035 * L, 0.025, 0.045))],
+                                               [0.017, 0.015, 0.012], 5, 0.05, 3), pele[1]))
+    # mão aberta: relaxada, dedos para a frente, curvados de leve
+    C.por("aberta", m.objeto("palma", caixa((0.03, 0.1, 0.09), (-0.01 * L, -0.02, 0.0), rz=0.1 * L), pele[0]))
+    for i in range(4):
+        z = 0.034 - i * 0.023
+        comp = [0.075, 0.085, 0.08, 0.065][i]
+        a = Vector((-0.005 * L, 0.03, z))
+        b = a + Vector((0.012 * L, comp * 0.55, -0.004))
+        c = b + Vector((0.022 * L, comp * 0.45, -0.012))
+        C.por("aberta", m.objeto("dedo", s.tubo([a, b, c], [0.011, 0.0095, 0.008], 5, 0.05, 10 + i), pele[(i + 1) % 3]))
+        C.por("aberta", m.objeto("unha", s.pedra(0.006, c + Vector((0.004 * L, 0, 0.004)), (1, 1.2, 0.5), 20 + i, 0), unha))
+    C.por("aberta", m.objeto("polegar", s.tubo([Vector((0.01 * L, -0.04, 0.035)), Vector((0.035 * L, -0.005, 0.045)), Vector((0.045 * L, 0.03, 0.04))],
+                                              [0.016, 0.013, 0.01], 5, 0.05, 30), pele[1]))
+    C.montar("antebraco")
+    exportar_tudo("braco_" + ("esquerdo" if L > 0 else "direito"))
+
+
+# ---------------------------------------------------------------- itens
+def junta_e_cozinha(nome, partes):
+    ob = m.juntar(nome, partes)
+    cozinhar(ob, None, nome)
+
+
+def faca():
+    m.limpar()
+    madeira = s.mat("cabo", "#4a3a2e")
+    pedra = s.mat("lasca", "#3e4045", 0.8)
+    fio = s.mat("fio", "#62656b", 0.6)
+    couro = s.mat("couro", "#3a3028")
+    p = []
+    p.append(m.objeto("cabo", s.tubo([(0, 0, -0.07), (0, 0, 0.0), (0, 0, 0.06)], [0.016, 0.018, 0.017], 6, 0.08, 1), madeira))
+    for z in (0.03, 0.05):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=0.021, radius2=0.021, depth=0.012)
+        m.bm_transformar(bm, Matrix.Translation((0, 0, z)))
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.006)
+        p.append(m.objeto("amarra", s.facetado(bm), couro))
+    lamina = [(-0.022, 0.0), (0.024, 0.0), (0.028, 0.06), (0.02, 0.1), (0.024, 0.14), (0.012, 0.19), (0.0, 0.23), (-0.012, 0.17), (-0.02, 0.09)]
+    bm = m.bm_perfil(lamina, 0.012)
+    rnd = random.Random(2)
+    for v in bm.verts:
+        v.co.y *= 0.5 + 0.5 * abs(v.co.x) / 0.03
+        v.co += Vector((rnd.uniform(-1, 1), 0, rnd.uniform(-1, 1))) * 0.002
+    m.bm_transformar(bm, Matrix.Translation((0, 0, 0.055)) @ Matrix.Rotation(math.pi / 2, 4, "Z"))
+    p.append(m.objeto("lamina", s.facetado(bm), pedra))
+    bm = m.bm_perfil([(0.018, 0.02), (0.026, 0.06), (0.018, 0.1), (0.022, 0.14), (0.011, 0.19), (0.0, 0.225), (0.008, 0.18), (0.014, 0.1)], 0.006)
+    m.bm_transformar(bm, Matrix.Translation((0, 0, 0.055)) @ Matrix.Rotation(math.pi / 2, 4, "Z"))
+    p.append(m.objeto("fio", s.facetado(bm), fio))
+    junta_e_cozinha("faca", p)
+
+
+def machado():
+    ob = s.machado()  # o machado aprovado (cabo de 0 a 0,98 m)
+    # pega: a mão direita fica perto do fim do cabo; o gume vira para a frente
+    for v in ob.data.vertices:
+        v.co.z -= 0.12
+        v.co = Matrix.Rotation(math.pi / 2, 3, "Z") @ v.co
+    cozinhar(ob, None, "machado_de_pedra")
+
+
+def lanca():
+    m.limpar()
+    madeira = s.mat("haste", "#4f3e30")
+    madeira2 = s.mat("haste2", "#5d4a39")
+    pedra = s.mat("ponta", "#3b3d42", 0.8)
+    fio = s.mat("fio", "#5f6268", 0.6)
+    couro = s.mat("couro", "#3a3028")
+    resina = s.brilho("resina", "#4fd86a", 0.9)
+    p = []
+    pts = [(0, 0, -0.35), (0.006, 0, 0.3), (-0.004, 0.003, 0.9), (0.005, 0, 1.45), (0, 0, 1.75)]
+    p.append(m.objeto("haste", s.tubo(pts, [0.022, 0.021, 0.02, 0.019, 0.018], 6, 0.08, 1), madeira))
+    for i, z in enumerate((0.2, 0.75, 1.2)):
+        p.append(m.objeto("no", s.pedra(0.011, (0.019, 0, z), (1, 1, 1.5), 2 + i, 0.2), madeira2))
+    ponta = [(-0.04, 0.0), (0.04, 0.0), (0.05, 0.08), (0.036, 0.14), (0.042, 0.2), (0.016, 0.3), (0.0, 0.34), (-0.02, 0.27), (-0.044, 0.15), (-0.034, 0.09)]
+    bm = m.bm_perfil(ponta, 0.03)
+    rnd = random.Random(5)
+    for v in bm.verts:
+        v.co.y *= max(0.15, 1 - abs(v.co.x) / 0.05)
+        v.co += Vector((rnd.uniform(-1, 1), 0, rnd.uniform(-1, 1))) * 0.003
+    m.bm_transformar(bm, Matrix.Translation((0, 0, 1.7)))
+    p.append(m.objeto("ponta", s.facetado(bm), pedra))
+    bm = m.bm_perfil([(0.032, 0.05), (0.05, 0.08), (0.036, 0.14), (0.042, 0.2), (0.016, 0.3), (0.0, 0.34), (0.006, 0.28), (0.022, 0.2), (0.026, 0.12)], 0.012)
+    m.bm_transformar(bm, Matrix.Translation((0, 0, 1.7)))
+    p.append(m.objeto("fio", s.facetado(bm), fio))
+    for i, z in enumerate((1.68, 1.71, 1.74)):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=0.03, radius2=0.03, depth=0.02)
+        m.bm_transformar(bm, Matrix.Rotation(0.2 * (1 if i % 2 else -1), 4, "X") @ Matrix.Translation((0, 0, 0)))
+        m.bm_transformar(bm, Matrix.Translation((0, 0, z)))
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.008)
+        p.append(m.objeto("amarra", s.facetado(bm), couro))
+    p.append(m.objeto("resina", s.pedra(0.013, (0.03, -0.02, 1.69), (1, 0.6, 1.5), 9, 0.2), resina))
+    junta_e_cozinha("lanca", p)
+
+
+def linguica():
+    m.limpar()
+    tons = [s.mat("l0", "#6b3a30"), s.mat("l1", "#5a3028"), s.mat("l2", "#7a4436")]
+    barbante = s.mat("barbante", "#8a7d68")
+    p = []
+    pts = [Vector((0.06 * math.sin(a), 0.0, -0.09 + 0.06 * a)) for a in (0.0, 0.7, 1.4, 2.1, 2.9)]
+    ob = m.objeto("gomo", s.tubo(pts, [0.02, 0.028, 0.03, 0.028, 0.02], 7, 0.08, 1), tons[0])
+    for mt in tons[1:]:
+        ob.data.materials.append(mt)
+    rnd = random.Random(3)
+    for f in ob.data.polygons:
+        f.material_index = rnd.randrange(3)
+    p.append(ob)
+    for pt in (pts[0], pts[-1]):
+        p.append(m.objeto("no", s.pedra(0.01, pt + Vector((0, 0, -0.012 if pt.z < 0 else 0.012)), (1, 1, 1.2), 4, 0.2), barbante))
+    junta_e_cozinha("linguica", p)
+
+
+def tora():
+    m.limpar()
+    casca = s.mat("casca", "#3a302b")
+    miolo = s.mat("miolo", "#8a7458")
+    anel = s.mat("anel", "#6e5a44")
+    p = []
+    p.append(m.objeto("tora", s.tubo([(0, 0, -0.17), (0.005, 0, 0.0), (0, 0, 0.17)], [0.07, 0.075, 0.068], 7, 0.12, 1, fechar=False), casca))
+    for z, r in ((-0.17, 0.07), (0.17, 0.068)):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=7, radius1=r * 0.95, radius2=r * 0.95, depth=0.004)
+        m.bm_transformar(bm, Matrix.Translation((0, 0, z)))
+        p.append(m.objeto("ponta", s.facetado(bm), miolo))
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=r * 0.45, radius2=r * 0.45, depth=0.006)
+        m.bm_transformar(bm, Matrix.Translation((0, 0, z)))
+        p.append(m.objeto("anel", s.facetado(bm), anel))
+    p.append(m.objeto("galho", s.tubo([(0.06, 0, 0.05), (0.1, 0.01, 0.09), (0.12, 0.0, 0.12)], [0.015, 0.01, 0.004], 4, 0.1, 5), casca))
+    junta_e_cozinha("madeira", p)
+
+
+def pedra_item():
+    m.limpar()
+    tons = [s.mat("r%d" % i, c, 0.9) for i, c in enumerate(["#45474b", "#3a3c40", "#505256"])]
+    ob = m.objeto("pedra", s.facetado(s.pedra(0.055, (0, 0, 0.0), (1.1, 0.9, 0.85), 61, 0.3)), tons[0])
+    for mt in tons[1:]:
+        ob.data.materials.append(mt)
+    rnd = random.Random(62)
+    for f in ob.data.polygons:
+        f.material_index = rnd.randrange(3)
+    cozinhar(ob, None, "pedra")
+
+
+def tabua():
+    m.limpar()
+    tons = [s.mat("t0", "#6b5440"), s.mat("t1", "#5c4836"), s.mat("t2", "#76604a")]
+    p = []
+    for i, x in enumerate((-0.035, 0.0, 0.035)):
+        p.append(m.objeto("tabua", caixa((0.032, 0.018, 0.32), (x, 0.0, 0.0), ry=0.03 * (i - 1)), tons[i]))
+    junta_e_cozinha("madeira_refinada", p)
+
+
+def cabo():
+    m.limpar()
+    madeira = s.mat("cabo", "#5d4a39")
+    p = [m.objeto("cabo", s.tubo([(0, 0, -0.16), (0.004, 0, 0.0), (-0.003, 0, 0.16)], [0.014, 0.016, 0.013], 6, 0.08, 1), madeira)]
+    junta_e_cozinha("cabo", p)
+
+
+def resina():
+    m.limpar()
+    brilho = s.brilho("resina", "#4fd86a", 1.4)
+    escura = s.mat("casca", "#2c4a30")
+    p = [m.objeto("gota", s.facetado(s.pedra(0.035, (0, 0, 0.0), (1, 0.9, 1.3), 71, 0.25)), brilho),
+         m.objeto("gota2", s.facetado(s.pedra(0.02, (0.03, 0.01, -0.025), (1, 1, 1.2), 72, 0.25)), brilho),
+         m.objeto("casca", s.facetado(s.pedra(0.024, (-0.025, -0.01, -0.03), (1.2, 1, 0.6), 73, 0.3)), escura)]
+    junta_e_cozinha("resina", p)
+
+
+def bancada():
+    m.limpar()
+    tampo = [s.mat("b0", "#5c4a3a"), s.mat("b1", "#4e3f31"), s.mat("b2", "#665240")]
+    perna = s.mat("perna", "#3e3229")
+    corda = s.mat("corda", "#6e6250")
+    pedra_m = s.mat("pedra", "#45474b")
+    resina_m = s.brilho("resina", "#4fd86a", 1.0)
+    p = []
+    for i, y in enumerate((-0.2, 0.0, 0.2)):
+        p.append(m.objeto("tabua", caixa((1.15, 0.19, 0.07), (0.0, y, 0.84), rx=0.01 * (i - 1)), tampo[i]))
+    for x in (-0.48, 0.48):
+        for y in (-0.22, 0.22):
+            p.append(m.objeto("perna", s.tubo([(x, y, 0.8), (x + 0.03 * math.copysign(1, x), y + 0.02 * math.copysign(1, y), 0.4), (x + 0.06 * math.copysign(1, x), y + 0.04 * math.copysign(1, y), 0.0)],
+                                              [0.045, 0.042, 0.048], 6, 0.12, int(10 + x * 10 + y * 10)), perna))
+    for x in (-0.48, 0.48):
+        p.append(m.objeto("travessa", s.tubo([(x + 0.03 * math.copysign(1, x), -0.24, 0.35), (x + 0.03 * math.copysign(1, x), 0.24, 0.35)], [0.025, 0.025], 5, 0.1, 30), perna))
+        for z in (0.78, 0.82):
+            bm = bmesh.new()
+            bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=0.055, radius2=0.055, depth=0.02)
+            m.bm_transformar(bm, Matrix.Translation((x, 0.22, z)))
+            bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.01)
+            p.append(m.objeto("corda", s.facetado(bm), corda))
+    # em cima: uma pedra de bater, lascas e um potinho de resina
+    p.append(m.objeto("bigorna", s.facetado(s.pedra(0.13, (0.3, 0.05, 0.95), (1.3, 1, 0.6), 41, 0.25)), pedra_m))
+    for i in range(3):
+        p.append(m.objeto("lasca", s.facetado(s.pedra(0.03, (0.05 + i * 0.07, -0.15, 0.89), (1.3, 1, 0.5), 50 + i, 0.3)), pedra_m))
+    p.append(m.objeto("pote", s.tubo([(-0.35, 0.1, 0.875), (-0.35, 0.1, 0.93), (-0.35, 0.1, 0.98)], [0.06, 0.065, 0.055], 6, 0.1, 60), perna))
+    p.append(m.objeto("resina", s.facetado(s.pedra(0.045, (-0.35, 0.1, 0.975), (1, 1, 0.4), 61, 0.1)), resina_m))
+    junta_e_cozinha("bancada", p)
+
+
+PECAS = {"bracos": lambda: (braco(1), braco(-1)), "faca": faca, "machado": machado, "lanca": lanca, "linguica": linguica,
+         "madeira": tora, "pedra": pedra_item, "madeira_refinada": tabua, "cabo": cabo, "resina": resina, "bancada": bancada}
+
+if __name__ == "__main__":
+    for nome in sys.argv[2:] or list(PECAS):
+        PECAS[nome]()

@@ -3,7 +3,7 @@ extends Node
 ## Golpes do jogador. Cada golpe é uma linha da tabela GOLPES: os quadros da
 ## animação e quanto dura cada um, em que quadro o golpe pega, dano, alcance e
 ## quanto fôlego gasta. Aqui fica só a lógica (quando pega e em quê); quem
-## desenha a mão é o HUD, que lê `quadro` e `avanco()`.
+## mexe os braços é Maos, que lê `avanco()` e `estilo()`.
 ##
 ## Para algo poder levar golpe (bicho, pessoa, objeto), basta ser um Node3D no
 ## grupo "atingivel", com `raio_do_corpo` e a função
@@ -16,10 +16,6 @@ signal acertou(o_que: String, ponto: Vector3)
 
 const GOLPES := {
 	"soco": {
-		"quadros": "res://arte/hud/soco_%02d.png",
-		## ponto da imagem que fica preso no canto da tela: o canto de baixo da
-		## manga original (ver ferramentas/tratar_golpes.py)
-		"ancora": Vector2(70, 122),
 		"duracoes": [0.04, 0.04, 0.05, 0.05, 0.05, 0.09, 0.06, 0.08],
 		"impacto": 5,  ## quadro (contando do zero) em que o golpe pega
 		"dano": 5.0,
@@ -50,7 +46,6 @@ var _pegou := false
 var _proximo := ""  ## golpe pedido enquanto o atual terminava
 var _proximo_dados := {}
 var _atual := {}
-var _texturas := {}
 
 
 ## A linha de golpe de uma arma, montada com os números dela em Itens.
@@ -89,22 +84,9 @@ func comecar(qual: String, dados_da_vez := {}) -> void:
 	_pegou = false
 
 
-## Golpe com arma (a mão continua fechada na arma; quem mexe é o HUD).
+## Golpe com arma (a mão continua fechada na arma).
 func com_arma() -> bool:
 	return ativo and _atual.has("arma")
-
-
-## Textura do quadro atual da animação.
-func textura() -> Texture2D:
-	var chave := "%s_%d" % [nome, quadro]
-	if not _texturas.has(chave):
-		_texturas[chave] = load(_atual["quadros"] % (quadro + 1))
-	return _texturas[chave]
-
-
-## Ponto da imagem do quadro que fica preso no canto da tela.
-func ancora() -> Vector2:
-	return _atual["ancora"]
 
 
 ## Quanto a mão está avançada para o meio da tela agora (0 a 1), suave entre

@@ -16,7 +16,7 @@ diversão, devagar e aos poucos.
 | W A S D ou setas | Andar |
 | Shift | Correr (gasta fôlego, a barra azul) |
 | Espaço | Pular (dá para subir em árvore caída e na bancada) |
-| Botão esquerdo / direito | Cada botão é uma mão (esquerda / direita). A mão que segura bloco, peça ou comida usa (põe, constrói, come); a outra bate e quebra, com a arma ou ferramenta dela ou no soco |
+| Botão esquerdo / direito | Cada botão é uma mão (esquerda / direita). A mão que segura bloco, peça ou comida usa (põe, constrói, come); a outra bate e quebra, com a arma ou ferramenta dela ou no soco; segurando o botão ela continua batendo |
 | Botão da mão livre (o direito, ou o esquerdo se a direita estiver com bloco) mirando algo | Abre a bancada, abre e fecha a porteira, pega ovo do ninho, pega pedra |
 | Bater no chão | Quebra bloco a bloco (1 m): o bloco vai rachando, solta lascas e estoura quando sai. A mão vazia tira terra devagar, a pá tira terra, areia e argila num golpe, a picareta quebra pedra e carvão |
 | Segurando terra, areia, argila, pedra ou carvão | O botão dessa mão põe um bloco dele onde se mira |
@@ -59,7 +59,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.9.0)
+## Catálogo do jogo (versão 0.9.1)
 
 Gerado sozinho a partir do código a cada versão publicada.
 

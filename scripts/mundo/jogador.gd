@@ -192,6 +192,34 @@ func clicar(mao: String) -> void:
 	golpear(mao)
 
 
+## Botão seguro: a mão que bate e quebra emenda um golpe no outro (não põe
+## bloco, não come e não mexe em nada; isso é só no clique).
+func segurar(mao: String) -> void:
+	if not vivo or _de_usar(item_na_mao(mao)):
+		return
+	var id := item_na_mao(mao)
+	var qual := golpe_da(mao)
+	if not id.is_empty() and Itens.dados(id).get("duas_maos", false):
+		qual = golpe
+	if qual.ativo:
+		return
+	# a mão livre mirando bancada, porteira etc. não sai batendo nelas
+	var quem_mexe := "esquerda" if _de_usar(item_na_mao("direita")) else "direita"
+	if mao == quem_mexe and _algo_para_mexer():
+		return
+	golpear(mao)
+
+
+## Tem algo na mira em que a mão livre mexe (e não bate)?
+func _algo_para_mexer() -> bool:
+	if bancada_na_mira() != null:
+		return true
+	if Construcao.porteira_na_mira(self, _camera.global_position, -_camera.global_basis.z) != null:
+		return true
+	var ninho := _ninho_na_mira()
+	return ninho != null and ninho.ovos > 0
+
+
 ## O item é de usar (bloco, peça, comida), e não de bater?
 func _de_usar(id: String) -> bool:
 	if id.is_empty():

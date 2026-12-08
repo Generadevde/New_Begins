@@ -104,6 +104,11 @@ func _process(delta: float) -> void:
 	var solto := _painel_aberto()
 	if solto != (Input.mouse_mode == Input.MOUSE_MODE_VISIBLE):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if solto else Input.MOUSE_MODE_CAPTURED
+	# segurando o botão, a mão que quebra continua batendo
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not _mundo.carregando and not _mundo.modo_construcao.arrastando():
+		for mao: String in _segurando:
+			if _segurando[mao]:
+				_mundo.jogador.segurar(mao)
 	if not _mundo.carregando:
 		_ate_salvar -= delta
 		if _ate_salvar <= 0.0:
@@ -111,8 +116,13 @@ func _process(delta: float) -> void:
 			Salvamento.salvar(_mundo)
 
 
+var _segurando := {"esquerda": false, "direita": false}  ## botões apertados agora
+
+
 func _input(evento: InputEvent) -> void:
 	var preso := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if evento is InputEventMouseButton and evento.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		_segurando["esquerda" if evento.button_index == MOUSE_BUTTON_LEFT else "direita"] = evento.pressed and preso
 	if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_TAB:
 		if not _mundo.carregando and _mundo.jogador.vivo:
 			_inventario.alternar()

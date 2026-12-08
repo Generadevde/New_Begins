@@ -16,11 +16,13 @@ diversão, devagar e aos poucos.
 | W A S D ou setas | Andar |
 | Shift | Correr (gasta fôlego, a barra azul) |
 | Espaço | Pular (dá para subir em árvore caída e na bancada) |
-| Botão esquerdo | Ataca e cava, sempre: com arma ou ferramenta na mão golpeia com ela, senão dá soco (mesmo segurando um bloco) |
-| Botão direito | Usa: põe bloco, constrói, come, pega pedra, abre a bancada |
-| Bater no chão | Cava bloco a bloco (1 m; o contorno mostra qual sai): a mão vazia tira terra devagar, a pá tira terra, areia e argila num golpe, a picareta quebra pedra e carvão |
-| Segurando terra, areia, argila, pedra ou carvão | O botão direito põe um bloco dele onde se mira (o contorno mostra onde) |
-| Segurando uma peça (piso, parede, teto, telhado) | Mostra onde ela vai (verde pode, vermelho não); o botão direito constrói, encaixando na grade das peças perto |
+| Botão esquerdo / direito | Cada botão é uma mão (esquerda / direita). A mão que segura bloco, peça ou comida usa (põe, constrói, come); a outra bate e quebra, com a arma ou ferramenta dela ou no soco |
+| Botão da mão livre (o direito, ou o esquerdo se a direita estiver com bloco) mirando algo | Abre a bancada, abre e fecha a porteira, pega ovo do ninho, pega pedra |
+| Bater no chão | Quebra bloco a bloco (1 m): o bloco vai rachando, solta lascas e estoura quando sai. A mão vazia tira terra devagar, a pá tira terra, areia e argila num golpe, a picareta quebra pedra e carvão |
+| Segurando terra, areia, argila, pedra ou carvão | O botão dessa mão põe um bloco dele onde se mira |
+| Segurando uma peça (piso, parede, teto, telhado) | Mostra onde ela vai (verde pode, vermelho não); o botão dessa mão constrói, encaixando na grade das peças perto |
+| Segurando cerca ou porteira | Põe num bloco de ar, como um bloco; as cercas se ligam sozinhas umas às outras, às porteiras e aos blocos do lado |
+| B | Modo construção: com bloco, cerca ou porteira na mão, segure o botão esquerdo e arraste a mira para fazer um plano (piso, fileira, parede); R gira o plano; soltar põe tudo de uma vez; o botão direito cancela; B de novo sai |
 | Andando contra um degrau de um bloco | Pula sozinho |
 | Bater numa construção | Desmonta e devolve o item (bancada, tocha e peças) |
 | Botão direito na bancada | Abre a criação da bancada (4 espaços), segurando o que for |
@@ -47,7 +49,7 @@ Em **Novo Mundo**, antes de **Começar**, dá para ligar o **Modo dev**:
 | F9 | Painel com o controle deslizante da hora |
 | F10 | Painel do planeta: semente, pedaços, desempenho e mapas |
 | V | Pressa: andar 25 vezes mais rápido |
-| B / N | Fazer nascer um porco / um bando de esqueletos à frente |
+| J / N | Fazer nascer um porco / um bando de esqueletos à frente |
 
 ## Jogo pronto para Linux
 
@@ -57,7 +59,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.8.1)
+## Catálogo do jogo (versão 0.9.0)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -283,7 +285,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Criação:** 1 Tora de madeira → 2 Madeira refinada.
-- **Serve para criar:** Cabo de madeira, Bancada de trabalho primitiva, Piso de madeira, Parede de madeira, Teto de madeira, Telhado de madeira, Telhado de pedra.
+- **Serve para criar:** Cabo de madeira, Bancada de trabalho primitiva, Piso de madeira, Parede de madeira, Teto de madeira, Telhado de madeira, Cerca de madeira, Porteira de madeira, Telhado de pedra.
 
 #### Cabo de madeira
 
@@ -291,7 +293,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Criação:** 1 Madeira refinada → 4 Cabo de madeira.
-- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Teto de madeira, Machado de pedra, Lança.
+- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Teto de madeira, Cerca de madeira, Porteira de madeira, Machado de pedra, Lança.
 
 #### Resina vegetal
 
@@ -299,7 +301,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Onde achar:** Quebrando os arbustos (2 a 4 por arbusto).
-- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Telhado de madeira, Machado de pedra, Lança.
+- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Telhado de madeira, Porteira de madeira, Machado de pedra, Lança.
 
 #### Faca simples
 
@@ -391,6 +393,20 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
 - **Criação:** 2 Madeira refinada → 1 Piso de madeira (só na bancada).
+
+#### Cerca de madeira
+
+<img src="arte/itens/cerca_madeira.png" width="64" alt="Cerca de madeira">
+
+- Empilha até 20; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 1 Madeira refinada + 2 Cabo de madeira → 3 Cerca de madeira (só na bancada).
+
+#### Porteira de madeira
+
+<img src="arte/itens/porteira_madeira.png" width="64" alt="Porteira de madeira">
+
+- Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 2 Madeira refinada + 1 Cabo de madeira + 1 Resina vegetal → 1 Porteira de madeira (só na bancada).
 
 #### Piso de pedra
 

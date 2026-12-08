@@ -58,6 +58,9 @@ var pressa := 1.0  ## multiplica a velocidade (ferramenta do modo dev para cruza
 var _camera: Camera3D
 var _olhar := 0.0
 var _passo := 0.0
+var _balanco := 0.0  ## quanto a câmera balança agora (sobe e desce suave)
+var _pouso := 0.0  ## afundada da câmera ao cair no chão
+var _ultima_queda := 0.0  ## velocidade de queda logo antes de tocar o chão
 var _cansado := false
 var _velocidade := Vector3.ZERO  ## velocidade rente ao chão
 var _queda := 0.0  ## velocidade para cima (positiva) ou para baixo
@@ -168,50 +171,55 @@ func item_na_mao(mao := "esquerda") -> String:
 const ALCANCE_DE_PEGAR := 2.6  ## metros dos olhos até a pedra para pegar com o clique
 
 
-## Botão esquerdo: ataca e cava, sempre. Com arma ou ferramenta numa das
-## mãos (a esquerda primeiro), golpeia com ela; senão dá soco, mesmo segurando
-## um bloco ou outra coisa.
-func atacar() -> void:
+## Clique de uma mão (botão esquerdo = mão esquerda, direito = direita),
+## no modo livre de construir:
+## - a mão com bloco, peça de construção ou comida usa (põe o bloco, constrói,
+##   come);
+## - a mão que não está usando nada mexe no que estiver na mira (bancada,
+##   porteira, ninho, pedra solta) — o botão direito, ou o esquerdo se a mão
+##   direita estiver ocupada com algo de usar;
+## - senão ataca e quebra: com a arma ou ferramenta dessa mão, ou soco.
+## Assim, com um bloco numa mão, essa mão põe e a outra quebra.
+func clicar(mao: String) -> void:
 	if not vivo:
 		return
-	for mao in ["esquerda", "direita"]:
-		var id := item_na_mao(mao)
-		if not id.is_empty() and Itens.dados(id).has("arma"):
-			golpear(mao)
-			return
-	# sem arma: soco com uma mão livre (a esquerda, se as duas estiverem)
-	var mao := "esquerda"
-	if not item_na_mao("esquerda").is_empty() and item_na_mao("direita").is_empty():
-		mao = "direita"
-	golpe_da(mao).comecar("soco")
-
-
-## Botão direito: usa. Abre a bancada na mira, pega a pedra na mira, ou usa o
-## que estiver na mão (a direita primeiro): põe bloco, constrói, come.
-func usar() -> void:
-	if not vivo:
+	if _de_usar(item_na_mao(mao)):
+		golpear(mao)
 		return
+	var quem_mexe := "esquerda" if _de_usar(item_na_mao("direita")) else "direita"
+	if mao == quem_mexe and _interagir():
+		return
+	golpear(mao)
+
+
+## O item é de usar (bloco, peça, comida), e não de bater?
+func _de_usar(id: String) -> bool:
+	if id.is_empty():
+		return false
+	var dados := Itens.dados(id)
+	return dados.has("constroi") or dados.get("bloco", false) or float(dados.get("cura", 0.0)) > 0.0
+
+
+## Mexe no que estiver na mira. Devolve true se mexeu em algo.
+func _interagir() -> bool:
 	if bancada_na_mira() != null:
 		abrir_bancada.emit()
-		return
+		return true
+	var porteira := Construcao.porteira_na_mira(self, _camera.global_position, -_camera.global_basis.z)
+	if porteira != null:
+		porteira.abrir_ou_fechar(global_position)
+		return true
 	var ninho := _ninho_na_mira()
 	if ninho != null and ninho.ovos > 0:
 		if inventario.adicionar("ovo", 1) == 0:
 			ninho.tirar_ovo()
-		return
+		return true
 	var alvo := planeta.pegavel_na_mira(_camera.global_position, -_camera.global_basis.z, ALCANCE_DE_PEGAR)
 	if not alvo.is_empty():
 		if inventario.adicionar(alvo["item"], 1) == 0:
 			planeta.tirar(alvo["chave"])
-		return
-	for mao in ["direita", "esquerda"]:
-		var id := item_na_mao(mao)
-		if id.is_empty():
-			continue
-		var dados := Itens.dados(id)
-		if dados.has("constroi") or dados.get("bloco", false) or float(dados.get("cura", 0.0)) > 0.0:
-			golpear(mao)
-			return
+		return true
+	return false
 
 
 ## O ninho de galinha para onde o jogador está olhando, ao alcance (ou nulo).
@@ -307,6 +315,27 @@ func olhar(relativo: Vector2) -> void:
 	_camera.rotation.x = _olhar
 
 
+## Balanço leve da câmera: sobe e desce a cada passo, vai um pouco de lado a
+## cada dois passos e inclina de leve; cresce e some aos poucos (sem tranco
+## ao parar) e afunda um pouco ao cair no chão.
+func _balancar(delta: float, estava_no_chao: bool) -> void:
+	var andando := _velocidade.length()
+	var alvo := 0.0
+	if no_chao and andando > 0.5:
+		_passo += delta * andando * 1.9
+		alvo = minf(andando / VEL_ANDAR, 1.6)
+	_balanco = lerpf(_balanco, alvo, 1.0 - exp(-delta * 6.0))
+	if no_chao and not estava_no_chao and _ultima_queda < -4.0:
+		_pouso = clampf(-_ultima_queda * 0.012, 0.0, 0.12)
+	_pouso = lerpf(_pouso, 0.0, 1.0 - exp(-delta * 7.0))
+	_camera.position.y = ALTURA_DOS_OLHOS - absf(cos(_passo)) * 0.045 * _balanco + 0.02 * _balanco - _pouso
+	_camera.position.x = sin(_passo) * 0.03 * _balanco
+	_camera.rotation.z = sin(_passo) * 0.006 * _balanco
+	_tremor = move_toward(_tremor, 0.0, delta * 6.0)
+	_camera.h_offset = randf_range(-1.0, 1.0) * 0.03 * _tremor
+	_camera.v_offset = randf_range(-1.0, 1.0) * 0.03 * _tremor
+
+
 ## Rumo do jogador em radianos: 0 = norte, crescendo no sentido do relógio.
 func rumo() -> float:
 	var base := Planeta.base_local(cima())
@@ -378,12 +407,14 @@ func _physics_process(delta: float) -> void:
 		_pulou = false
 
 	up_direction = cima_aqui
+	_ultima_queda = _queda if not no_chao else 0.0
 	velocity = _velocidade + cima_aqui * _queda + empurrao / maxf(delta, 0.001) * 0.5
 	move_and_slide()
 	if not nadando and Degrau.da_para_pular(self, _velocidade, delta):
 		_queda = PULO  # auto-pulo: degrau de um bloco
 	if is_on_ceiling() and _queda > 0.0:
 		_queda = 0.0
+	var estava_no_chao := no_chao
 	no_chao = is_on_floor() or nadando
 	# nunca cai para fora do mundo: abaixo do chão onde não há voxel, volta para cima
 	var nova_cima := global_position.normalized()
@@ -395,14 +426,7 @@ func _physics_process(delta: float) -> void:
 		alt = maxf(Subsolo.topo_em_blocos(chao), -CORPO_NA_AGUA) + 0.1
 	_orientar(nova_cima * (planeta.raio + alt))
 
-	# balanço leve da cabeça ao andar
-	var andando := _velocidade.length()
-	if no_chao and andando > 0.5:
-		_passo += delta * andando * 1.9
-	_camera.position.y = ALTURA_DOS_OLHOS + sin(_passo) * 0.035 * minf(andando / VEL_ANDAR, 1.5)
-	_tremor = move_toward(_tremor, 0.0, delta * 6.0)
-	_camera.h_offset = randf_range(-1.0, 1.0) * 0.03 * _tremor
-	_camera.v_offset = randf_range(-1.0, 1.0) * 0.03 * _tremor
+	_balancar(delta, estava_no_chao)
 
 
 ## Quanto as mãos devem balançar agora: x de um lado para o outro, y para baixo.

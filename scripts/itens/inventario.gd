@@ -74,6 +74,40 @@ func gastar(espaco: int, quanto := 1) -> void:
 	mudou.emit()
 
 
+## Quantos do item há nos 30 espaços.
+func contar(id: String) -> int:
+	var total := 0
+	for e: Variant in espacos:
+		if e != null and e["id"] == id:
+			total += int(e["quantidade"])
+	return total
+
+
+## Tira `quanto` do item, começando pelo espaço `primeiro` (a mão) e depois
+## dos outros. Devolve quantos tirou.
+func tirar(id: String, quanto: int, primeiro := -1) -> int:
+	var ordem: Array[int] = []
+	if primeiro >= 0:
+		ordem.append(primeiro)
+	for i in ESPACOS:
+		if i != primeiro:
+			ordem.append(i)
+	var tirou := 0
+	for i in ordem:
+		if tirou >= quanto:
+			break
+		var e: Variant = espacos[i]
+		if e == null or e["id"] != id:
+			continue
+		var t := mini(int(e["quantidade"]), quanto - tirou)
+		e["quantidade"] -= t
+		tirou += t
+		if e["quantidade"] <= 0:
+			espacos[i] = null
+	mudou.emit()
+	return tirou
+
+
 # --- lugares (espaços e equipamento) -------------------------------------
 
 ## O que há num lugar: null ou {"id", "quantidade"}.

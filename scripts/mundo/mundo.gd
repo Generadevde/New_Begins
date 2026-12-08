@@ -10,6 +10,7 @@ var planeta: Planeta
 var mapa_local: MapaLocal
 var fauna: Fauna
 var iluminacao: Iluminacao
+var modo_construcao: ModoConstrucao  ## tecla B: obras grandes arrastando
 var construcoes: Node3D  ## bancadas e o que mais o jogador construir
 var previa: Previa  ## mostra onde a construção vai ficar
 var ponto_inicial := Vector3.RIGHT  ## onde o jogador começa e renasce
@@ -31,6 +32,9 @@ func _ready() -> void:
 	planeta.name = "Planeta"
 	add_child(planeta)
 	planeta.preparar(semente)
+	Construcao.subsolo = planeta.subsolo
+	Construcao.por_bloco.clear()
+	planeta.subsolo.bloco_mudou.connect(Construcao.ao_mudar_bloco)
 	mapa_local = MapaLocal.new(planeta.gerador)
 	construcoes = Node3D.new()
 	construcoes.name = "Construcoes"
@@ -38,9 +42,10 @@ func _ready() -> void:
 	previa = Previa.new()
 	previa.name = "Previa"
 	add_child(previa)
-	var mira_de_bloco := MiraDeBloco.new()
-	mira_de_bloco.name = "MiraDeBloco"
-	add_child(mira_de_bloco)
+	modo_construcao = ModoConstrucao.new()
+	modo_construcao.name = "ModoConstrucao"
+	modo_construcao.mundo = self
+	add_child(modo_construcao)
 	jogador = Jogador.new()
 	jogador.name = "Jogador"
 	jogador.planeta = planeta
@@ -87,7 +92,7 @@ func _ready() -> void:
 		if not Construcao.TIPOS.has(c.get("tipo", "")):
 			continue
 		if c.has("lugar"):
-			_por_construcao(c["tipo"], Construcao.transform_de(c["lugar"]), Construcao.transform_de(c["grade"]))
+			_por_construcao(c["tipo"], Construcao.transform_de(c["lugar"]), Construcao.transform_de(c["grade"]), c)
 		else:
 			# salvamento antigo: só a posição, de pé no chão
 			var cp: Array = c["posicao"]
@@ -126,14 +131,20 @@ func mira_de_construir() -> Dictionary:
 	# não constrói dentro do mar
 	if planeta.gerador.altitude(ponto.normalized()) < 0.3 and ponto.length() < planeta.raio + 0.3:
 		return {}
-	return {"ponto": ponto, "normal": achou["normal"]}
+	return {"ponto": ponto, "normal": achou["normal"], "collider": achou["collider"]}
 
 
-func onde_construir(tipo: String) -> Dictionary:
+func onde_construir(tipo: String, giro := 0) -> Dictionary:
+	var camera := get_viewport().get_camera_3d()
+	if Construcao.TIPOS[tipo].get("encaixe", "") == "bloco":
+		var id := onde_por_bloco()
+		if id == Subsolo.NENHUM:
+			return {}
+		return {"lugar": Construcao.lugar_no_bloco(id, -camera.global_basis.z, giro), "grade": Transform3D.IDENTITY,
+			"valido": true, "bloco": id}
 	var mira := mira_de_construir()
 	if mira.is_empty():
 		return {}
-	var camera := get_viewport().get_camera_3d()
 	return Construcao.lugar(tipo, get_tree(), mira["ponto"], mira["normal"], -camera.global_basis.z)
 
 
@@ -141,7 +152,11 @@ func _construir(tipo: String) -> bool:
 	var onde := onde_construir(tipo)
 	if onde.is_empty() or not onde["valido"]:
 		return false
-	_por_construcao(tipo, onde["lugar"], onde["grade"])
+	var extra := {}
+	if onde.has("bloco"):
+		var b: Vector4i = onde["bloco"]
+		extra["bloco"] = [b.x, b.y, b.z, b.w]
+	_por_construcao(tipo, onde["lugar"], onde["grade"], extra)
 	return true
 
 
@@ -153,8 +168,26 @@ func onde_por_bloco() -> Vector4i:
 		return Subsolo.NENHUM
 	var subsolo := planeta.subsolo
 	var id := subsolo.bloco_para_por(mira["ponto"], mira["normal"])
-	if id == Subsolo.NENHUM:
-		return id
+	# mirando numa cerca ou porteira: a célula ao lado dela, para onde a face olha
+	var peca := Construcao.de(mira["collider"])
+	if peca != null and peca.bloco != Subsolo.NENHUM:
+		id = subsolo.id_de(subsolo.centro(peca.bloco) + (mira["normal"] as Vector3) * Subsolo.LADO)
+		if subsolo.macico(id):
+			id = Subsolo.NENHUM
+	if id == Subsolo.NENHUM or livre_para_por(id) == false:
+		return Subsolo.NENHUM
+	return id
+
+
+## A célula está livre para um bloco, cerca ou porteira? (ar, sem peça e sem
+## ninguém dentro)
+func livre_para_por(id: Vector4i) -> bool:
+	var subsolo := planeta.subsolo
+	if subsolo.macico(id):
+		return false
+	var outra: Construcao = Construcao.por_bloco.get(id)
+	if outra != null and is_instance_valid(outra):
+		return false
 	# não põe bloco dentro de quem está ali (jogador ou bicho)
 	var c := subsolo.centro(id)
 	var corpos: Array[Node3D] = [jogador]
@@ -166,8 +199,8 @@ func onde_por_bloco() -> Vector4i:
 		var raio := Jogador.RAIO_DO_CORPO if corpo == jogador else float(corpo.get("raio_do_corpo"))
 		var perto := Geometry3D.get_closest_point_to_segment(c, pe, cabeca)
 		if perto.distance_to(c) < raio + Subsolo.LADO * 0.6:
-			return Subsolo.NENHUM
-	return id
+			return false
+	return true
 
 
 func _por_bloco(item: String) -> bool:
@@ -177,12 +210,12 @@ func _por_bloco(item: String) -> bool:
 	return planeta.subsolo.por_bloco(id, Subsolo.MAT_DO_ITEM[item])
 
 
-func _por_construcao(tipo: String, lugar: Transform3D, grade := Transform3D.IDENTITY) -> void:
+func _por_construcao(tipo: String, lugar: Transform3D, grade := Transform3D.IDENTITY, extra := {}) -> void:
 	var c := Construcao.new()
 	c.name = "Construcao"
 	c.fauna = fauna
 	construcoes.add_child(c)
-	c.preparar(tipo, lugar, grade)
+	c.preparar(tipo, lugar, grade, extra)
 
 
 func _process(_delta: float) -> void:

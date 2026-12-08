@@ -118,12 +118,35 @@ func _input(evento: InputEvent) -> void:
 			_inventario.alternar()
 		get_viewport().set_input_as_handled()
 		return
+	var modo: ModoConstrucao = _mundo.modo_construcao
+	if evento is InputEventKey and evento.pressed and not evento.echo and preso and not _mundo.carregando:
+		if evento.physical_keycode == KEY_B:
+			modo.alternar()
+			get_viewport().set_input_as_handled()
+			return
+		if evento.physical_keycode == KEY_R and modo.ligado:
+			modo.girar()
+			get_viewport().set_input_as_handled()
+			return
+	# modo construção: o botão esquerdo arrasta o plano; o direito cancela
+	if modo.ligado and evento is InputEventMouseButton and preso and not _mundo.carregando:
+		if evento.button_index == MOUSE_BUTTON_LEFT:
+			if evento.pressed:
+				modo.comecar_arrasto()
+				if not modo.arrastando():
+					_mundo.jogador.clicar("esquerda")
+			else:
+				modo.soltar()
+			return
+		if evento.button_index == MOUSE_BUTTON_RIGHT and evento.pressed and modo.arrastando():
+			modo.cancelar()
+			return
 	if evento is InputEventMouseMotion and preso and not _mundo.carregando:
 		_mundo.jogador.olhar(evento.relative)
 	elif evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT and preso and not _mundo.carregando:
-		_mundo.jogador.atacar()
+		_mundo.jogador.clicar("esquerda")
 	elif evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_RIGHT and preso and not _mundo.carregando:
-		_mundo.jogador.usar()
+		_mundo.jogador.clicar("direita")
 	elif evento is InputEventMouseButton and evento.pressed and preso and evento.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var passo := 1 if evento.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
 		# roda: mão esquerda; Ctrl + roda: mão direita

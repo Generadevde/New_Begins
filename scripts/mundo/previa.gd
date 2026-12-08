@@ -22,7 +22,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var mundo := get_parent() as Mundo
 	var tipo := _tipo_na_mao(mundo.jogador)
-	if tipo.is_empty() or mundo.carregando:
+	if tipo.is_empty() or mundo.carregando or mundo.modo_construcao.ligado:
 		visible = false
 		return
 	var onde := mundo.onde_construir(tipo)
@@ -50,7 +50,7 @@ func _trocar(tipo: String) -> void:
 	if _modelo != null:
 		_modelo.queue_free()
 	var dados: Dictionary = Construcao.TIPOS[tipo]
-	_modelo = Modelo.cena(dados["modelo"])
+	_modelo = Modelo.cena(dados.get("previa", dados["modelo"]))
 	_modelo.position.y = float(dados.get("erguer", 0.0)) * float(dados.get("escala", 1.0))
 	_modelo.scale = Vector3.ONE * float(dados.get("escala", 1.0))
 	add_child(_modelo)

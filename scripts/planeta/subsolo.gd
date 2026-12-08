@@ -22,6 +22,9 @@ extends Node3D
 ##   trabalho dele ficam prontos: aí o chão em placas dele some.
 ## - A conta pesada roda fora da linha principal.
 
+## Um bloco foi posto ou tirado (as cercas vizinhas se reajustam).
+signal bloco_mudou(id: Vector4i)
+
 const LADO := 1.0  ## metros de um bloco (perto disso: 1,006 m de lado no nível do mar)
 const N := 7808  ## colunas por lado de uma face (128 pedaços finos x 61)
 const TAM := 16  ## metros por lado de um pedaço de trabalho
@@ -323,23 +326,43 @@ func cavar_bloco(id: Vector4i) -> int:
 
 ## Põe ou tira um bloco e refaz o que enxerga ele.
 func _mexer(id: Vector4i, valor: int) -> void:
-	var dono := _dono_do_bloco(id)
-	if not _edicoes.has(dono):
-		_edicoes[dono] = {}
-	_edicoes[dono][id] = valor
-	var c := centro(id)
-	# na hora (nesta linha): os pedaços de trabalho que encostam no bloco (as
-	# faces dele e das vizinhas); na fila, os que só mudam a luz do céu (até
+	_mexer_varios([id], valor)
+
+
+## Põe vários blocos de uma vez (modo construção): só os que são ar. Cada
+## pedaço é refeito uma vez só. Devolve quantos pôs.
+func por_blocos(ids: Array, m: Mat) -> int:
+	var postos: Array = []
+	for id: Vector4i in ids:
+		if not macico(id):
+			postos.append(id)
+	if not postos.is_empty():
+		_mexer_varios(postos, 2 + m)
+	return postos.size()
+
+
+func _mexer_varios(ids: Array, valor: int) -> void:
+	# na hora (nesta linha): os pedaços de trabalho que encostam nos blocos (as
+	# faces deles e das vizinhas); na fila, os que só mudam a luz do céu (até
 	# 4 blocos de lado)
 	var ja := {}
 	var depois := {}
-	for dx in [-1, 0, 1]:
-		for dy in [-1, 0, 1]:
-			for dz in [-1, 0, 1]:
-				var p := c + Vector3(dx, dy, dz) * LADO * 1.6
-				ja[_dono(Vector3i(floori(p.x), floori(p.y), floori(p.z)))] = true
-				var q := c + Vector3(dx, dy, dz) * LADO * 4.5
-				depois[_dono(Vector3i(floori(q.x), floori(q.y), floori(q.z)))] = true
+	var centros: Array[Vector3] = []
+	for id: Vector4i in ids:
+		var dono := _dono_do_bloco(id)
+		if not _edicoes.has(dono):
+			_edicoes[dono] = {}
+		_edicoes[dono][id] = valor
+		var c := centro(id)
+		centros.append(c)
+		for dx in [-1, 0, 1]:
+			for dy in [-1, 0, 1]:
+				for dz in [-1, 0, 1]:
+					var p := c + Vector3(dx, dy, dz) * LADO * 1.6
+					ja[_dono(Vector3i(floori(p.x), floori(p.y), floori(p.z)))] = true
+					var q := c + Vector3(dx, dy, dz) * LADO * 4.5
+					depois[_dono(Vector3i(floori(q.x), floori(q.y), floori(q.z)))] = true
+		_pedacos_cavados[Subsolo.chave_fina(c.normalized())] = true
 	for b: Vector3i in depois:
 		if not ja.has(b) and (_blocos.has(b) or _pedidos.has(b)):
 			_encomendar(b, true)
@@ -348,11 +371,14 @@ func _mexer(id: Vector4i, valor: int) -> void:
 			_encomendar(b, true)
 			_fila.erase(b)
 			_aplicar(b, _calcular(b, _edicoes_para(b), _luzes_para(b)))
-	_pedacos_cavados[Subsolo.chave_fina(c.normalized())] = true
 	# a luz das tochas perto agora passa (ou não) por ali
 	for luz: int in _luzes:
-		if Vector3(_luzes[luz]["centro"]).distance_to(c) < RAIO_DA_LUZ + 2.0:
-			_espalhar_luz(luz)
+		for c in centros:
+			if Vector3(_luzes[luz]["centro"]).distance_to(c) < RAIO_DA_LUZ + 2.0:
+				_espalhar_luz(luz)
+				break
+	for id: Vector4i in ids:
+		bloco_mudou.emit(id)
 
 
 ## Tira os blocos numa bola (do jeito antigo). Devolve {Mat: blocos}.

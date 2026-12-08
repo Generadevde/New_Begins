@@ -1,10 +1,13 @@
-"""Peças de construção (piso, parede, teto e telhado; madeira e pedra).
+"""Peças de construção (piso, parede, teto e telhado; madeira e pedra) e as
+peças do tamanho de um bloco (1 m): cerca e porteira de madeira.
 
 Medidas da grade: L = 2,5 m de lado, H = 2,5 m de altura de parede.
 Origem de cada peça (Blender, Z para cima):
   piso/teto: no meio do quadrado, com o topo da peça em z = 0
   parede: no meio da base, de pé de z = 0 a H, largura em X
   telhado: no meio do quadrado, base em z = 0 do lado -Y subindo até H/2 no +Y
+  cerca/porteira: no meio do chão do bloco (1 m), de pé, ao comprido em X
+  porteira_folha: origem na dobradiça (x = 0), a folha vai para +X
 
 Uso: python3 pecas_sombrias.py <pasta_de_saida> [peças...]
 """
@@ -125,7 +128,131 @@ def telhado(nome, de_pedra):
     cozinhar(ob, None, nome)
 
 
+B = 1.0  ## lado de um bloco
+ALTURA_CERCA = 1.45
+VIGA = "#4a3a2c"
+FERRO = "#2e2c2b"
+
+
+def _mourao(x, alto, mats, rnd, grosso=0.13):
+    """Mourão de cerca: tronco quadrado com a ponta chanfrada."""
+    p = [m.objeto("mourao", caixa((grosso, grosso, alto - 0.08), (x, 0, (alto - 0.08) / 2), rz=rnd.uniform(-0.04, 0.04)), mats[rnd.randrange(len(mats))])]
+    p.append(m.objeto("ponta", caixa((grosso * 0.72, grosso * 0.72, 0.1), (x, 0, alto - 0.05), rz=0.785), mats[0]))
+    return p
+
+
+def cerca():
+    """Cerca de madeira de um bloco: dois mourões e três ripas pregadas."""
+    m.limpar()
+    rnd = random.Random(31)
+    mats = tons(MADEIRA, "m")
+    escura = tons(["#4f3d2e", "#463627", "#584433"], "e")
+    prego = s.mat("prego", FERRO, 0.5, 0.6)
+    p = []
+    # um mourão no meio do bloco; as ripas vão de ponta a ponta, então uma
+    # cerca emenda na outra sem dobrar mourão (um mourão a cada metro)
+    p += _mourao(0.0, ALTURA_CERCA, escura, rnd, 0.15)
+    for i, z in enumerate((0.38, 0.82, 1.24)):
+        p.append(m.objeto("ripa", caixa((B, 0.05, 0.11), (0, 0.1, z + rnd.uniform(-0.015, 0.015))), mats[(i + 1) % len(mats)]))
+        p.append(m.objeto("prego", caixa((0.03, 0.02, 0.03), (0.0, 0.13, z)), prego))
+    ob = m.juntar("cerca", p)
+    cozinhar(ob, None, "cerca")
+
+
+def cerca_poste():
+    """Só o mourão da cerca (no jogo os braços aparecem para cada vizinho)."""
+    m.limpar()
+    rnd = random.Random(31)
+    escura = tons(["#4f3d2e", "#463627", "#584433"], "e")
+    ob = m.juntar("cerca_poste", _mourao(0.0, ALTURA_CERCA, escura, rnd, 0.15))
+    cozinhar(ob, None, "cerca_poste")
+
+
+def cerca_braco():
+    """Meio lance de cerca: as três ripas do mourão (x = 0) até a beira do
+    bloco (x = 0,5), com um prego."""
+    m.limpar()
+    rnd = random.Random(34)
+    mats = tons(MADEIRA, "m")
+    prego = s.mat("prego", FERRO, 0.5, 0.6)
+    p = []
+    for i, z in enumerate((0.38, 0.82, 1.24)):
+        p.append(m.objeto("ripa", caixa((B / 2 - 0.06, 0.05, 0.11), (B / 4 + 0.03, 0.0, z + rnd.uniform(-0.015, 0.015))), mats[(i + 1) % len(mats)]))
+        p.append(m.objeto("prego", caixa((0.03, 0.065, 0.03), (0.1, 0.0, z)), prego))
+    ob = m.juntar("cerca_braco", p)
+    cozinhar(ob, None, "cerca_braco")
+
+
+def porteira():
+    """Os dois batentes da porteira (a folha é outra peça, que gira)."""
+    m.limpar()
+    ob = m.juntar("porteira", _partes_porteira())
+    cozinhar(ob, None, "porteira")
+
+
+def _partes_porteira():
+    rnd = random.Random(32)
+    escura = tons(["#4f3d2e", "#463627", "#584433"], "e")
+    ferro = s.mat("ferro", FERRO, 0.5, 0.6)
+    p = []
+    for x in (-B / 2 + 0.07, B / 2 - 0.07):
+        p += _mourao(x, ALTURA_CERCA + 0.12, escura, rnd, 0.15)
+    # pinos da dobradiça (lado esquerdo) e o gancho do trinco (direito)
+    for z in (0.35, 1.15):
+        p.append(m.objeto("pino", caixa((0.05, 0.05, 0.1), (-B / 2 + 0.15, 0.0, z)), ferro))
+    p.append(m.objeto("gancho", caixa((0.06, 0.04, 0.05), (B / 2 - 0.15, 0.06, 0.95)), ferro))
+    return p
+
+
+def porteira_folha():
+    """A folha da porteira: tábuas deitadas num quadro, com a trava em Z (a
+    marca da porteira de fazenda), dobradiças e trinco de ferro."""
+    m.limpar()
+    ob = m.juntar("porteira_folha", _partes_folha(0.0))
+    cozinhar(ob, None, "porteira_folha")
+
+
+def _partes_folha(dx):
+    rnd = random.Random(33)
+    mats = tons(MADEIRA, "m")
+    viga = s.mat("viga", VIGA)
+    ferro = s.mat("ferro", FERRO, 0.5, 0.6)
+    larg = B - 0.32
+    x0 = 0.03 + dx
+    p = []
+    # montantes nas duas pontas
+    for x in (x0 + 0.04, x0 + larg - 0.04):
+        p.append(m.objeto("montante", caixa((0.08, 0.06, 1.2), (x, 0, 0.72)), viga))
+    # tábuas deitadas
+    for i, z in enumerate((0.2, 0.52, 0.84, 1.16, 1.3)):
+        if i == 4:
+            break
+        p.append(m.objeto("tabua", caixa((larg, 0.045, 0.13), (x0 + larg / 2, 0.035, z + rnd.uniform(-0.01, 0.01))), mats[i % len(mats)]))
+    # trava em Z: diagonal de baixo da dobradiça até em cima do trinco
+    comp = math.hypot(larg - 0.12, 0.96)
+    p.append(m.objeto("diagonal", caixa((comp, 0.045, 0.1), (x0 + larg / 2, -0.035, 0.68), ry=-math.atan2(0.96, larg - 0.12)), viga))
+    # dobradiças e trinco
+    for z in (0.35, 1.15):
+        p.append(m.objeto("dobradica", caixa((0.2, 0.065, 0.05), (x0 + 0.08, 0, z)), ferro))
+    p.append(m.objeto("trinco", caixa((0.14, 0.03, 0.04), (x0 + larg + 0.02, 0.05, 0.95)), ferro))
+    return p
+
+
+def porteira_inteira():
+    """Porteira fechada numa peça só (ícone, mão e prévia)."""
+    m.limpar()
+    p = _partes_porteira() + _partes_folha(-0.35)
+    ob = m.juntar("porteira_inteira", p)
+    cozinhar(ob, None, "porteira_inteira")
+
+
 PECAS = {
+    "porteira_inteira": porteira_inteira,
+    "cerca": cerca,
+    "cerca_poste": cerca_poste,
+    "cerca_braco": cerca_braco,
+    "porteira": porteira,
+    "porteira_folha": porteira_folha,
     "piso_madeira": lambda: piso("piso_madeira", False, 0.22),
     "parede_madeira": lambda: parede("parede_madeira", False),
     "teto_madeira": lambda: piso("teto_madeira", False, 0.14),

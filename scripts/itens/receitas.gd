@@ -25,6 +25,9 @@ static var lista: Array[Dictionary] = [
 	{"entra": {"madeira_refinada": 3}, "sai": {"id": "parede_madeira", "quantidade": 1}, "precisa_bancada": true},
 	{"entra": {"madeira_refinada": 2, "cabo": 1}, "sai": {"id": "teto_madeira", "quantidade": 1}, "precisa_bancada": true},
 	{"entra": {"madeira_refinada": 2, "resina": 1}, "sai": {"id": "telhado_madeira", "quantidade": 1}, "precisa_bancada": true},
+	# cerca e porteira (peças de 1 bloco)
+	{"entra": {"madeira_refinada": 1, "cabo": 2}, "sai": {"id": "cerca_madeira", "quantidade": 3}, "precisa_bancada": true},
+	{"entra": {"madeira_refinada": 2, "cabo": 1, "resina": 1}, "sai": {"id": "porteira_madeira", "quantidade": 1}, "precisa_bancada": true},
 	{"entra": {"pedra": 4, "argila": 1}, "sai": {"id": "piso_pedra", "quantidade": 1}, "precisa_bancada": true},
 	{"entra": {"pedra": 5, "argila": 2}, "sai": {"id": "parede_pedra", "quantidade": 1}, "precisa_bancada": true},
 	{"entra": {"pedra": 3, "argila": 1}, "sai": {"id": "teto_pedra", "quantidade": 1}, "precisa_bancada": true},

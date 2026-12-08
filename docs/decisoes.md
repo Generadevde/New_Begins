@@ -286,3 +286,11 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Galinha (decisões dele): ovo é item que se pega do ninho; precisa namorar com o galo; bota 1 ovo por dia; com 12 ovos fica no ninho de grama e em 2 dias nascem 6 a 12 pintinhos, sem sentir fome nesse tempo; o galo revida e briga como o javali.
 - Escolhas minhas: quantidades de carne (vaca 2-5, boi 1-4, bezerro 1; galinha e galo 1-2, pintinho 1); carne bovina cura 14, frango 8, ovo 4; dano do boi e do galo igual ao do javali (7); bandos que nascem sozinhos sorteiam o grupo e o limite subiu de 7 para 12 mansos por perto; se o jogador pega ovos durante o choco, nascem no máximo os que sobraram.
 - A noite ficou uns 10% mais clara (pedido dele).
+
+## Modo de construção, lascas e cercas (0.9.0, 8/dez/2026)
+
+- Pilares dele (regra): exploração = liberdade e descoberta; construção = magnitude e criatividade; combate = épico, heroico e lendário.
+- Pedido dele: dois modos de construir. Livre, como no Minecraft, com cada botão do mouse sendo uma mão: a mão com o bloco põe, a outra quebra. E o modo construção na tecla B, para obras grandes, arrastando um plano e girando.
+- Pedido dele: animação do bloco quebrando com desenho próprio (rachaduras que nascem do meio de cada face e correm tortas para as beiradas, quinas lascando) e as lascas também ao cortar árvore, bater em pedra, construção e planta; tirar o contorno preto do bloco mirado; um balanço leve da câmera ao andar, só para dar entonação.
+- Pedido dele: cerca e porteira de madeira. Receitas propostas por mim, para ele conferir: cerca = 1 madeira refinada + 2 cabos → 3 cercas; porteira = 2 madeira refinada + 1 cabo + 1 resina → 1 (as duas na bancada).
+- Escolhas minhas: interações (bancada, porteira, ninho, pedra) no botão da mão que não está com bloco; plano do modo B é uma caixa na grade (colunas e camadas) de até 512 blocos, na mesma face do cubo; o que faltar de item fica de fora; o bloco batido "sara" depois de 5 s sem golpe; a cerca tem corpo de 1,5 m (bicho e jogador não pulam); a porteira abre para o lado de longe de quem clica; o nascer de porco de teste passou de B para J.

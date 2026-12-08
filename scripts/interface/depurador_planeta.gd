@@ -69,13 +69,13 @@ func preparar(o_mundo: Node) -> void:
 
 
 func _unhandled_key_input(evento: InputEvent) -> void:
-	if evento.pressed and not evento.echo and evento.physical_keycode in [KEY_B, KEY_N]:
+	if evento.pressed and not evento.echo and evento.physical_keycode in [KEY_J, KEY_N]:
 		var jogador: Jogador = mundo.jogador
-		var quantos := 1 if evento.physical_keycode == KEY_B else randi_range(2, 4)
+		var quantos := 1 if evento.physical_keycode == KEY_J else randi_range(2, 4)
 		for i in quantos:
 			var lado := jogador.frente.cross(jogador.cima()) * (i - quantos / 2.0) * 1.5
 			var onde := (jogador.global_position + jogador.frente * 6.0 + lado).normalized()
-			mundo.fauna.nascer(Porco if evento.physical_keycode == KEY_B else Esqueleto, onde)
+			mundo.fauna.nascer(Porco if evento.physical_keycode == KEY_J else Esqueleto, onde)
 	elif evento.pressed and not evento.echo and evento.physical_keycode == KEY_V:
 		mundo.jogador.pressa = PRESSA if mundo.jogador.pressa <= 1.0 else 1.0
 	elif evento.pressed and not evento.echo and evento.physical_keycode == KEY_F10:

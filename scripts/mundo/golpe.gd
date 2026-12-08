@@ -39,6 +39,7 @@ const PARADA_NO_IMPACTO := 0.06  ## segundos que a mão "segura" quando acerta a
 
 var _bloco_batido := Subsolo.NENHUM  ## o bloco que está sendo cavado
 var _trabalho := 0.0  ## quanto já foi batido nele
+var _rachadura: Rachadura  ## o desenho das rachaduras no bloco batido
 var jogador: Jogador
 var ativo := false
 var nome := ""
@@ -109,6 +110,10 @@ func avanco() -> float:
 
 
 func _process(delta: float) -> void:
+	# parou de bater: o bloco "sara" e a rachadura some
+	if _rachadura != null and is_instance_valid(_rachadura) and _rachadura.esqueceu(delta):
+		_bloco_batido = Subsolo.NENHUM
+		_trabalho = 0.0
 	if not ativo:
 		return
 	var dados: Dictionary = _atual
@@ -166,6 +171,7 @@ func _acertar(dados: Dictionary) -> bool:
 	var planta := jogador.planeta.quebravel_na_mira(origem, frente, alcance)
 	if not planta.is_empty():
 		jogador.planeta.bater_na_planta(planta["chave"], planta["tipo"], planta["ponto"], dano)
+		Lascas.soltar(jogador.planeta, planta["ponto"], -frente, Lascas.FOLHA, 7, 2.2, 0.05)
 		jogador.tremer(0.7)
 		acertou.emit("planta", planta["ponto"])
 		return true
@@ -205,11 +211,13 @@ func _acertar(dados: Dictionary) -> bool:
 	if construcao != null:
 		# construção apanha e, sem vida, desmonta e devolve o item
 		construcao.receber_golpe(dano * (madeira if construcao.de_madeira() else 1.0))
+		Lascas.soltar(jogador.planeta, ponto, achou["normal"], Lascas.MADEIRA if construcao.de_madeira() else Lascas.PEDRA, 6)
 		jogador.tremer(0.8)
 		acertou.emit("construcao", ponto)
 		return true
 	if not arvore.is_empty():
 		jogador.planeta.bater_na_arvore(arvore[2], arvore[0], dano * madeira, jogador.global_position)
+		Lascas.soltar(jogador.planeta, ponto, -frente, Lascas.MADEIRA, 8, 3.0)
 	elif jogador.planeta.subsolo.is_ancestor_of(achou["collider"]):
 		_cavar(dados, ponto, achou["normal"])
 	jogador.tremer(0.5 if o_que == "chao" else 1.0)
@@ -217,8 +225,17 @@ func _acertar(dados: Dictionary) -> bool:
 	return true
 
 
-## Bateu no chão em blocos: vai tirando o bloco de 50 cm que está na mira (o
-## contorno mostra qual). Cada ferramenta tem a sua força para cada grupo de
+## O nó das rachaduras (criado na primeira vez, filho do planeta).
+func _rachaduras() -> Rachadura:
+	if _rachadura == null or not is_instance_valid(_rachadura):
+		_rachadura = Rachadura.new()
+		_rachadura.name = "Rachadura"
+		jogador.planeta.add_child(_rachadura)
+	return _rachadura
+
+
+## Bateu no chão em blocos: vai rachando o bloco de 1 m que está na mira (as
+## rachaduras mostram quanto falta). Cada ferramenta tem a sua força para cada grupo de
 ## material; quando o trabalho acumulado no bloco passa da dureza, ele sai
 ## inteiro e vira 1 item. Pá: terra/areia/argila num golpe. Mão vazia: terra
 ## em 2. Picareta: pedra e carvão em 3.
@@ -230,19 +247,28 @@ func _cavar(dados: Dictionary, ponto: Vector3, normal: Vector3) -> void:
 	var m := subsolo.material_do_bloco(v)
 	var grupo := "pedra" if m in [Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO] else "solo"
 	var forca := float((dados.get("cava", {}) as Dictionary).get(grupo, 0.0))
+	var cores := Lascas.cores_do_mat(m)
 	if forca <= 0.0:
-		return  # não dá: pedra sem picareta
+		# não dá: pedra sem picareta (só faísca uma lasquinha)
+		Lascas.soltar(jogador.planeta, ponto, normal, cores, 2, 1.5, 0.04)
+		return
 	if v != _bloco_batido:
 		_bloco_batido = v
 		_trabalho = 0.0
 	_trabalho += forca
-	if _trabalho < float(DUREZA[grupo]) - 0.001:
+	var dureza := float(DUREZA[grupo])
+	if _trabalho < dureza - 0.001:
+		Lascas.soltar(jogador.planeta, ponto, normal, cores, 5)
+		_rachaduras().mostrar(subsolo, v, _trabalho / dureza)
 		return
 	_bloco_batido = Subsolo.NENHUM
 	_trabalho = 0.0
+	_rachaduras().esconder()
 	var saiu := jogador.planeta.cavar_bloco(v)
 	if saiu < 0:
 		return
+	# o bloco estoura em cubinhos da cor dele
+	Lascas.soltar(jogador.planeta, subsolo.centro(v) + normal * 0.35, normal, Lascas.cores_do_mat(saiu if saiu != Subsolo.Mat.SUPERFICIE else m), 16, 3.2, 0.11)
 	var item: String = Subsolo.ITEM_DO_MAT[saiu]
 	var sobra := jogador.inventario.adicionar(item, 1)
 	if sobra > 0 and jogador.fauna != null:

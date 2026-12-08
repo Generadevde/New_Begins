@@ -115,8 +115,11 @@ func _physics_process(delta: float) -> void:
 				_bateu = false
 				visual.tocar("teia", true)
 			else:
-				visual.tocar("andar")
-				andar_para(alvo.global_position, VELOCIDADE, delta)
+				if forcar_passagem(alvo.global_position, delta):
+					visual.tocar("atacar")
+				else:
+					visual.tocar("andar")
+					andar_para(alvo.global_position, VELOCIDADE, delta)
 		Estado.ATACANDO:
 			if _alvo_valido():
 				virar_para_direcao(alvo.global_position - global_position, delta)
@@ -124,9 +127,9 @@ func _physics_process(delta: float) -> void:
 				_bateu = true
 				if _alvo_valido() and distancia_ate(alvo.global_position) <= ALCANCE_DO_GOLPE:
 					if alvo is Jogador:
-						(alvo as Jogador).receber_dano(ATAQUE, global_position)
+						(alvo as Jogador).receber_dano(dano_de(ATAQUE), global_position)
 					else:
-						(alvo as Ser).receber_golpe(ATAQUE, global_position)
+						(alvo as Ser).receber_golpe(dano_de(ATAQUE), global_position)
 		Estado.TEIA:
 			if _alvo_valido():
 				virar_para_direcao(alvo.global_position - global_position, delta * 2.0)
@@ -165,6 +168,10 @@ func _escolher_alvo() -> void:
 	alvo = null
 	var melhor := VISAO
 	var jogador: Jogador = fauna.jogador
+	if da_horda and jogador.vivo:
+		alvo = jogador
+		estado = Estado.PERSEGUINDO
+		return
 	if jogador.vivo:
 		var d := distancia_ate(jogador.global_position)
 		if d <= melhor:

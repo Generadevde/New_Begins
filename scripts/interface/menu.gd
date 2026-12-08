@@ -68,7 +68,7 @@ func _ready() -> void:
 		_atualizador.atualizar()
 
 	var versao := Label.new()
-	versao.text = "v" + str(ProjectSettings.get_setting("application/config/version"))
+	versao.text = Atualizador.versao_com_pilar()
 	versao.add_theme_font_override("font", FONTE)
 	versao.add_theme_font_size_override("font_size", 20)
 	versao.add_theme_color_override("font_color", COR_TEXTO)

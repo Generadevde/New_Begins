@@ -28,6 +28,10 @@ var hora := 8.0  ## de 0 a 24
 var dias := 0  ## dias que já passaram (para as fases da lua)
 var neblina_da_manha := 0.0  ## 0 a 1: a neblina do amanhecer (a NevoaRasteira lê daqui)
 var acelerado := false  ## o tempo corre 60 vezes mais rápido (ferramenta do modo dev)
+## Noite vermelha (0 a 1, passa devagar): lua cheia e vermelha, céu puxando
+## para o vermelho, sem vento e as nuvens paradas. Quem liga é o Perigo.
+var vermelha := 0.0
+var noite_vermelha := false
 
 var _ambiente: Environment
 var _material_ceu: ShaderMaterial
@@ -90,7 +94,9 @@ func _process(delta: float) -> void:
 		if nova >= 24.0:
 			dias += 1
 		hora = fposmod(nova, 24.0)
-	_roda_de_nuvens.rotate_y(delta * 0.004 * (20.0 if acelerado else 1.0))
+	vermelha = move_toward(vermelha, 1.0 if noite_vermelha else 0.0, delta * 0.08)
+	RenderingServer.global_shader_parameter_set("forca_do_vento", 1.0 - vermelha)
+	_roda_de_nuvens.rotate_y(delta * 0.004 * (20.0 if acelerado else 1.0) * (1.0 - vermelha))
 	# quem move e orienta o céu é o mundo: ele acompanha o jogador e fica de pé
 	# em relação ao chão do lugar
 	_material_ceu.set_shader_parameter("cima", global_transform.basis.y)
@@ -144,6 +150,8 @@ func _atualizar() -> void:
 	_para_o_sol = para_o_sol
 	# a lua: cheia (fase 0) do lado oposto ao sol; a cada dia atrasa um pouco
 	var fase := fposmod((dias + hora / 24.0) / FASES_DA_LUA, 1.0)
+	if noite_vermelha or vermelha > 0.0:
+		fase = 0.0  # na noite vermelha a lua está sempre cheia
 	_para_a_lua = _no_ceu(angulo + PI + fase * TAU)
 	var cheia := 0.5 + 0.5 * cos(fase * TAU)  # quanto da lua está iluminado
 	var alt_sol := para_o_sol.y
@@ -157,6 +165,7 @@ func _atualizar() -> void:
 	_luz.light_energy = maxf(atual.energia_da_luz, 0.9) * smoothstep(-0.03, 0.32, alt_sol) * aberto
 	_luz.visible = _luz.light_energy > 0.001
 	_luz_lua.basis = Basis.looking_at(-_rente(_para_a_lua), Vector3.UP)
+	_luz_lua.light_color = Color(0.62, 0.68, 0.95).lerp(Color(0.95, 0.25, 0.18), vermelha)
 	_luz_lua.light_energy = LUZ_DA_LUA * (0.25 + 0.75 * cheia) * smoothstep(-0.03, 0.3, alt_lua) \
 		* (1.0 - smoothstep(-0.2, 0.05, alt_sol)) * aberto
 	_luz_lua.visible = _luz_lua.light_energy > 0.001
@@ -165,12 +174,16 @@ func _atualizar() -> void:
 	neblina_da_manha = smoothstep(4.5, 5.75, hora) * (1.0 - smoothstep(6.75, 8.5, hora))
 	var cor_da_neblina := atual.cor_da_neblina.lerp(atual.ceu_horizonte.lightened(0.25), neblina_da_manha * 0.7)
 
-	_ambiente.ambient_light_color = atual.cor_ambiente.lerp(Color("1a1822"), coberto)
+	var noite := 1.0 - smoothstep(-0.2, 0.05, alt_sol)
+	var sangue := vermelha * noite
+	_ambiente.ambient_light_color = atual.cor_ambiente.lerp(Color("4a1612"), sangue * 0.6).lerp(Color("1a1822"), coberto)
+	cor_da_neblina = cor_da_neblina.lerp(Color("3a100c"), sangue * 0.7)
 	_ambiente.ambient_light_energy = lerpf(atual.energia_ambiente, 0.12, coberto)
 	_ambiente.fog_light_color = cor_da_neblina
 	_ambiente.fog_density = atual.densidade_da_neblina * (1.0 + 4.0 * neblina_da_manha)
-	_material_ceu.set_shader_parameter("topo", atual.ceu_topo)
-	_material_ceu.set_shader_parameter("horizonte", atual.ceu_horizonte)
+	_material_ceu.set_shader_parameter("topo", atual.ceu_topo.lerp(Color("1c0606"), sangue * 0.8))
+	_material_ceu.set_shader_parameter("horizonte", atual.ceu_horizonte.lerp(Color("5a140c"), sangue * 0.75))
+	_material_ceu.set_shader_parameter("vermelha", vermelha)
 	_material_ceu.set_shader_parameter("chao", cor_da_neblina)
 	_material_ceu.set_shader_parameter("estrelas", atual.estrelas)
 	_material_ceu.set_shader_parameter("cor_do_sol", Color.WHITE.lerp(atual.cor_da_luz, 0.7))

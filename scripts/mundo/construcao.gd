@@ -441,12 +441,12 @@ static func lugar_no_bloco(id: Vector4i, olhar: Vector3, giro := 0) -> Transform
 
 ## Levou golpe. Madeira apanha mais do machado. Acabou a vida, desmonta e
 ## devolve o item.
-func receber_golpe(dano: float) -> void:
+func receber_golpe(dano: float, devolve := true) -> void:
 	vida -= dano
 	if vida > 0.0:
 		return
 	var item: String = TIPOS[tipo].get("item", "")
-	if not item.is_empty() and fauna != null:
+	if devolve and not item.is_empty() and fauna != null:
 		fauna.soltar_item(item, global_position + global_basis.y * 0.6, 1)
 	if assador != null and fauna != null:
 		for coisa: Dictionary in assador.conteudo():

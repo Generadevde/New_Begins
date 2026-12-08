@@ -13,6 +13,7 @@ uniform vec3 lua = vec3(0.0, -1.0, 0.0);  // direção da lua, no mundo
 uniform vec3 cor_do_sol : source_color = vec3(1.0, 0.95, 0.85);
 uniform float neblina = 0.0;  // céu esbranquiçado perto do chão (amanhecer)
 uniform vec3 cor_da_neblina : source_color = vec3(0.8);
+uniform float vermelha = 0.0;  // noite vermelha: a lua cor de sangue
 
 const float RAIO_SOL = 0.055;
 const float RAIO_LUA = 0.07;
@@ -83,12 +84,13 @@ void sky() {
 			float mancha = ruido(p * 3.0 + 4.0) * 0.6 + ruido(p * 7.0) * 0.4;
 			float cratera = smoothstep(0.55, 0.7, ruido(p * 5.0 + 11.0));
 			vec3 chao_da_lua = vec3(0.93, 0.93, 0.96) * (0.78 + 0.3 * mancha) * (1.0 - 0.28 * cratera);
+			chao_da_lua = mix(chao_da_lua, vec3(0.85, 0.12, 0.08) * (0.7 + 0.45 * mancha) * (1.0 - 0.35 * cratera), vermelha);
 			vec3 lado_escuro = cor * 0.55 + vec3(0.025, 0.028, 0.04);
 			float borda = smoothstep(1.0, 0.9, r2);
 			cor = mix(cor, mix(lado_escuro, chao_da_lua, iluminada), borda * acima);
 		}
 		float a_lua = acos(clamp(dot(olhar, lua), -1.0, 1.0));
-		cor += vec3(0.6, 0.65, 0.8) * exp(-a_lua * 8.0) * 0.16 * acima * (1.0 - smoothstep(-0.1, 0.1, alt_sol));
+		cor += mix(vec3(0.6, 0.65, 0.8), vec3(1.0, 0.15, 0.08) * 2.2, vermelha) * exp(-a_lua * 8.0) * 0.16 * acima * (1.0 - smoothstep(-0.1, 0.1, alt_sol));
 	}
 	COLOR = cor;
 }

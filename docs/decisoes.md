@@ -348,3 +348,11 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Lugares especiais, um a cada ~520 m em parte das células: árvore anciã (30 m, raízes enormes, fungos que acendem) no meio de uma clareira de 26 m; arco de pedra natural (montanha, savana, deserto e às vezes no campo); mirante (laje de pedra no topo de morro ou na beira de chapada, onde a vista desce para pelo menos dois lados — para ver o pôr do sol). Eles têm corpo de verdade: dá para subir no arco e na árvore anciã. Não se derrubam.
 - Salvamento: a vegetação mudou de lugar, então o que foi tirado antes (árvores cortadas, pedras pegas) é esquecido; construções e o resto ficam.
 - Escolhas minhas: a árvore anciã não se corta (é um marco do mundo); as quantidades de cada planta; o tamanho da clareira; as cores das flores novas; onde cada lugar especial aparece. Recifes ficaram para depois.
+
+## Combate: perigo por região, noite vermelha e hordas (Cb 0.17.0, 8/dez/2026)
+
+- Regra dele: toda atualização é de um pilar e a versão leva a inicial na frente: Ex (exploração), Co (construção), Cb (combate). Fica em `application/config/pilar` no project.godot; o número continua igual para o atualizador.
+- Região = o pedaço de 64 m onde o jogador está mais os 8 em volta (192 m). Cada noite que acaba (às 6h) soma +1 de perigo nos 9 pedaços. O perigo do lugar é o nível dos bichos que nascem ali (cada nível: +10% de vida e de dano, um pouco maiores; a experiência acompanha a vida) e deixa os bandos maiores e mais frequentes.
+- A cada 10 noites, a noite vermelha: lua cheia vermelha, céu e neblina puxando para o vermelho, sem vento (as plantas param, as nuvens param). Hordas em ondas (a cada 22–32 s) chegam de um lado, de 38–55 m, e caçam o jogador mesmo na luz. Quebram construções e blocos que estiverem no caminho. Cada noite vermelha vem 3 níveis acima da anterior, e a região ganha +3 de perigo além do +1 normal. Ao amanhecer a horda vai embora.
+- Na tela, embaixo do minimapa: o dia, o perigo do lugar e quantas noites faltam para a vermelha.
+- Escolhas minhas: +10% por nível; tamanho das ondas (3 na primeira, +2 a cada noite vermelha); 18% de aranhas na horda; o que a horda quebra não devolve o item; bloco de terra aguenta ~5 golpes e pedra ~13 (no nível 3); a horda não nasce durante a tela de carregamento.

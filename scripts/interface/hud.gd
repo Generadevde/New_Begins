@@ -114,12 +114,36 @@ func _draw() -> void:
 	_desenhar_teia()
 	_desenhar_status()
 	_desenhar_furia()
-	var versao := "v" + str(ProjectSettings.get_setting("application/config/version"))
+	_desenhar_perigo()
+	var versao := Atualizador.versao_com_pilar()
 	Estilo.texto(self, Vector2(size.x - Estilo.largura(versao, 13) - 8, size.y - 8), versao, 13, Estilo.TEXTO_APAGADO)
 	if barra_visivel:
 		desenhar_barra(self)
 		_desenhar_atalhos()
 		_desenhar_mira()
+
+
+## Embaixo do minimapa: o dia, o perigo da região e quanto falta para a
+## noite vermelha (na noite vermelha, o aviso em vermelho).
+func _desenhar_perigo() -> void:
+	var mundo := jogador.get_parent() as Mundo
+	if mundo == null or mundo.perigo == null:
+		return
+	var p := mundo.perigo
+	var c := _centro_do_minimapa() + Vector2(0, RAIO_MINIMAPA + 26)
+	var linha1 := "Dia %d   ·   Perigo %d" % [mundo.ceu.dias + 1, p.perigo_em(jogador.global_position)]
+	Estilo.texto(self, c - Vector2(Estilo.largura(linha1, 14) / 2.0, 0), linha1, 14, Estilo.TEXTO)
+	var linha2 := ""
+	var cor := Estilo.TEXTO_APAGADO
+	if p.noite_vermelha():
+		linha2 = "NOITE VERMELHA"
+		cor = Color(0.95, 0.22, 0.16, 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.006))
+	else:
+		var faltam := p.noites_ate_a_vermelha()
+		linha2 = "Noite vermelha hoje" if faltam == 0 else ("Noite vermelha em %d noites" % faltam if faltam > 1 else "Noite vermelha amanhã")
+		if faltam <= 1:
+			cor = Color(0.85, 0.35, 0.28)
+	Estilo.texto(self, c + Vector2(-Estilo.largura(linha2, 13) / 2.0, 18), linha2, 13, cor)
 
 
 ## Cruzinha cinza-clara no meio da tela, onde o jogador mira (com um contorno

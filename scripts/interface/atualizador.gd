@@ -16,6 +16,13 @@ var _ocupado := false
 var _baixando: HTTPRequest
 
 
+## A versão como aparece na tela: a inicial do pilar da atualização na frente
+## (Ex exploração, Co construção, Cb combate), como "Cb 0.17.0".
+static func versao_com_pilar() -> String:
+	var pilar := str(ProjectSettings.get_setting("application/config/pilar", ""))
+	return (pilar + " " if not pilar.is_empty() else "") + versao_atual()
+
+
 static func versao_atual() -> String:
 	return str(ProjectSettings.get_setting("application/config/version"))
 

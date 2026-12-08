@@ -91,8 +91,11 @@ func _physics_process(delta: float) -> void:
 				else:
 					visual.tocar("parado")
 			else:
-				visual.tocar("andar")
-				andar_para(alvo.global_position, VELOCIDADE, delta)
+				if forcar_passagem(alvo.global_position, delta):
+					visual.tocar("atacar")
+				else:
+					visual.tocar("andar")
+					andar_para(alvo.global_position, VELOCIDADE, delta)
 		Estado.ATACANDO:
 			if _alvo_valido():
 				virar_para_direcao(alvo.global_position - global_position, delta)
@@ -100,9 +103,9 @@ func _physics_process(delta: float) -> void:
 				_bateu = true
 				if _alvo_valido() and distancia_ate(alvo.global_position) <= ALCANCE_DO_GOLPE:
 					if alvo is Jogador:
-						(alvo as Jogador).receber_dano(ATAQUE, global_position)
+						(alvo as Jogador).receber_dano(dano_de(ATAQUE), global_position)
 					else:
-						(alvo as Ser).receber_golpe(ATAQUE, global_position)
+						(alvo as Ser).receber_golpe(dano_de(ATAQUE), global_position)
 		Estado.DOR, Estado.MORRENDO, Estado.DESMONTANDO, Estado.CRANIO, Estado.LEVANTANDO:
 			pass  # espera a animação terminar (o crânio no chão não faz nada)
 
@@ -113,7 +116,7 @@ func desmoronar() -> void:
 		return
 	alvo = null
 	estado = Estado.DESMONTANDO
-	vida = VIDA / 2.0
+	vida = vida_max / 2.0
 	raio_do_corpo = 0.2
 	visual.tocar("desmontar", true)
 
@@ -123,7 +126,7 @@ func levantar() -> void:
 	if not vivo or estado != Estado.CRANIO:
 		return
 	estado = Estado.LEVANTANDO
-	vida = VIDA
+	vida = vida_max
 	raio_do_corpo = 0.4
 	visual.mostrar_partes()
 	visual.tocar("levantar", true)
@@ -139,6 +142,10 @@ func _escolher_alvo() -> void:
 	alvo = null
 	var melhor := VISAO
 	var jogador: Jogador = fauna.jogador
+	if da_horda and jogador.vivo:
+		alvo = jogador
+		estado = Estado.PERSEGUINDO
+		return
 	if jogador.vivo and distancia_ate(jogador.global_position) <= melhor:
 		melhor = distancia_ate(jogador.global_position)
 		alvo = jogador

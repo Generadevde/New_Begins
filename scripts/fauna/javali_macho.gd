@@ -130,9 +130,9 @@ func _outro_estado(delta: float) -> void:
 				if _inimigo_valido() and distancia_ate(inimigo.global_position) <= alcance_do_golpe:
 					_sem_acertar = 0.0
 					if inimigo is Jogador:
-						(inimigo as Jogador).receber_dano(dano, global_position)
+						(inimigo as Jogador).receber_dano(dano_de(dano), global_position)
 					else:
-						(inimigo as Ser).receber_golpe(dano, global_position)
+						(inimigo as Ser).receber_golpe(dano_de(dano), global_position)
 
 
 func _ao_terminar_animacao(nome: String) -> void:

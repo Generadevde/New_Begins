@@ -45,6 +45,7 @@ var ceu: Ceu
 var seres: Array[Ser] = []
 var ligada := true  ## o modo dev pode desligar o nascimento
 var iluminacao: Iluminacao
+var perigo: Perigo  ## dificuldade da região (nível dos bichos) e a noite vermelha
 
 var _conta := 0.0
 var lotacao := LOTACAO_INICIAL  ## quantos bichos o computador aguenta agora (medido)
@@ -111,7 +112,7 @@ func _physics_process(delta: float) -> void:
 	# o esqueleto na luz desmonta e vira crânio; no escuro, levanta
 	# (a aranha, na luz, se enrola no casulo; no escuro sai)
 	for ser in seres:
-		if ser.vivo and ser.has_method("desmoronar"):
+		if ser.vivo and ser.has_method("desmoronar") and not ser.da_horda:
 			var luz := luz_em(ser.global_position)
 			if luz > CLARO:
 				ser.call("desmoronar")
@@ -119,7 +120,8 @@ func _physics_process(delta: float) -> void:
 				ser.call("levantar")
 	_proximo_bando -= 2.0
 	if _proximo_bando <= 0.0 and seres.size() < int(lotacao) and _contar_agressivos() < int(lotacao * (1.0 - PARTE_MANSA)):
-		_proximo_bando = randf_range(INTERVALO_DE_ESQUELETOS.x, INTERVALO_DE_ESQUELETOS.y)
+		# quanto mais perigosa a região, mais rápido vem o próximo bando
+		_proximo_bando = randf_range(INTERVALO_DE_ESQUELETOS.x, INTERVALO_DE_ESQUELETOS.y) / (1.0 + 0.12 * _perigo_aqui())
 		_nascer_esqueletos()
 
 
@@ -176,7 +178,7 @@ func _medir_o_computador() -> void:
 		# passou muito da lotação: os mais longe vão embora (mansos ficam guardados)
 		var sobra := seres.size() - int(lotacao * 1.25)
 		if sobra > 0:
-			var por_distancia := seres.duplicate()
+			var por_distancia := seres.filter(func(x: Ser) -> bool: return not x.da_horda)
 			por_distancia.sort_custom(func(a: Ser, b: Ser) -> bool:
 				return a.global_position.distance_squared_to(jogador.global_position) > b.global_position.distance_squared_to(jogador.global_position))
 			for k in mini(sobra, por_distancia.size()):
@@ -284,7 +286,7 @@ func _nascer_porcos() -> void:
 		var base := Planeta.base_local(centro)
 		var perto := (centro * planeta.raio + base.x * randf_range(-4, 4) + base.z * randf_range(-4, 4)).normalized()
 		if gerador.altitude(perto) > 1.0:
-			nascer(especie, perto)
+			nascer(especie, perto).subir_para(_perigo_em(perto))
 
 
 func _nascer_esqueletos() -> void:
@@ -303,14 +305,15 @@ func _nascer_esqueletos() -> void:
 	if centro == Vector3.ZERO:
 		_proximo_bando = 6.0  # não achou escuro agora; tenta de novo logo
 		return
+	var nivel := _perigo_em(centro)
 	if aranha:
-		nascer(Aranha, centro)
+		nascer(Aranha, centro).subir_para(nivel)
 		return
-	for i in randi_range(BANDO_DE_ESQUELETOS.x, BANDO_DE_ESQUELETOS.y):
+	for i in randi_range(BANDO_DE_ESQUELETOS.x, BANDO_DE_ESQUELETOS.y) + nivel / 4:
 		var base := Planeta.base_local(centro)
 		var perto := (centro * planeta.raio + base.x * randf_range(-3, 3) + base.z * randf_range(-3, 3)).normalized()
 		if planeta.gerador.altitude(perto) > 0.5:
-			nascer(Esqueleto, perto)
+			nascer(Esqueleto, perto).subir_para(nivel)
 
 
 ## Procura um chão de caverna escuro perto do jogador e faz nascer um bando
@@ -335,8 +338,10 @@ func _nascer_na_caverna(aranha := false) -> bool:
 		if luz_em(chao) >= ESCURO:
 			continue
 		var base := Planeta.base_local(direcao)
-		for i in (1 if aranha else randi_range(BANDO_DE_ESQUELETOS.x, BANDO_DE_ESQUELETOS.y)):
+		var nivel := _perigo_em(direcao)
+		for i in (1 if aranha else randi_range(BANDO_DE_ESQUELETOS.x, BANDO_DE_ESQUELETOS.y) + nivel / 4):
 			var ser: Ser = nascer(Aranha if aranha else Esqueleto, direcao)
+			ser.subir_para(nivel)
 			ser.colocar_em(chao + direcao * 0.3 + base.x * randf_range(-1.0, 1.0) + base.z * randf_range(-1.0, 1.0))
 		return true
 	return false
@@ -354,9 +359,47 @@ func _ponto_em_volta(distancia: Vector2, atras: bool) -> Vector3:
 	return Vector3.ZERO
 
 
+func _perigo_em(direcao: Vector3) -> int:
+	return perigo.perigo_em(direcao) if perigo != null else 0
+
+
+func _perigo_aqui() -> int:
+	return _perigo_em(jogador.global_position)
+
+
+## Uma onda da horda da noite vermelha: chega de um lado só, de longe, já
+## atrás do jogador. Esqueletos e, de vez em quando, aranhas.
+func trazer_horda(quantos: int, nivel: int, distancia: Vector2) -> void:
+	var cima := jogador.cima()
+	var rumo := jogador.frente.rotated(cima, randf() * TAU)
+	var centro := (jogador.global_position + rumo * randf_range(distancia.x, distancia.y)).normalized()
+	for tentativa in 6:
+		if planeta.gerador.relevo_e_agua(centro).y == -INF and planeta.gerador.altitude(centro) > 0.5:
+			break
+		rumo = rumo.rotated(cima, 1.0)
+		centro = (jogador.global_position + rumo * randf_range(distancia.x, distancia.y)).normalized()
+	var base := Planeta.base_local(centro)
+	for i in quantos:
+		var perto := (centro * planeta.raio + base.x * randf_range(-5, 5) + base.z * randf_range(-5, 5)).normalized()
+		var especie: GDScript = Aranha if randf() < 0.18 else Esqueleto
+		var ser := nascer(especie, perto)
+		ser.da_horda = true
+		ser.subir_para(nivel)
+
+
+## Amanheceu: quem sobrou da horda vai embora (afunda e some).
+func dispersar_horda() -> void:
+	for ser in seres.duplicate():
+		if is_instance_valid(ser) and ser.vivo and ser.da_horda:
+			ser.da_horda = false
+			ser.vivo = false
+			ser.remove_from_group("atingivel")
+			ser.call("_sumir", randf_range(0.2, 3.0))
+
+
 func _tirar_os_longe() -> void:
 	for ser in seres.duplicate():
-		if ser.global_position.distance_to(jogador.global_position) > DISTANCIA_DE_SUMIR:
+		if ser.global_position.distance_to(jogador.global_position) > DISTANCIA_DE_SUMIR and not ser.da_horda:
 			_mandar_embora(ser)
 
 

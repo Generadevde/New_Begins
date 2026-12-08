@@ -36,6 +36,92 @@ var _teia: MeshInstance3D
 
 var _queda := 0.0
 
+## Nível do bicho (o perigo do lugar onde nasceu): cada nível dá
+## FORCA_POR_NIVEL a mais de vida e de dano, e ele fica um pouco maior.
+const FORCA_POR_NIVEL := 0.1
+var level := 0
+var da_horda := false  ## veio na noite vermelha: caça o jogador e quebra o que tiver na frente
+var _parado_ha := 0.0
+var _melhor_falta := INF
+var _batendo_em := 0.0
+
+
+## Sobe o bicho para o nível dado (chamado logo depois de nascer).
+func subir_para(n: int) -> void:
+	level = maxi(n, 0)
+	var k := 1.0 + FORCA_POR_NIVEL * level
+	vida_max *= k
+	vida = vida_max
+	if visual != null:
+		visual.scale = Vector3.ONE * minf(1.0 + 0.015 * level, 1.35)
+
+
+## Dano de um ataque, já com o nível.
+func dano_de(base: float) -> float:
+	return base * (1.0 + FORCA_POR_NIVEL * level)
+
+
+## Bicho da horda que não sai do lugar perseguindo: bate no que estiver na
+## frente (construção ou bloco) até abrir caminho. Chamar a cada quadro em
+## que ele tenta andar até o alvo. Devolve true se está batendo.
+func forcar_passagem(alvo_pos: Vector3, delta: float) -> bool:
+	if not da_horda:
+		return false
+	# está chegando perto? (empurrão de outro bicho não conta como andar)
+	var falta := global_position.distance_to(alvo_pos)
+	if falta < _melhor_falta - 0.3:
+		_melhor_falta = falta
+		_parado_ha = 0.0
+		return false
+	if falta > _melhor_falta + 4.0:
+		_melhor_falta = falta  # o alvo se afastou: recomeça a conta
+	_parado_ha += delta
+	if _parado_ha < 1.2:
+		return false
+	_batendo_em -= delta
+	if _batendo_em > 0.0:
+		return true
+	_batendo_em = 0.9
+	var cima_aqui := cima()
+	var rumo := alvo_pos - global_position
+	rumo -= cima_aqui * rumo.dot(cima_aqui)
+	if rumo.length_squared() < 0.0001:
+		return false
+	rumo = rumo.normalized()
+	virar_para_direcao(rumo, 1.0)
+	# construção na frente?
+	var espaco := get_world_3d().direct_space_state
+	for altura: float in [0.5, 1.3]:
+		var de := global_position + cima_aqui * altura
+		var pergunta := PhysicsRayQueryParameters3D.create(de, de + rumo * (raio_do_corpo + 1.2), Jogador.CAMADA_DO_MUNDO)
+		var achou := espaco.intersect_ray(pergunta)
+		if achou.is_empty():
+			continue
+		var c := Construcao.de(achou.get("collider"))
+		if c != null:
+			c.receber_golpe(dano_de(4.0), false)
+			Lascas.soltar(get_parent(), achou["position"], -rumo, Lascas.cores_do_mat(Subsolo.Mat.TERRA), 5, 2.0, 0.06)
+			return true
+	# bloco na frente (nos pés ou na altura do peito): vai rachando até sair
+	var sub := planeta.subsolo
+	for altura: float in [0.5, 1.4]:
+		var id := sub.id_de(global_position + cima_aqui * altura + rumo * (raio_do_corpo + 0.6))
+		if sub.macico(id):
+			var m := sub.material_do_bloco(id)
+			var duro := 5.0 if m in [Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO] else 2.0
+			var feito := float(_trabalho_nos_blocos.get(id, 0.0)) + dano_de(1.0) / duro
+			Lascas.soltar(get_parent(), sub.centro(id), -rumo, Lascas.cores_do_mat(m), 4, 2.0, 0.06)
+			if feito >= 3.0:
+				_trabalho_nos_blocos.erase(id)
+				planeta.cavar_bloco(id)
+			else:
+				_trabalho_nos_blocos[id] = feito
+			return true
+	return false
+
+
+static var _trabalho_nos_blocos := {}  ## blocos que a horda já bateu -> quanto
+
 
 func _ready() -> void:
 	add_to_group("atingivel")

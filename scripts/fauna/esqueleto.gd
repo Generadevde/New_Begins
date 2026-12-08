@@ -82,7 +82,7 @@ func _physics_process(delta: float) -> void:
 				estado = Estado.VAGANDO
 				return
 			var distancia := distancia_ate(alvo.global_position)
-			if distancia <= ALCANCE:
+			if distancia <= ALCANCE and ve_direto(alvo.global_position):
 				virar_para_direcao(alvo.global_position - global_position, delta)
 				if _descanso <= 0.0:
 					estado = Estado.ATACANDO
@@ -101,7 +101,7 @@ func _physics_process(delta: float) -> void:
 				virar_para_direcao(alvo.global_position - global_position, delta)
 			if not _bateu and visual.quadro_atual() >= QUADRO_DO_GOLPE:
 				_bateu = true
-				if _alvo_valido() and distancia_ate(alvo.global_position) <= ALCANCE_DO_GOLPE:
+				if _alvo_valido() and distancia_ate(alvo.global_position) <= ALCANCE_DO_GOLPE and ve_direto(alvo.global_position):
 					if alvo is Jogador:
 						(alvo as Jogador).receber_dano(dano_de(ATAQUE), global_position)
 					else:

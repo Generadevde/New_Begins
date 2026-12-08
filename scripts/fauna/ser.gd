@@ -37,12 +37,14 @@ var _teia: MeshInstance3D
 var _queda := 0.0
 
 ## Nível do bicho (o perigo do lugar onde nasceu): cada nível dá
-## FORCA_POR_NIVEL a mais de vida e de dano, e ele fica um pouco maior.
+## FORCA_POR_NIVEL a mais de vida e de dano. O tamanho não muda (bicho
+## grande vai ser coisa dos chefes).
 const FORCA_POR_NIVEL := 0.1
 var level := 0
 var da_horda := false  ## veio na noite vermelha: caça o jogador e quebra o que tiver na frente
 var _parado_ha := 0.0
 var _melhor_falta := INF
+const DISTANCIA_DE_CAVAR := 18.0  ## a horda só quebra o caminho perto do alvo
 var _batendo_em := 0.0
 
 
@@ -52,8 +54,6 @@ func subir_para(n: int) -> void:
 	var k := 1.0 + FORCA_POR_NIVEL * level
 	vida_max *= k
 	vida = vida_max
-	if visual != null:
-		visual.scale = Vector3.ONE * minf(1.0 + 0.015 * level, 1.35)
 
 
 ## Dano de um ataque, já com o nível.
@@ -78,6 +78,17 @@ func forcar_passagem(alvo_pos: Vector3, delta: float) -> bool:
 	_parado_ha += delta
 	if _parado_ha < 1.2:
 		return false
+	# longe da base, preso no terreno (morro, barranco): não cava o mundo
+	# todo; dá a volta (reaparece mais perto, do mesmo lado, fora da vista)
+	if falta > DISTANCIA_DE_CAVAR:
+		if _parado_ha > 4.0:
+			var de_la := (global_position - alvo_pos).normalized()
+			var cima_alvo := alvo_pos.normalized()
+			de_la = (de_la - cima_alvo * de_la.dot(cima_alvo)).normalized().rotated(cima_alvo, randf_range(-0.5, 0.5))
+			colocar((alvo_pos + de_la * randf_range(12.0, DISTANCIA_DE_CAVAR)).normalized(), -de_la)
+			_parado_ha = 0.0
+			_melhor_falta = INF
+		return false
 	_batendo_em -= delta
 	if _batendo_em > 0.0:
 		return true
@@ -99,7 +110,7 @@ func forcar_passagem(alvo_pos: Vector3, delta: float) -> bool:
 			continue
 		var c := Construcao.de(achou.get("collider"))
 		if c != null:
-			c.receber_golpe(dano_de(4.0), false)
+			c.receber_golpe(dano_de(4.0))
 			Lascas.soltar(get_parent(), achou["position"], -rumo, Lascas.cores_do_mat(Subsolo.Mat.TERRA), 5, 2.0, 0.06)
 			return true
 	# bloco na frente (nos pés ou na altura do peito): vai rachando até sair
@@ -113,11 +124,24 @@ func forcar_passagem(alvo_pos: Vector3, delta: float) -> bool:
 			Lascas.soltar(get_parent(), sub.centro(id), -rumo, Lascas.cores_do_mat(m), 4, 2.0, 0.06)
 			if feito >= 3.0:
 				_trabalho_nos_blocos.erase(id)
-				planeta.cavar_bloco(id)
+				# quebra como se fosse o jogador: o bloco cai no chão como item
+				var saiu := planeta.cavar_bloco(id)
+				if saiu >= 0:
+					Lascas.soltar(get_parent(), sub.centro(id), -rumo, Lascas.cores_do_mat(saiu if saiu != Subsolo.Mat.SUPERFICIE else m), 16, 3.2, 0.11)
+					if fauna != null:
+						fauna.soltar_item(Subsolo.ITEM_DO_MAT[saiu], sub.centro(id), 1)
 			else:
 				_trabalho_nos_blocos[id] = feito
 			return true
 	return false
+
+
+## Nada sólido (bloco, construção) entre o peito deste bicho e o ponto?
+## Para não bater através de parede.
+func ve_direto(ponto: Vector3) -> bool:
+	var de := global_position + cima() * 1.0
+	var pergunta := PhysicsRayQueryParameters3D.create(de, ponto + cima() * 1.0, Jogador.CAMADA_DO_MUNDO)
+	return get_world_3d().direct_space_state.intersect_ray(pergunta).is_empty()
 
 
 static var _trabalho_nos_blocos := {}  ## blocos que a horda já bateu -> quanto

@@ -355,4 +355,17 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Região = o pedaço de 64 m onde o jogador está mais os 8 em volta (192 m). Cada noite que acaba (às 6h) soma +1 de perigo nos 9 pedaços. O perigo do lugar é o nível dos bichos que nascem ali (cada nível: +10% de vida e de dano, um pouco maiores; a experiência acompanha a vida) e deixa os bandos maiores e mais frequentes.
 - A cada 10 noites, a noite vermelha: lua cheia vermelha, céu e neblina puxando para o vermelho, sem vento (as plantas param, as nuvens param). Hordas em ondas (a cada 22–32 s) chegam de um lado, de 38–55 m, e caçam o jogador mesmo na luz. Quebram construções e blocos que estiverem no caminho. Cada noite vermelha vem 3 níveis acima da anterior, e a região ganha +3 de perigo além do +1 normal. Ao amanhecer a horda vai embora.
 - Na tela, embaixo do minimapa: o dia, o perigo do lugar e quantas noites faltam para a vermelha.
-- Escolhas minhas: +10% por nível; tamanho das ondas (3 na primeira, +2 a cada noite vermelha); 18% de aranhas na horda; o que a horda quebra não devolve o item; bloco de terra aguenta ~5 golpes e pedra ~13 (no nível 3); a horda não nasce durante a tela de carregamento.
+- Escolhas minhas: +10% por nível; bloco de terra aguenta ~5 golpes e pedra ~13 (no nível 3); a horda não nasce durante a tela de carregamento.
+
+### Correções dele (Cb 0.17.1)
+
+- Ondas espalhadas pela noite (19h às 4h30): 3 na primeira noite vermelha, e cada noite vermelha depois tem 1 ou 2 ondas a mais. Cada onda tem 4 a 11 bichos, todos da mesma espécie (20% das ondas são de aranhas — escolha minha).
+- O nível não deixa o bicho maior: bicho grande vai ser chefe.
+- O que a horda quebra (bloco ou construção) cai no chão como item, igual quando o jogador quebra.
+- No amanhecer, de 10% a 30% da horda fica por ali como bicho comum (esqueleto no sol desmonta em crânio e levanta de novo à noite).
+
+## Anotado para a próxima versão de combate (pedido dele)
+
+- Chefes (versões grandes dos bichos) e variantes.
+- Bichos segurando equipamento.
+- Também nesta versão (escolhas minhas): bicho não bate mais através de parede (precisa ver o alvo direto); bicho da horda preso no terreno longe da base (mais de 18 m) não fica cavando o morro — depois de 4 s ele dá a volta e reaparece mais perto, do mesmo lado. Perto da base ele quebra o que estiver no caminho.

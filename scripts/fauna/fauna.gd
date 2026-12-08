@@ -368,8 +368,8 @@ func _perigo_aqui() -> int:
 
 
 ## Uma onda da horda da noite vermelha: chega de um lado só, de longe, já
-## atrás do jogador. Esqueletos e, de vez em quando, aranhas.
-func trazer_horda(quantos: int, nivel: int, distancia: Vector2) -> void:
+## atrás do jogador. A onda inteira é da mesma espécie.
+func trazer_horda(especie: GDScript, quantos: int, nivel: int, distancia: Vector2) -> void:
 	var cima := jogador.cima()
 	var rumo := jogador.frente.rotated(cima, randf() * TAU)
 	var centro := (jogador.global_position + rumo * randf_range(distancia.x, distancia.y)).normalized()
@@ -381,17 +381,19 @@ func trazer_horda(quantos: int, nivel: int, distancia: Vector2) -> void:
 	var base := Planeta.base_local(centro)
 	for i in quantos:
 		var perto := (centro * planeta.raio + base.x * randf_range(-5, 5) + base.z * randf_range(-5, 5)).normalized()
-		var especie: GDScript = Aranha if randf() < 0.18 else Esqueleto
 		var ser := nascer(especie, perto)
 		ser.da_horda = true
 		ser.subir_para(nivel)
 
 
-## Amanheceu: quem sobrou da horda vai embora (afunda e some).
-func dispersar_horda() -> void:
+## Amanheceu: quem sobrou da horda vai embora (afunda e some), menos uma
+## parte (`fica`, de 0 a 1), que continua por ali como bicho comum.
+func dispersar_horda(fica: float) -> void:
 	for ser in seres.duplicate():
 		if is_instance_valid(ser) and ser.vivo and ser.da_horda:
 			ser.da_horda = false
+			if randf() < fica:
+				continue
 			ser.vivo = false
 			ser.remove_from_group("atingivel")
 			ser.call("_sumir", randf_range(0.2, 3.0))

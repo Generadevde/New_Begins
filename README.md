@@ -64,7 +64,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.17.0)
+## Catálogo do jogo (versão 0.17.1)
 
 Gerado sozinho a partir do código a cada versão publicada.
 

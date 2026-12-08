@@ -10,24 +10,30 @@ extends Node
 ##
 ## A cada DIAS_DA_NOITE_VERMELHA noites vem a noite vermelha: a lua fica
 ## vermelha, o vento para e chegam as hordas, de fora, atrás do jogador. As
-## hordas quebram blocos e construções. Cada noite vermelha vem com bichos
+## hordas quebram blocos e construções (o que quebra cai no chão, como se o
+## jogador tivesse quebrado). As ondas se espalham pela noite: 3 na primeira
+## noite vermelha e 1 ou 2 a mais em cada uma depois, cada onda com 4 a 11
+## bichos da mesma espécie. Cada noite vermelha vem com bichos
 ## NIVEL_POR_NOITE_VERMELHA níveis acima da anterior, e a região onde o
-## jogador passou ela ganha esse tanto a mais de perigo. Ao amanhecer, o que
-## sobrou da horda vai embora.
+## jogador passou ela ganha esse tanto a mais de perigo. Ao amanhecer, a
+## maior parte do que sobrou da horda vai embora; de 10 a 30% fica.
 
 const PEDACO := 64.0  ## metros de cada pedaço da região
 const DIAS_DA_NOITE_VERMELHA := 10
 const NIVEL_POR_NOITE_VERMELHA := 3
-const ONDA_A_CADA := Vector2(22.0, 32.0)  ## segundos entre uma onda da horda e a outra
-const ONDA_TAMANHO := 3  ## bichos na onda da primeira noite vermelha (cresce 2 a cada uma)
+const ONDAS_NA_PRIMEIRA := 3  ## ondas na primeira noite vermelha; cada uma depois tem 1 ou 2 a mais
+const BICHOS_POR_ONDA := Vector2i(4, 11)  ## cada onda é de um bicho só (esqueletos ou aranhas)
+const CHANCE_ONDA_DE_ARANHAS := 0.2
+const HORAS_DAS_ONDAS := Vector2(19.0, 28.5)  ## da primeira à última onda (28,5 = 4h30 da manhã)
 const ONDA_DISTANCIA := Vector2(38.0, 55.0)  ## de quão longe a horda chega
+const FICAM_DE_DIA := Vector2(0.1, 0.3)  ## parte da horda que não vai embora ao amanhecer
 
 var ceu: Ceu
 var fauna: Fauna
 var jogador: Jogador
 var perigo := {}  ## Vector3i(face, i, j) -> perigo do pedaço
 var _hora_antes := -1.0
-var _proxima_onda := 5.0
+var _ondas_feitas := 0
 var _vermelha_antes := false
 
 signal noite_vermelha_comecou
@@ -127,19 +133,47 @@ func _process(delta: float) -> void:
 	if vermelha != _vermelha_antes:
 		_vermelha_antes = vermelha
 		if vermelha:
-			_proxima_onda = 6.0
+			# ondas que já passaram (jogo carregado no meio da noite) não vêm mais
+			_ondas_feitas = 0
+			var total := ondas_da_noite(vermelha_da_noite(noite_de_agora()))
+			while _ondas_feitas < total - 1 and _horas_da_noite() > _hora_da_onda(_ondas_feitas + 1, total):
+				_ondas_feitas += 1
 			noite_vermelha_comecou.emit()
 		else:
 			noite_vermelha_acabou.emit()
 			if fauna != null:
-				fauna.dispersar_horda()
+				fauna.dispersar_horda(randf_range(FICAM_DE_DIA.x, FICAM_DE_DIA.y))
 	var carregando: bool = get_parent().get("carregando") == true
 	if vermelha and fauna != null and fauna.ligada and jogador.vivo and not carregando:
-		_proxima_onda -= delta
-		if _proxima_onda <= 0.0:
-			_proxima_onda = randf_range(ONDA_A_CADA.x, ONDA_A_CADA.y)
-			var k := vermelha_da_noite(noite_de_agora())
-			fauna.trazer_horda(ONDA_TAMANHO + 2 * (k - 1), perigo_em(jogador.global_position) + nivel_da_horda(), ONDA_DISTANCIA)
+		var k := vermelha_da_noite(noite_de_agora())
+		var total := ondas_da_noite(k)
+		if _ondas_feitas < total and _horas_da_noite() >= _hora_da_onda(_ondas_feitas, total):
+			_ondas_feitas += 1
+			var especie: GDScript = Aranha if randf() < CHANCE_ONDA_DE_ARANHAS else Esqueleto
+			fauna.trazer_horda(especie, randi_range(BICHOS_POR_ONDA.x, BICHOS_POR_ONDA.y), perigo_em(jogador.global_position) + nivel_da_horda(), ONDA_DISTANCIA)
+
+
+## Quantas ondas tem a noite vermelha número k: 3 na primeira, e cada uma
+## depois tem 1 ou 2 a mais que a anterior (sorteado, mas sempre igual).
+static func ondas_da_noite(k: int) -> int:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 7919
+	var n := ONDAS_NA_PRIMEIRA
+	for i in range(1, k):
+		n += rnd.randi_range(1, 2)
+	return n
+
+
+## Horas desde as 18h (19h = 1, 4h da manhã = 10).
+func _horas_da_noite() -> float:
+	return ceu.hora - 18.0 if ceu.hora >= 18.0 else ceu.hora + 6.0
+
+
+## Quando vem a onda i de total (em horas desde as 18h), espalhadas pela noite.
+func _hora_da_onda(i: int, total: int) -> float:
+	var de := HORAS_DAS_ONDAS.x - 18.0
+	var ate := HORAS_DAS_ONDAS.y - 18.0
+	return de + (ate - de) * (float(i) / maxf(total - 1, 1))
 
 
 func _noite_passou(n: int) -> void:

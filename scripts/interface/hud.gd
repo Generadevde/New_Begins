@@ -117,6 +117,7 @@ func _draw() -> void:
 	Estilo.texto(self, Vector2(size.x - Estilo.largura(versao, 13) - 8, size.y - 8), versao, 13, Estilo.TEXTO_APAGADO)
 	if barra_visivel:
 		desenhar_barra(self)
+		_desenhar_atalhos()
 		_desenhar_mira()
 
 
@@ -235,6 +236,45 @@ func desenhar_barra(c: CanvasItem, sob_indice := -1) -> void:
 	c.draw_rect(d.grow(-2 if jogador.espaco == jogador.espaco_direito else 2), Estilo.MAO_DIREITA, false, 3.0)
 	_letra(c, Vector2(e.position.x, e.position.y - 6), "E", Estilo.MAO_ESQUERDA)
 	_letra(c, Vector2(d.end.x - 11, d.position.y - 6), "D", Estilo.MAO_DIREITA)
+
+
+## Os dois losangos das habilidades ativas (Q e R), à esquerda da barra.
+## Recarregando, o losango escurece de baixo para cima e mostra os segundos.
+func _desenhar_atalhos() -> void:
+	var m := _moldura_da_barra()
+	for k in 2:
+		var meio := Vector2(m.position.x - 44.0 - (1 - k) * 66.0, m.get_center().y)
+		var id: String = jogador.atalhos[k]
+		var recarga := float(jogador.recargas.get(id, 0.0)) if not id.is_empty() else 0.0
+		var pronta := not id.is_empty() and recarga <= 0.0
+		Estilo.losango(self, meio, 30, Estilo.FUNDO, Estilo.FURIA_LUZ if pronta else Estilo.BORDA, 3.0)
+		if not id.is_empty():
+			Habilidades.desenhar_icone(self, id, meio, 1.3, Estilo.FURIA_LUZ if pronta else Estilo.TEXTO_APAGADO, Estilo.FUNDO)
+			if recarga > 0.0:
+				var total := float(Habilidades.ARVORE[id].get("recarga", 1.0))
+				# a parte que falta recarregar, como uma sombra que desce
+				_sombra_do_losango(meio, 27.0, 1.0 - recarga / total)
+				var seg := str(ceili(recarga))
+				Estilo.texto(self, meio + Vector2(-Estilo.largura(seg, 18) / 2.0, 7), seg, 18, Estilo.TEXTO)
+		var tecla := "Q" if k == 0 else "R"
+		Estilo.texto(self, meio + Vector2(-Estilo.largura(tecla, 15) / 2.0, -36), tecla, 15, Estilo.FURIA_LUZ if pronta else Estilo.TEXTO_APAGADO)
+
+
+## Escurece o losango de cima até a altura que já recarregou (`feito`, 0 a 1:
+## a parte de baixo, já recarregada, fica clara).
+func _sombra_do_losango(meio: Vector2, raio: float, feito: float) -> void:
+	var linha := meio.y + raio - feito * raio * 2.0  # acima disto: escuro
+	var pts := PackedVector2Array()
+	var cantos := [meio + Vector2(0, -raio), meio + Vector2(raio, 0), meio + Vector2(0, raio), meio + Vector2(-raio, 0)]
+	for i in 4:
+		var a: Vector2 = cantos[i]
+		var b: Vector2 = cantos[(i + 1) % 4]
+		if a.y <= linha:
+			pts.append(a)
+		if (a.y - linha) * (b.y - linha) < 0.0:
+			pts.append(a.lerp(b, (linha - a.y) / (b.y - a.y)))
+	if pts.size() >= 3:
+		draw_colored_polygon(pts, Color(0, 0, 0, 0.65))
 
 
 func _letra(c: CanvasItem, pos: Vector2, s: String, cor: Color) -> void:

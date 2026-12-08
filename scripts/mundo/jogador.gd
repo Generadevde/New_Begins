@@ -35,11 +35,11 @@ var folego_max := 100.0
 ## Fúria (0 a FURIA_MAX): enche no meio da briga (batendo em alguém, levando
 ## golpe) e, longe dela, vai baixando devagar. Vai ter serventia depois.
 const FURIA_MAX := 100.0
-const FURIA_AO_ACERTAR := 8.0
-const FURIA_AO_APANHAR := 6.0
-const FURIA_NO_CONFRONTO := 1.5  ## por segundo, enquanto a briga dura
+const FURIA_AO_ACERTAR := 4.0
+const FURIA_AO_APANHAR := 2.0
+const FURIA_NO_CONFRONTO := 0.5  ## por segundo, enquanto a briga dura
 const CONFRONTO := 4.0  ## segundos depois do último golpe em que ainda é briga
-const FURIA_BAIXA := 4.0  ## por segundo, fora da briga
+const FURIA_BAIXA := 2.0  ## por segundo, fora da briga (devagar: é épica)
 var furia := 0.0
 var _desde_a_briga := 999.0
 
@@ -49,6 +49,16 @@ var nivel := 1
 var experiencia := 0.0
 var pontos := 0
 var habilidades: Array = ["raiz"]
+var atalhos: Array = ["", ""]  ## habilidades ativas no Q e no R (arrastadas da árvore)
+var recargas := {}  ## habilidade ativa -> segundos que faltam para usar de novo
+
+## Investida fatal (ativa): avança rápido; o primeiro bicho que bater leva o
+## dobro do dano da mão e é empurrado.
+const INVESTIDA_METROS := 4.5
+const INVESTIDA_TEMPO := 0.22
+const INVESTIDA_EMPURRAO := 2.6  ## metros (2 a 3 blocos)
+var _investida := 0.0  ## segundos que faltam do avanço
+var _rumo_da_investida := Vector3.ZERO
 signal subiu_de_nivel(nivel: int)
 var frente := Vector3.FORWARD  ## para onde o corpo está virado, rente ao chão
 var nadando := false
@@ -363,7 +373,7 @@ func _cuidar_da_furia(delta: float) -> void:
 
 ## Experiência que falta juntar para passar do nível `n` para o seguinte.
 static func experiencia_do_nivel(n: int) -> float:
-	return roundf(120.0 * pow(1.35, n - 1))
+	return roundf(120.0 * pow(1.15, n - 1))  # muitos níveis: cresce devagar
 
 
 func ganhar_experiencia(quanto: float) -> void:
@@ -388,13 +398,83 @@ func aprender(id: String) -> bool:
 	return true
 
 
+## Usa a habilidade ativa do atalho (0 = Q, 1 = R).
+func usar_atalho(k: int) -> void:
+	var id: String = atalhos[k]
+	if not vivo or id.is_empty() or not id in habilidades:
+		return
+	if float(recargas.get(id, 0.0)) > 0.0:
+		return
+	match id:
+		"investida_fatal":
+			_rumo_da_investida = frente
+			_investida = INVESTIDA_TEMPO
+			tremer(0.6)
+			var t := create_tween()
+			t.tween_property(_camera, "fov", 88.0, 0.08)
+			t.tween_property(_camera, "fov", 75.0, 0.35).set_trans(Tween.TRANS_SINE)
+	recargas[id] = float(Habilidades.ARVORE[id].get("recarga", 0.0))
+
+
+## Põe a habilidade ativa num atalho (tirando do outro, se estava lá).
+func por_no_atalho(id: String, k: int) -> void:
+	if not Habilidades.ativa(id) or not id in habilidades:
+		return
+	for i in atalhos.size():
+		if atalhos[i] == id:
+			atalhos[i] = ""
+	atalhos[k] = id
+
+
+func _cuidar_das_recargas(delta: float) -> void:
+	for id: String in recargas.keys():
+		recargas[id] = maxf(float(recargas[id]) - delta, 0.0)
+
+
+## O dano de um golpe da mão agora (a arma que estiver numa mão, a esquerda
+## primeiro; senão o soco).
+func dano_da_mao() -> float:
+	for mao in ["esquerda", "direita"]:
+		var id := item_na_mao(mao)
+		if not id.is_empty() and Itens.dados(id).has("arma"):
+			return float(Golpe.dados_da_arma(id)["dano"])
+	return float(Golpe.GOLPES["soco"]["dano"]) * forca_do_soco()
+
+
+## Durante a investida: o primeiro bicho que encostar leva o golpe.
+func _investir(delta: float) -> void:
+	_investida -= delta
+	var cima_aqui := cima()
+	for ser: Node3D in get_tree().get_nodes_in_group("atingivel"):
+		if not ser is Ser or not (ser as Ser).vivo:
+			continue
+		var fora := ser.global_position - global_position
+		fora -= cima_aqui * fora.dot(cima_aqui)
+		if fora.length() < float(ser.get("raio_do_corpo")) + RAIO_DO_CORPO + 0.5 and fora.dot(_rumo_da_investida) > 0.0:
+			_investida = 0.0
+			bater_em(ser as Ser, dano_da_mao() * 2.0)
+			Empurrao.em(ser as Ser, fora if fora.length_squared() > 0.01 else _rumo_da_investida, INVESTIDA_EMPURRAO)
+			tremer(1.6)
+			return
+
+
+## Um golpe do jogador num bicho: dano, fúria e, se matou, experiência.
+func bater_em(ser: Ser, dano: float) -> void:
+	var estava_vivo := ser.vivo
+	ser.receber_golpe(dano, global_position)
+	entrar_na_briga(FURIA_AO_ACERTAR)
+	if estava_vivo and not ser.vivo:
+		ganhar_experiencia(ser.vida_max)
+
+
 ## Quanto o soco (mão livre) bate a mais pelas habilidades (1.0 = normal).
 func forca_do_soco() -> float:
 	return 1.0 + Habilidades.efeito(habilidades, "soco")
 
 
 func progresso_para_salvar() -> Dictionary:
-	return {"nivel": nivel, "experiencia": experiencia, "pontos": pontos, "habilidades": habilidades, "furia": furia}
+	return {"nivel": nivel, "experiencia": experiencia, "pontos": pontos, "habilidades": habilidades, "furia": furia,
+		"atalhos": atalhos, "recargas": recargas}
 
 
 func carregar_progresso(d: Dictionary) -> void:
@@ -405,6 +485,8 @@ func carregar_progresso(d: Dictionary) -> void:
 	if not "raiz" in habilidades:
 		habilidades.append("raiz")
 	furia = float(d.get("furia", 0.0))
+	atalhos = Array(d.get("atalhos", ["", ""]))
+	recargas = d.get("recargas", {})
 
 
 ## Dano vindo de monstros, quedas etc.
@@ -488,6 +570,7 @@ func _physics_process(delta: float) -> void:
 	if planeta == null or not vivo:
 		return
 	_cuidar_da_furia(delta)
+	_cuidar_das_recargas(delta)
 	var cima_aqui := cima()
 	frente = (frente - cima_aqui * frente.dot(cima_aqui)).normalized()
 	var direita := frente.cross(cima_aqui)
@@ -507,6 +590,12 @@ func _physics_process(delta: float) -> void:
 	var rapidez := (VEL_NADAR if nadando else (VEL_CORRER if correndo else VEL_ANDAR)) * pressa
 	_velocidade = _velocidade - cima_aqui * _velocidade.dot(cima_aqui)
 	_velocidade = _velocidade.move_toward(direcao * rapidez, 40.0 * pressa * delta)
+	if _investida > 0.0:
+		# investida: avança reto e rápido, e quem estiver na frente apanha
+		_velocidade = _rumo_da_investida * (INVESTIDA_METROS / INVESTIDA_TEMPO)
+		_investir(delta)
+		if _investida <= 0.0:
+			_velocidade = _rumo_da_investida * VEL_CORRER
 
 	# empurrões que não são física: troncos em pé e os bichos
 	var empurrao := Vector3.ZERO

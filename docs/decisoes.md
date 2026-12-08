@@ -302,3 +302,10 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Decisões dele: experiência por matar bichos e monstros (outros jeitos depois); sem defesa por enquanto; 1 ponto por nível, a habilidade custa 1; nível 2 com uns 5 bichos.
 - Escolhas minhas: experiência = vida máxima do bicho; nível n pede 120 × 1,35^(n−1); fúria +8 por golpe acertado, +6 por golpe levado, +1,5/s durante a briga (até 4 s depois do último golpe), −4/s fora dela; o acelerar do tempo de teste passou de T para Y.
 - Pedidos dele: esqueletos (e todos os bichos) não pulavam o degrau — o pulo era cancelado no quadro seguinte, corrigido; com bloco ou qualquer item na mão, mirando num bicho, a mão bate (soco); travada ao quebrar bloco — o pedaço agora é refeito fora da linha principal, na frente da fila; tela de carregamento que só sai com o chão de cima e o fundo (cavernas) prontos (ou depois de 2 minutos).
+
+## Investida fatal, atalhos Q/R e criação ligando materiais (0.11.0, 8/dez/2026)
+
+- Números dele: fúria +4 ao acertar, +2 ao levar golpe, +0,5/s na briga, −2/s fora dela (devagar, épica); cada nível pede 15% a mais (vão ser muitos níveis).
+- Pedido dele: Investida fatal, ativa, na frente do Punho firme: avança uns 4,5 m, o primeiro bicho que bater leva o dobro do dano da mão e é empurrado 2 a 3 blocos; recarga de 45 s. Q e R usam as ativas; dois losangos à esquerda da barra; na árvore ficam os dois atalhos e a habilidade vai para eles arrastando. Árvore com arrastar (mover) e rodinha (zoom).
+- Pedido dele: a criação nova, do jeito planejado, para ele ver e aprovar: C abre a de mão (roda, só o simples); clicar na bancada abre a mesa (tudo). A antiga, de espaços, fica no TAB até ele aprovar.
+- Escolhas minhas: Investida custa 1 ponto; o dano da mão é a arma da mão esquerda (senão a direita, senão o soco com Punho firme); avanço de 0,22 s com a câmera abrindo; no modo construção o R continua girando o plano; clicar num atalho na árvore esvazia ele; na criação, a quantidade sai sozinha da receita (ligar só escolhe os materiais) e, quando mais de uma receita usa os mesmos materiais, as setinhas < > trocam.

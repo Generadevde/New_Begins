@@ -23,10 +23,12 @@ diversão, devagar e aos poucos.
 | Segurando uma peça (piso, parede, teto, telhado) | Mostra onde ela vai (verde pode, vermelho não); o botão dessa mão constrói, encaixando na grade das peças perto |
 | Segurando cerca ou porteira | Põe num bloco de ar, como um bloco; as cercas se ligam sozinhas umas às outras, às porteiras e aos blocos do lado |
 | B | Modo construção: com bloco, cerca ou porteira na mão, segure o botão esquerdo e arraste a mira para fazer um plano (piso, fileira, parede); R gira o plano; soltar põe tudo de uma vez; o botão direito cancela; B de novo sai |
-| T | Árvore de habilidades (cada nível dá 1 ponto; clique no losango para aprender) |
+| T | Árvore de habilidades: clique no losango para aprender (cada nível dá 1 ponto); arraste o fundo para mover, rodinha para zoom; arraste uma habilidade ativa até o Q ou o R |
+| Q / R | Usa a habilidade ativa do atalho (losangos à esquerda da barra). No modo construção, o R gira o plano |
+| C | Criação ligando materiais: arraste de um material a outro; quando forma uma receita, clique no meio. Botão direito desfaz |
+| Clique na bancada | A criação na mesa da bancada (tudo, inclusive ferramentas e peças) |
 | Andando contra um degrau de um bloco | Pula sozinho |
 | Bater numa construção | Desmonta e devolve o item (bancada, tocha e peças) |
-| Botão direito na bancada | Abre a criação da bancada (4 espaços), segurando o que for |
 | Segurando tocha, clicar no chão | Finca a tocha ali (na mão ela já ilumina) |
 | 1 a 9 e 0, roda do mouse | Escolher o item da mão esquerda (com Ctrl, da direita) |
 | Tab | Inventário e criação (3 espaços) |
@@ -60,7 +62,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.10.0)
+## Catálogo do jogo (versão 0.11.0)
 
 Gerado sozinho a partir do código a cada versão publicada.
 

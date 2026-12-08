@@ -13,6 +13,7 @@ var _mundo: Node3D
 var _hud: Hud
 var _arvore: ArvoreDeHabilidades  ## tecla T
 var _carregamento: TelaDeCarregamento
+var _criacao: PainelCriacao  ## criação ligando materiais (C; e a bancada)
 var _depurador: DepuradorDeAtmosfera
 var _depurador_do_planeta: DepuradorDoPlaneta
 var _gradacao := ShaderMaterial.new()
@@ -54,6 +55,12 @@ func _ready() -> void:
 	_inventario.preparar(_mundo.jogador.inventario, _hud)
 	_inventario.soltar_no_chao.connect(_soltar_no_chao)
 	_mundo.jogador.abrir_bancada.connect(_abrir_bancada)
+	_criacao = PainelCriacao.new()
+	_criacao.name = "Criacao"
+	add_child(_criacao)
+	_criacao.hud = _hud
+	_criacao.preparar(_mundo.jogador.inventario)
+	_criacao.soltar_no_chao.connect(_soltar_no_chao)
 	_arvore = ArvoreDeHabilidades.new()
 	_arvore.name = "ArvoreDeHabilidades"
 	add_child(_arvore)
@@ -136,17 +143,28 @@ func _input(evento: InputEvent) -> void:
 	if evento is InputEventMouseButton and evento.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		_segurando["esquerda" if evento.button_index == MOUSE_BUTTON_LEFT else "direita"] = evento.pressed and preso
 	if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_TAB:
-		if not _mundo.carregando and _mundo.jogador.vivo and not _arvore.aberto:
+		if not _mundo.carregando and _mundo.jogador.vivo and not _arvore.aberto and not _criacao.aberto:
 			_inventario.alternar()
 		get_viewport().set_input_as_handled()
 		return
 	if evento is InputEventKey and evento.pressed and not evento.echo and evento.physical_keycode == KEY_T:
-		if not _mundo.carregando and _mundo.jogador.vivo and not _inventario.aberto:
+		if not _mundo.carregando and _mundo.jogador.vivo and not _inventario.aberto and not _criacao.aberto:
 			_arvore.alternar()
 		get_viewport().set_input_as_handled()
 		return
 	if _arvore.aberto and evento.is_action_pressed("ui_cancel"):
 		_arvore.alternar()
+		get_viewport().set_input_as_handled()
+		return
+	if evento is InputEventKey and evento.pressed and not evento.echo and evento.physical_keycode == KEY_C:
+		if _criacao.aberto:
+			_criacao.fechar()
+		elif not _mundo.carregando and _mundo.jogador.vivo and not _inventario.aberto and not _arvore.aberto:
+			_criacao.abrir(false)
+		get_viewport().set_input_as_handled()
+		return
+	if _criacao.aberto and evento.is_action_pressed("ui_cancel"):
+		_criacao.fechar()
 		get_viewport().set_input_as_handled()
 		return
 	var modo: ModoConstrucao = _mundo.modo_construcao
@@ -155,8 +173,13 @@ func _input(evento: InputEvent) -> void:
 			modo.alternar()
 			get_viewport().set_input_as_handled()
 			return
+		# R: no modo construção gira o plano; fora dele, a habilidade do atalho R
 		if evento.physical_keycode == KEY_R and modo.ligado:
 			modo.girar()
+			get_viewport().set_input_as_handled()
+			return
+		if evento.physical_keycode in [KEY_Q, KEY_R]:
+			_mundo.jogador.usar_atalho(0 if evento.physical_keycode == KEY_Q else 1)
 			get_viewport().set_input_as_handled()
 			return
 	# modo construção: o botão esquerdo arrasta o plano; o direito cancela
@@ -191,7 +214,7 @@ func _input(evento: InputEvent) -> void:
 
 
 func _painel_aberto() -> bool:
-	return _inventario.aberto or _arvore.aberto or (_depurador != null and _depurador.aberto) or (_depurador_do_planeta != null and _depurador_do_planeta.aberto)
+	return _inventario.aberto or _arvore.aberto or _criacao.aberto or (_depurador != null and _depurador.aberto) or (_depurador_do_planeta != null and _depurador_do_planeta.aberto)
 
 
 ## Item jogado para fora do inventário: cai no chão um pouco à frente.
@@ -202,7 +225,9 @@ func _soltar_no_chao(id: String, quantidade: int) -> void:
 
 
 ## Botão direito na bancada: abre o inventário com a criação da bancada.
+## Clique na bancada: a criação nova, na mesa (a antiga, de espaços, segue no
+## TAB até ele aprovar a nova).
 func _abrir_bancada() -> void:
-	if _inventario.aberto:
+	if _inventario.aberto or _criacao.aberto or _arvore.aberto:
 		return
-	_inventario.abrir_na_bancada()
+	_criacao.abrir(true)

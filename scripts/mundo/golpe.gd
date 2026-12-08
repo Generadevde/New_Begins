@@ -164,13 +164,10 @@ func _acertar(dados: Dictionary) -> bool:
 	var madeira := float(dados.get("bonus_madeira", 1.0))
 	if melhor != null:
 		# árvore caída é madeira: o machado tira mais
-		var estava_vivo: bool = melhor.get("vivo") == true
-		melhor.receber_golpe(dano * (madeira if melhor is ArvoreCaida else 1.0), jogador.global_position)
 		if melhor is Ser:
-			jogador.entrar_na_briga(Jogador.FURIA_AO_ACERTAR)
-			# matou: a experiência é a vida máxima do bicho
-			if estava_vivo and not (melhor as Ser).vivo:
-				jogador.ganhar_experiencia((melhor as Ser).vida_max)
+			jogador.bater_em(melhor as Ser, dano)  # fúria e, se matou, experiência
+		else:
+			melhor.receber_golpe(dano * (madeira if melhor is ArvoreCaida else 1.0), jogador.global_position)
 		jogador.tremer(1.0)
 		acertou.emit("ser", melhor.global_position)
 		return true

@@ -133,20 +133,21 @@ func caido() -> bool:
 	return estado in [Estado.DESMONTANDO, Estado.CRANIO]
 
 
-## O jogador, se estiver perto; senão o porco mais perto.
+## O que estiver mais perto: o jogador ou um bicho manso.
 func _escolher_alvo() -> void:
+	# o que estiver mais perto: o jogador ou um bicho manso
 	alvo = null
+	var melhor := VISAO
 	var jogador: Jogador = fauna.jogador
-	if jogador.vivo and distancia_ate(jogador.global_position) <= VISAO:
+	if jogador.vivo and distancia_ate(jogador.global_position) <= melhor:
+		melhor = distancia_ate(jogador.global_position)
 		alvo = jogador
-	else:
-		var melhor := VISAO
-		for ser in fauna.seres:
-			if ser is Porco and ser.vivo:
-				var d := distancia_ate(ser.global_position)
-				if d < melhor:
-					melhor = d
-					alvo = ser
+	for ser in fauna.seres:
+		if ser != self and ser.vivo and not ser.agressivo:
+			var d := distancia_ate(ser.global_position)
+			if d < melhor:
+				melhor = d
+				alvo = ser
 	if alvo != null:
 		estado = Estado.PERSEGUINDO
 	elif estado == Estado.PERSEGUINDO:
@@ -203,7 +204,7 @@ func _ao_morrer(_de_onde: Vector3) -> void:
 static func ficha() -> Dictionary:
 	return {
 		"nome": "Esqueleto", "tipo": "agressivo", "imagem": "docs/imagens/esqueleto.png",
-		"comportamento": "Persegue o jogador que chega perto; sem jogador, caça porcos. Bate com a espada. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.",
+		"comportamento": "Caça o que estiver mais perto, o jogador ou um bicho manso. Bate com a espada. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.",
 		"onde": "No escuro, em bandos de %d a %d: nas cavernas (a qualquer hora), de noite, ou de dia dentro da mata fechada; nunca perto de uma tocha." % [Fauna.BANDO_DE_ESQUELETOS.x, Fauna.BANDO_DE_ESQUELETOS.y],
 		"dados": [["Vida", VIDA], ["Dano do golpe", ATAQUE], ["Velocidade", "%s m/s" % VELOCIDADE], ["Enxerga a", "%s m" % VISAO],
 			["Alcance do golpe", "%s m" % ALCANCE_DO_GOLPE], ["Descanso entre golpes", "%s s" % DESCANSO]],

@@ -34,6 +34,7 @@ const PORCOS_DISTANCIA := Vector2(35.0, 75.0)  ## de quão perto a quão longe n
 const BIOMAS_DE_PORCO := [GeradorDoPlaneta.Bioma.CAMPO, GeradorDoPlaneta.Bioma.FLORESTA, GeradorDoPlaneta.Bioma.SAVANA]
 const ESQUELETOS_DISTANCIA := Vector2(25.0, 40.0)
 const BANDO_DE_ESQUELETOS := Vector2i(2, 4)
+const CHANCE_DE_ARANHA := 0.3  ## das vezes que nascem agressivos, uma aranha sozinha
 const INTERVALO_DE_ESQUELETOS := Vector2(25.0, 45.0)  ## segundos entre um bando e outro
 const DISTANCIA_DE_SUMIR := 140.0  ## longe assim, o bicho sai (o manso fica guardado)
 const DISTANCIA_DE_VOLTAR := 100.0  ## o guardado volta quando o jogador chega a essa distância
@@ -89,6 +90,9 @@ func _physics_process(delta: float) -> void:
 			ser.cair(delta)
 			ser.andou = false
 	_passos_de_longe(delta)
+	for ser in seres:
+		if is_instance_valid(ser) and ser.preso > 0.0:
+			ser.preso = maxf(ser.preso - delta, 0.0)
 	_niveis_em -= delta
 	if _niveis_em <= 0.0:
 		_niveis_em = 0.5
@@ -105,13 +109,14 @@ func _physics_process(delta: float) -> void:
 	if seres.size() < int(lotacao) and _contar_mansos() < int(lotacao * PARTE_MANSA) and randf() < 0.35:
 		_nascer_porcos()
 	# o esqueleto na luz desmonta e vira crânio; no escuro, levanta
+	# (a aranha, na luz, se enrola no casulo; no escuro sai)
 	for ser in seres:
-		if ser is Esqueleto and ser.vivo:
+		if ser.vivo and ser.has_method("desmoronar"):
 			var luz := luz_em(ser.global_position)
 			if luz > CLARO:
-				(ser as Esqueleto).desmoronar()
+				ser.call("desmoronar")
 			elif luz < ESCURO:
-				(ser as Esqueleto).levantar()
+				ser.call("levantar")
 	_proximo_bando -= 2.0
 	if _proximo_bando <= 0.0 and seres.size() < int(lotacao) and _contar_agressivos() < int(lotacao * (1.0 - PARTE_MANSA)):
 		_proximo_bando = randf_range(INTERVALO_DE_ESQUELETOS.x, INTERVALO_DE_ESQUELETOS.y)
@@ -283,8 +288,10 @@ func _nascer_porcos() -> void:
 
 
 func _nascer_esqueletos() -> void:
+	# às vezes, no lugar do bando, uma aranha gigante sozinha
+	var aranha := randf() < CHANCE_DE_ARANHA
 	# metade das vezes tenta primeiro dentro de uma caverna (sempre escuro)
-	if randf() < 0.5 and _nascer_na_caverna():
+	if randf() < 0.5 and _nascer_na_caverna(aranha):
 		return
 	# senão, na superfície, num lugar escuro
 	var centro := Vector3.ZERO
@@ -296,6 +303,9 @@ func _nascer_esqueletos() -> void:
 	if centro == Vector3.ZERO:
 		_proximo_bando = 6.0  # não achou escuro agora; tenta de novo logo
 		return
+	if aranha:
+		nascer(Aranha, centro)
+		return
 	for i in randi_range(BANDO_DE_ESQUELETOS.x, BANDO_DE_ESQUELETOS.y):
 		var base := Planeta.base_local(centro)
 		var perto := (centro * planeta.raio + base.x * randf_range(-3, 3) + base.z * randf_range(-3, 3)).normalized()
@@ -305,7 +315,7 @@ func _nascer_esqueletos() -> void:
 
 ## Procura um chão de caverna escuro perto do jogador e faz nascer um bando
 ## lá. Devolve true se conseguiu.
-func _nascer_na_caverna() -> bool:
+func _nascer_na_caverna(aranha := false) -> bool:
 	var espaco := get_world_3d().direct_space_state
 	var cima_j := jogador.cima()
 	for tentativa in 14:
@@ -325,8 +335,8 @@ func _nascer_na_caverna() -> bool:
 		if luz_em(chao) >= ESCURO:
 			continue
 		var base := Planeta.base_local(direcao)
-		for i in randi_range(BANDO_DE_ESQUELETOS.x, BANDO_DE_ESQUELETOS.y):
-			var ser: Ser = nascer(Esqueleto, direcao)
+		for i in (1 if aranha else randi_range(BANDO_DE_ESQUELETOS.x, BANDO_DE_ESQUELETOS.y)):
+			var ser: Ser = nascer(Aranha if aranha else Esqueleto, direcao)
 			ser.colocar_em(chao + direcao * 0.3 + base.x * randf_range(-1.0, 1.0) + base.z * randf_range(-1.0, 1.0))
 		return true
 	return false

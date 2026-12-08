@@ -497,10 +497,122 @@ def ninho():
     junta_e_cozinha("ninho", p)
 
 
+# ---------------------------------------------------------------- 0.13.0
+def faca_presa():
+    """Faca de presa: a lâmina é uma presa de javali curva, presa num cabo de
+    lascas de pedra amarradas com resina (2 presas, 4 resinas, 2 pedras)."""
+    m.limpar()
+    marfim = s.mat("marfim", "#d2c6a8", 0.65)
+    marfim2 = s.mat("marfim2", "#bfb291", 0.7)
+    raiz = s.mat("raiz", "#6e5a44", 0.85)
+    pedra_m = s.mat("pedra", "#4a4c52", 0.8)
+    resina_m = s.mat("resina", "#8a5a1e", 0.35)
+    p = []
+    # cabo: duas lascas de pedra lado a lado
+    for x in (-0.012, 0.012):
+        p.append(m.objeto("lasca", s.pedra(0.022, Vector((x, 0, -0.02)), (0.6, 0.7, 2.6), 60 + int(x * 1000), 0.12), pedra_m))
+    # amarras de resina, cor de mel
+    for z in (-0.06, -0.02, 0.02):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=0.03, radius2=0.03, depth=0.014)
+        m.bm_transformar(bm, Matrix.Translation((0, 0, z)))
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.007)
+        p.append(m.objeto("amarra", s.facetado(bm), resina_m))
+    # lâmina: a presa curva, de raiz grossa e ponta fina, com o gume para a frente
+    pts = [(0, 0, 0.04), (0.004, 0, 0.1), (0.016, 0, 0.16), (0.036, 0, 0.21), (0.065, 0, 0.245)]
+    p.append(m.objeto("lamina", s.tubo(pts, [0.02, 0.018, 0.014, 0.008, 0.001], 6, 0.04, 61), marfim))
+    # a segunda presa, menor, como guarda
+    pts2 = [(0, 0, 0.035), (-0.03, 0, 0.045), (-0.055, 0, 0.065)]
+    p.append(m.objeto("guarda", s.tubo(pts2, [0.012, 0.009, 0.002], 5, 0.04, 62), marfim2))
+    p.append(m.objeto("raiz", s.tubo([(0, 0, 0.03), (0, 0, 0.05)], [0.022, 0.021], 6, 0.04, 63), raiz))
+    ob = m.juntar("faca_presa", p)
+    for v in ob.data.vertices:
+        v.co = Matrix.Rotation(math.pi / 2, 3, "Z") @ v.co
+    cozinhar(ob, None, "faca_presa")
+
+
+def teia():
+    """Teia: um chumaço de fios brancos emaranhados."""
+    m.limpar()
+    fios = [s.mat("t0", "#e8e6e0", 0.6), s.mat("t1", "#cfccc4", 0.6), s.mat("t2", "#f4f2ec", 0.5)]
+    p = []
+    rnd = random.Random(71)
+    p.append(m.objeto("bolo", s.pedra(0.05, Vector((0, 0, 0)), (1.3, 1.0, 0.8), 72, 0.35), fios[1]))
+    for i in range(14):
+        a = rnd.uniform(0, math.tau)
+        b = rnd.uniform(-0.6, 0.6)
+        d = Vector((math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b)))
+        pts = [d * 0.03, d * 0.07 + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * 0.02, d * rnd.uniform(0.1, 0.14)]
+        p.append(m.objeto("fio", s.tubo(pts, [0.006, 0.004, 0.0015], 3, 0, 73 + i), fios[i % 3]))
+    junta_e_cozinha("teia", p)
+
+
+def _assado(ob, tons):
+    """Pinta as faces de um modelo de carne com os tons de assado (casca
+    dourada e marcas de brasa)."""
+    malha = ob.data
+    malha.materials.clear()
+    for mt in tons:
+        malha.materials.append(mt)
+    rnd = random.Random(5)
+    for f in malha.polygons:
+        f.material_index = rnd.randrange(len(tons) - 1) if rnd.random() > 0.12 else len(tons) - 1
+    return ob
+
+
+def carne_bovina_assada():
+    m.limpar()
+    tons = [s.mat("a0", "#6a3a22"), s.mat("a1", "#7c4528"), s.mat("a2", "#5a301c"), s.mat("brasa", "#2a1a12")]
+    bife = _assado(m.objeto("bife", s.pedra(0.105, Vector((0, 0, 0)), (1.2, 0.33, 0.9), 41, 0.18), tons[0]), tons)
+    pts = [Vector((-0.1, 0.0, 0.06)), Vector((-0.02, 0.0, 0.1)), Vector((0.08, 0.0, 0.08)), Vector((0.13, 0.0, 0.0))]
+    beira = m.objeto("gordura", s.tubo(pts, [0.02, 0.024, 0.021, 0.012], 5, 0.1, 5), s.mat("gordura", "#b98a52"))
+    junta_e_cozinha("carne_bovina_assada", [bife, beira])
+
+
+def carne_frango_assada():
+    m.limpar()
+    tons = [s.mat("a0", "#a8642c"), s.mat("a1", "#b97434"), s.mat("a2", "#93552a"), s.mat("brasa", "#3a2414")]
+    osso = s.mat("osso", "#ece4d2")
+    coxa = _assado(m.objeto("coxa", s.pedra(0.07, Vector((0, 0, -0.03)), (1.0, 0.9, 1.35), 42, 0.15), tons[0]), tons)
+    o = m.objeto("osso", s.facetado(m.bm_cilindro(0.014, 0.014, 0.09, 6, Vector((0, 0, 0.05)))), osso)
+    ponta = m.objeto("ponta", s.pedra(0.022, Vector((0, 0, 0.14)), (1.2, 1, 0.9), 43, 0.1), osso)
+    junta_e_cozinha("carne_frango_assada", [coxa, o, ponta])
+
+
+def linguica_assada():
+    m.limpar()
+    tons = [s.mat("a0", "#5a2c1e"), s.mat("a1", "#6a3622"), s.mat("a2", "#4a2418"), s.mat("brasa", "#1e120c")]
+    barbante = s.mat("barbante", "#6a5d48")
+    pts = [Vector((0.06 * math.sin(a), 0.0, -0.09 + 0.06 * a)) for a in (0.0, 0.7, 1.4, 2.1, 2.9)]
+    ob = _assado(m.objeto("gomo", s.tubo(pts, [0.019, 0.026, 0.028, 0.026, 0.019], 7, 0.08, 1), tons[0]), tons)
+    p = [ob]
+    for pt in (pts[0], pts[-1]):
+        p.append(m.objeto("no", s.pedra(0.01, pt + Vector((0, 0, -0.012 if pt.z < 0 else 0.012)), (1, 1, 1.2), 4, 0.2), barbante))
+    junta_e_cozinha("linguica_assada", p)
+
+
+def ovo_cozido():
+    """Ovo cozido, aberto ao meio: clara branca e gema amarela."""
+    m.limpar()
+    clara = s.mat("clara", "#f0ece0", 0.6)
+    gema = s.mat("gema", "#e8a628", 0.5)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.05)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > 0.005], context="VERTS")
+    for v in bm.verts:
+        v.co = Vector((v.co.x, v.co.y * 1.3, v.co.z))
+    bmesh.ops.holes_fill(bm, edges=bm.edges[:], sides=0)
+    p = [m.objeto("clara", s.facetado(bm), clara)]
+    p.append(m.objeto("gema", s.pedra(0.024, Vector((0, 0, 0.004)), (1, 1, 0.45), 44, 0.05), gema))
+    junta_e_cozinha("ovo_cozido", p)
+
+
 PECAS = {"bracos": lambda: (braco(1), braco(-1)), "faca": faca, "machado": machado, "lanca": lanca, "linguica": linguica,
          "madeira": tora, "pedra": pedra_item, "madeira_refinada": tabua, "cabo": cabo, "resina": resina, "bancada": bancada, "tocha": tocha,
          "terra": terra, "areia": areia, "argila": argila, "carvao": carvao, "pa": pa, "picareta": picareta, "presa": presa,
-          "carne_bovina": carne_bovina, "carne_frango": carne_frango, "ovo": ovo, "ninho": ninho}
+          "carne_bovina": carne_bovina, "carne_frango": carne_frango, "ovo": ovo, "ninho": ninho,
+         "faca_presa": faca_presa, "teia": teia, "carne_bovina_assada": carne_bovina_assada, "carne_frango_assada": carne_frango_assada,
+         "linguica_assada": linguica_assada, "ovo_cozido": ovo_cozido}
 
 if __name__ == "__main__":
     for nome in sys.argv[2:] or list(PECAS):

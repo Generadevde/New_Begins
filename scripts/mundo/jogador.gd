@@ -64,11 +64,13 @@ var frente := Vector3.FORWARD  ## para onde o corpo está virado, rente ao chão
 var nadando := false
 var no_chao := true
 signal abrir_bancada  ## clicou com o botão direito numa bancada de trabalho
+signal abrir_assador(construcao: Construcao)  ## clicou numa fogueira ou fornalha
 signal ferido(dano: float)
 signal morreu
 
 var vivo := true
 var protegido := 0.0  ## segundos de invencibilidade que ainda restam
+var preso := 0.0  ## segundos preso na teia: não anda nem pula, mas olha e bate
 var inventario := Inventario.new()
 ## Cada mão tem o seu espaço da barra e segura o item dele. As duas podem
 ## estar no mesmo espaço. Item de duas mãos ("duas_maos" em Itens) puxa a
@@ -253,6 +255,8 @@ func _algo_para_mexer() -> bool:
 		return true
 	if Construcao.porteira_na_mira(self, _camera.global_position, -_camera.global_basis.z) != null:
 		return true
+	if Construcao.assador_na_mira(self, _camera.global_position, -_camera.global_basis.z) != null:
+		return true
 	var ninho := _ninho_na_mira()
 	return ninho != null and ninho.ovos > 0
 
@@ -292,6 +296,10 @@ func _interagir() -> bool:
 	var porteira := Construcao.porteira_na_mira(self, _camera.global_position, -_camera.global_basis.z)
 	if porteira != null:
 		porteira.abrir_ou_fechar(global_position)
+		return true
+	var fogo := Construcao.assador_na_mira(self, _camera.global_position, -_camera.global_basis.z)
+	if fogo != null:
+		abrir_assador.emit(fogo)
 		return true
 	var ninho := _ninho_na_mira()
 	if ninho != null and ninho.ovos > 0:
@@ -575,6 +583,10 @@ func _physics_process(delta: float) -> void:
 	frente = (frente - cima_aqui * frente.dot(cima_aqui)).normalized()
 	var direita := frente.cross(cima_aqui)
 	var direcao := direita * (_tecla(KEY_D, KEY_RIGHT) - _tecla(KEY_A, KEY_LEFT)) + frente * (_tecla(KEY_W, KEY_UP) - _tecla(KEY_S, KEY_DOWN))
+	if preso > 0.0:
+		preso = maxf(preso - delta, 0.0)
+		direcao = Vector3.ZERO
+		_investida = 0.0
 	if direcao != Vector3.ZERO:
 		direcao = direcao.normalized()
 
@@ -626,7 +638,7 @@ func _physics_process(delta: float) -> void:
 		_queda -= GRAVIDADE * delta
 	if is_on_floor() and _queda < 0.0:
 		_queda = -0.5
-	if Input.is_physical_key_pressed(KEY_SPACE) and (is_on_floor() or nadando) and not _pulou:
+	if Input.is_physical_key_pressed(KEY_SPACE) and (is_on_floor() or nadando) and not _pulou and preso <= 0.0:
 		_queda = PULO * (0.6 if nadando else 1.0)
 		_pulou = true
 	if not Input.is_physical_key_pressed(KEY_SPACE):

@@ -16,6 +16,9 @@ Como os bichos, os monstros e os itens funcionam. Vale para a versão 0.8.0.
 | `galinha.gd`, `galo.gd`, `pintinho.gd` | Galináceos: a galinha troca a gestação por ninho e ovos. |
 | `ninho.gd` | O ninho de grama da galinha, com os ovos (fica no mundo e no salvamento). |
 | `esqueleto.gd` | Comportamento do esqueleto. |
+| `aranha.gd` | Aranha gigante: teia, mordida, casulo de dia. |
+| `teia_voando.gd` | A teia que a aranha joga (prende 7 s quem pega). |
+| `empurrao.gd` | Empurrão num bicho (a Investida fatal). |
 | `fauna.gd` | Faz nascer, tira quem ficou longe, empurra um ser do outro, larga itens. |
 
 ### Processamento (0.12.0)
@@ -139,3 +142,24 @@ botão esquerdo come em vez de socar. Com a vida cheia, não gasta.
 3. Criar `scripts/fauna/<bicho>.gd` herdando de `Ser`, com a tabela
    `APARENCIA` e o comportamento.
 4. Dizer em `fauna.gd` onde e quando ele nasce.
+
+
+### Aranha gigante (0.13.0)
+
+- Do tamanho de uma vaca. Nasce **sozinha** no escuro (30% das vezes que nascem
+  agressivos, no lugar do bando de esqueletos): cavernas, noite, mata fechada.
+- Vida 75, mordida 12, anda a 3,2 m/s, enxerga a 24 m. Caça o que estiver
+  mais perto, o jogador ou um bicho manso.
+- **Teia**: entre 4 e 16 m, se enxerga o alvo, joga a teia (recarga 25 s). Ela
+  voa reta para onde o alvo estava, então dá para desviar. Quem é pego (o
+  jogador ou outro bicho) fica **preso 7 s**: não anda nem pula, mas olha e
+  bate. Na tela aparecem fios nos cantos e os segundos.
+- **De dia** (na luz) se enrola num casulo de teia e fica parada; dá para
+  bater nela. No escuro rasga o casulo e sai.
+- Morre e deixa 0 a 4 teias.
+
+### Agressivos caçam bichos (0.13.0)
+
+Os agressivos (esqueleto e aranha) vão no que estiver mais perto, o jogador ou
+um bicho manso. Os machos (javali, boi, galo) revidam em quem bateu, bicho ou
+jogador; as fêmeas e os filhotes fogem.

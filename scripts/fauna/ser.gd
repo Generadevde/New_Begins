@@ -28,6 +28,11 @@ var andou := false  ## já se mexeu (e caiu) neste quadro
 enum Nivel { PERTO, MEDIO, LONGE }
 var nivel := Nivel.PERTO
 var acumulado := 0.0  ## tempo desde o último passo (MEDIO e LONGE)
+var preso := 0.0:  ## segundos preso na teia (não anda)
+	set(valor):
+		preso = valor
+		_mostrar_teia(valor > 0.0)
+var _teia: MeshInstance3D
 
 var _queda := 0.0
 
@@ -80,8 +85,32 @@ func andar_para(ponto: Vector3, velocidade: float, delta: float) -> bool:
 	return andar_na_direcao(ponto - global_position, velocidade, delta)
 
 
+## Os fios da teia em volta do corpo, enquanto está preso.
+func _mostrar_teia(sim: bool) -> void:
+	if sim and _teia == null:
+		_teia = MeshInstance3D.new()
+		var esfera := SphereMesh.new()
+		esfera.radius = raio_do_corpo + 0.15
+		esfera.height = altura_do_corpo * 0.9
+		esfera.radial_segments = 8
+		esfera.rings = 4
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.93, 0.92, 0.88, 0.55)
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		esfera.material = material
+		_teia.mesh = esfera
+		_teia.position.y = altura_do_corpo * 0.4
+		add_child(_teia)
+	if _teia != null:
+		_teia.visible = sim
+
+
 ## Anda para o lado dado (só a parte rente ao chão conta).
 func andar_na_direcao(direcao: Vector3, velocidade: float, delta: float) -> bool:
+	if preso > 0.0:
+		cair(delta)
+		return true
 	var cima_aqui := cima()
 	direcao -= cima_aqui * direcao.dot(cima_aqui)
 	if direcao.length_squared() < 0.0001:

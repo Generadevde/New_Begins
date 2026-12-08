@@ -19,6 +19,8 @@ static func de(especie: String, animacao: String, t: float) -> Dictionary:
 			return porco(animacao, t)
 		"ave":
 			return ave(animacao, t)
+		"aranha":
+			return aranha(animacao, t)
 	return {}
 
 
@@ -270,3 +272,84 @@ static func ave(animacao: String, t: float) -> Dictionary:
 				"cabeca": [Vector3(0.6, 0, 0)],
 			}
 	return {}
+
+
+## Aranha: 8 pernas (coxa_<lado><n>, pe_<lado><n>; lado e/d, n de 1 a 4 da
+## frente para trás), corpo, abdomen e presas. Na coxa, girar em y leva a
+## perna para a frente ou para trás e girar em z levanta (o sinal depende do
+## lado); o pé dobra no joelho girando em z.
+const _PERNAS := [["e", 1], ["e", 2], ["e", 3], ["e", 4], ["d", 1], ["d", 2], ["d", 3], ["d", 4]]
+
+
+## Pose de uma perna: `frente` (radianos, para a frente), `sobe` (levanta a
+## coxa) e `dobra` (fecha o joelho).
+static func _perna(pose: Dictionary, lado: String, n: int, frente: float, sobe: float, dobra: float) -> void:
+	var sinal := -1.0 if lado == "e" else 1.0
+	pose["coxa_%s%d" % [lado, n]] = [Vector3(0, -sinal * frente, sinal * sobe)]
+	pose["pe_%s%d" % [lado, n]] = [Vector3(0, 0, -sinal * dobra)]
+
+
+static func aranha(animacao: String, t: float) -> Dictionary:
+	var pose := {}
+	match animacao:
+		"parado":
+			var r := sin(t * 1.6)
+			pose["abdomen"] = [Vector3(0.04 * r, 0, 0)]
+			pose["presas"] = [Vector3(0.1 + 0.08 * sin(t * 3.1), 0, 0)]
+			pose["corpo"] = [Vector3(0, 0, 0), Vector3(0, 0.015 * r, 0)]
+			for p: Array in _PERNAS:
+				_perna(pose, p[0], p[1], 0.03 * sin(t * 1.3 + p[1]), 0.02 * r, 0.0)
+		"andar":
+			var w := t * TAU * 1.7
+			pose["corpo"] = [Vector3(0, 0.05 * sin(w), 0), Vector3(0, 0.03 * absf(sin(w)), 0)]
+			pose["abdomen"] = [Vector3(0.05 * sin(w * 2.0), -0.06 * sin(w), 0)]
+			for p: Array in _PERNAS:
+				var grupo_a: bool = (p[0] == "e") == (int(p[1]) % 2 == 1)
+				var fase := w + (0.0 if grupo_a else PI)
+				var no_ar := maxf(0.0, cos(fase))
+				_perna(pose, p[0], p[1], 0.28 * sin(fase), 0.3 * no_ar, 0.25 * no_ar)
+		"atacar":  # 0,67 s; a mordida pega em 0,33 s
+			var avanca := curva(t, [[0.0, 0.0], [0.2, -0.25], [0.33, 0.4], [0.5, 0.2], [0.67, 0.0]])
+			var boca := curva(t, [[0.0, 0.1], [0.2, -0.7], [0.33, 0.5], [0.67, 0.1]])
+			var ergue := curva(t, [[0.0, 0.0], [0.2, 0.9], [0.33, -0.1], [0.67, 0.0]])
+			pose["corpo"] = [Vector3(avanca, 0, 0), Vector3(0, 0.15 * maxf(-avanca, 0.0), 0.25 * maxf(avanca, 0.0))]
+			pose["presas"] = [Vector3(boca, 0, 0)]
+			pose["abdomen"] = [Vector3(-avanca * 0.5, 0, 0)]
+			for p: Array in _PERNAS:
+				if int(p[1]) <= 2:
+					_perna(pose, p[0], p[1], 0.35 * ergue, ergue * (1.0 if int(p[1]) == 1 else 0.6), ergue * 0.6)
+				else:
+					_perna(pose, p[0], p[1], -0.1 * avanca, 0.0, 0.0)
+		"teia":  # 0,8 s; a teia sai em 0,4 s
+			var empina := curva(t, [[0.0, 0.0], [0.3, -0.35], [0.45, 0.15], [0.8, 0.0]])
+			var rabo := curva(t, [[0.0, 0.0], [0.3, 0.5], [0.45, -0.2], [0.8, 0.0]])
+			pose["corpo"] = [Vector3(empina, 0, 0), Vector3(0, -empina * 0.4, 0)]
+			pose["abdomen"] = [Vector3(rabo, 0, 0)]
+			pose["presas"] = [Vector3(curva(t, [[0.0, 0.1], [0.35, -0.8], [0.5, 0.2], [0.8, 0.1]]), 0, 0)]
+			for p: Array in _PERNAS:
+				_perna(pose, p[0], p[1], 0.0, -empina * (0.8 if int(p[1]) <= 2 else -0.3), 0.0)
+		"dano":  # 0,42 s
+			var tranco := curva(t, [[0.0, 0.0], [0.08, -0.3], [0.42, 0.0]])
+			pose["corpo"] = [Vector3(tranco, 0, 0.15 * tranco)]
+			pose["abdomen"] = [Vector3(-tranco, 0, 0)]
+			for p: Array in _PERNAS:
+				_perna(pose, p[0], p[1], 0.0, -tranco * 0.6, -tranco * 0.5)
+		"morrer":  # 1,2 s: cai e encolhe as pernas
+			var k := curva(t, [[0.0, 0.0], [0.6, 1.0], [1.2, 1.0]])
+			var treme := sin(t * 40.0) * 0.08 * (1.0 - k) * float(t < 0.6)
+			pose["corpo"] = [Vector3(0.15 * k, 0, 0.25 * k), Vector3(0, -0.45 * k, 0)]
+			pose["abdomen"] = [Vector3(0.2 * k, 0, 0)]
+			pose["presas"] = [Vector3(-0.5 * k, 0, 0)]
+			for p: Array in _PERNAS:
+				_perna(pose, p[0], p[1], 0.2 * k * (1.0 if int(p[1]) <= 2 else -1.0), 0.9 * k + treme, 2.0 * k)
+		"enrolar", "casulo", "sair":
+			var k := 1.0
+			if animacao == "enrolar":
+				k = curva(t, [[0.0, 0.0], [1.2, 1.0]])
+			elif animacao == "sair":
+				k = curva(t, [[0.0, 1.0], [1.2, 0.0]])
+			pose["corpo"] = [Vector3(0, 0, 0), Vector3(0, -0.35 * k, 0)]
+			pose["abdomen"] = [Vector3(0.15 * k, 0, 0)]
+			for p: Array in _PERNAS:
+				_perna(pose, p[0], p[1], 0.35 * k * (1.0 if int(p[1]) <= 2 else -1.0), 0.6 * k, 1.6 * k)
+	return pose

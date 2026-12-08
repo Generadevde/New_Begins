@@ -111,6 +111,7 @@ func _draw() -> void:
 		return
 	if _clarao > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.75, 0.02, 0.02, _clarao))
+	_desenhar_teia()
 	_desenhar_status()
 	_desenhar_furia()
 	var versao := "v" + str(ProjectSettings.get_setting("application/config/version"))
@@ -147,6 +148,29 @@ func _desenhar_status() -> void:
 	Estilo.losango(self, meio, 22, Estilo.FUNDO, Estilo.BORDA.lerp(Estilo.FURIA_LUZ, brilho))
 	var n := str(jogador.nivel)
 	Estilo.texto(self, meio + Vector2(-Estilo.largura(n, 20) / 2.0, 7), n, 20, Estilo.TEXTO)
+
+
+## Preso na teia: fios brancos nos cantos da tela e o aviso com os segundos.
+func _desenhar_teia() -> void:
+	if jogador.preso <= 0.0:
+		return
+	var a := clampf(jogador.preso, 0.0, 1.0)
+	var cor := Color(0.94, 0.93, 0.9, 0.55 * a)
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 7
+	for canto in [Vector2.ZERO, Vector2(size.x, 0), Vector2(0, size.y), size]:
+		var dentro: Vector2 = (size / 2.0 - canto).normalized()
+		for k in 9:
+			var ang := rnd.randf_range(-0.7, 0.7)
+			var ponta: Vector2 = canto + dentro.rotated(ang) * rnd.randf_range(140.0, 300.0)
+			draw_line(canto, ponta, cor, 2.0)
+		for anel in [70.0, 140.0, 210.0]:
+			var pts := PackedVector2Array()
+			for k in 7:
+				pts.append(canto + dentro.rotated(-0.75 + k * 0.25) * anel)
+			draw_polyline(pts, cor, 1.5)
+	var t := "Preso na teia! %d" % ceili(jogador.preso)
+	Estilo.texto(self, Vector2((size.x - Estilo.largura(t, 24)) / 2.0, size.y * 0.32), t, 24, Color(0.95, 0.94, 0.9, a))
 
 
 ## A fúria: barra dourada comprida em cima, no meio. Cheia, ela pulsa.

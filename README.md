@@ -22,6 +22,8 @@ diversão, devagar e aos poucos.
 | Segurando terra, areia, argila, pedra ou carvão | O botão dessa mão põe um bloco dele onde se mira |
 | Segurando uma peça (piso, parede, teto, telhado) | Mostra onde ela vai (verde pode, vermelho não); o botão dessa mão constrói, encaixando na grade das peças perto |
 | Segurando cerca ou porteira | Põe num bloco de ar, como um bloco; as cercas se ligam sozinhas umas às outras, às porteiras e aos blocos do lado |
+| Mão livre na fogueira ou na fornalha | Abre a telinha de assar: 4 espaços, clique nos seus itens para pôr; a fornalha pede combustível (madeira, resina ou carvão) e assa 25% mais rápido |
+| Espinhos | Quem entra leva 10 de dano; quebram depois de 3 |
 | B | Modo construção: com bloco, cerca ou porteira na mão, segure o botão esquerdo e arraste a mira para fazer um plano (piso, fileira, parede); R gira o plano; soltar põe tudo de uma vez; o botão direito cancela; B de novo sai |
 | T | Árvore de habilidades: clique no losango para aprender (cada nível dá 1 ponto); arraste o fundo para mover, rodinha para zoom; arraste uma habilidade ativa até o Q ou o R |
 | Q / R | Usa a habilidade ativa do atalho (losangos à esquerda da barra). No modo construção, o R gira o plano |
@@ -62,7 +64,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.12.0)
+## Catálogo do jogo (versão 0.13.0)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -72,7 +74,7 @@ Gerado sozinho a partir do código a cada versão publicada.
 
 <img src="docs/imagens/esqueleto.png" width="160" alt="Esqueleto">
 
-Persegue o jogador que chega perto; sem jogador, caça porcos. Bate com a espada. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.
+Caça o que estiver mais perto, o jogador ou um bicho manso. Bate com a espada. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.
 
 - **Onde nasce:** No escuro, em bandos de 2 a 4: nas cavernas (a qualquer hora), de noite, ou de dia dentro da mata fechada; nunca perto de uma tocha.
 - **Deixa ao morrer:** Nada
@@ -85,6 +87,24 @@ Persegue o jogador que chega perto; sem jogador, caça porcos. Bate com a espada
 | Enxerga a | 20 m |
 | Alcance do golpe | 2 m |
 | Descanso entre golpes | 0,7 s |
+
+#### Aranha gigante (🔴 agressivo)
+
+<img src="docs/imagens/aranha.png" width="160" alt="Aranha gigante">
+
+Caça o que estiver mais perto, o jogador ou um bicho manso. De longe joga teia (reta, para onde o alvo estava: dá para desviar); quem é pego fica preso 7 s sem andar. De perto morde. De dia se enrola num casulo de teia e fica parada; no escuro sai.
+
+- **Onde nasce:** Sozinha, no escuro: nas cavernas, de noite, ou de dia dentro da mata fechada; nunca perto de uma tocha.
+- **Deixa ao morrer:** 0 a 4 teias
+
+| Dado | Valor |
+| --- | --- |
+| Vida | 75 |
+| Dano da mordida | 12 |
+| Velocidade | 3,2 m/s |
+| Enxerga a | 24 m |
+| Teia | de 4 a 16 m, recarga 25 s, prende 7 s |
+| Descanso entre mordidas | 1,2 s |
 
 #### Javali macho (🟢 manso)
 
@@ -272,7 +292,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Onde achar:** Cai da árvore derrubada (3 a 8 por árvore): bate até ela cair e continua batendo no tronco.
-- **Serve para criar:** Madeira refinada.
+- **Serve para criar:** Madeira refinada, Fogueira, Fogueira, Espinhos.
 
 #### Pedra
 
@@ -280,7 +300,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Onde achar:** Espalhada pelo chão, mais nas planícies e montanhas: botão direito para pegar.
-- **Serve para criar:** Faca simples, Bancada de trabalho primitiva, Picareta de pedra, Pá de pedra, Piso de pedra, Parede de pedra, Teto de pedra, Telhado de pedra, Machado de pedra, Lança.
+- **Serve para criar:** Faca simples, Bancada de trabalho primitiva, Picareta de pedra, Pá de pedra, Muro de pedra, Fornalha de pedra, Faca de presa, Piso de pedra, Parede de pedra, Teto de pedra, Telhado de pedra, Machado de pedra, Lança.
 
 #### Madeira refinada
 
@@ -288,7 +308,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Criação:** 1 Tora de madeira → 2 Madeira refinada.
-- **Serve para criar:** Cabo de madeira, Bancada de trabalho primitiva, Piso de madeira, Parede de madeira, Teto de madeira, Telhado de madeira, Cerca de madeira, Porteira de madeira, Telhado de pedra.
+- **Serve para criar:** Cabo de madeira, Bancada de trabalho primitiva, Piso de madeira, Parede de madeira, Teto de madeira, Telhado de madeira, Porta de madeira, Cerca de madeira, Porteira de madeira, Telhado de pedra.
 
 #### Cabo de madeira
 
@@ -296,7 +316,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Criação:** 1 Madeira refinada → 4 Cabo de madeira.
-- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Teto de madeira, Cerca de madeira, Porteira de madeira, Machado de pedra, Lança.
+- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Teto de madeira, Fogueira, Cerca de madeira, Porteira de madeira, Machado de pedra, Lança.
 
 #### Resina vegetal
 
@@ -304,7 +324,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Onde achar:** Quebrando os arbustos (2 a 4 por arbusto).
-- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Telhado de madeira, Porteira de madeira, Machado de pedra, Lança.
+- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Telhado de madeira, Fogueira, Faca de presa, Porteira de madeira, Machado de pedra, Lança.
 
 #### Faca simples
 
@@ -336,6 +356,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Onde achar:** Cai do javali macho quando ele morre (1 a 2).
+- **Serve para criar:** Faca de presa.
 
 #### Terra
 
@@ -357,7 +378,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 40.
 - **Onde achar:** Em bolsões na terra, logo abaixo do chão.
-- **Serve para criar:** Piso de pedra, Parede de pedra, Teto de pedra, Telhado de pedra.
+- **Serve para criar:** Fornalha de pedra, Piso de pedra, Teto de pedra, Telhado de pedra.
 
 #### Carvão
 
@@ -365,7 +386,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 40.
 - **Onde achar:** Veios escuros dentro da pedra: quebre com a picareta (fundo no chão e nas cavernas).
-- **Serve para criar:** Tocha.
+- **Serve para criar:** Tocha, Fogueira.
 
 #### Pá de pedra
 
@@ -430,7 +451,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 <img src="arte/itens/parede_pedra.png" width="64" alt="Parede de pedra">
 
 - Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
-- **Criação:** 5 Pedra + 2 Argila → 1 Parede de pedra (só na bancada).
+- **Criação:** 4 Pedra → 1 Parede de pedra (só na bancada).
 
 #### Teto de madeira
 
@@ -459,6 +480,85 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
 - **Criação:** 3 Pedra + 1 Argila + 1 Madeira refinada → 1 Telhado de pedra (só na bancada).
+
+#### Carne bovina assada
+
+<img src="arte/itens/carne_bovina_assada.png" width="64" alt="Carne bovina assada">
+
+- Empilha até 20; comer cura 24,5 de vida.
+- **Onde achar:** Assando carne bovina na fogueira ou na fornalha.
+
+#### Frango assado
+
+<img src="arte/itens/carne_frango_assada.png" width="64" alt="Frango assado">
+
+- Empilha até 20; comer cura 14 de vida.
+- **Onde achar:** Assando carne de frango na fogueira ou na fornalha.
+
+#### Linguiça assada
+
+<img src="arte/itens/linguica_assada.png" width="64" alt="Linguiça assada">
+
+- Empilha até 20; comer cura 17,5 de vida.
+- **Onde achar:** Assando linguiça na fogueira ou na fornalha.
+
+#### Ovo cozido
+
+<img src="arte/itens/ovo_cozido.png" width="64" alt="Ovo cozido">
+
+- Empilha até 16; comer cura 7 de vida.
+- **Onde achar:** Pondo um ovo na fogueira ou na fornalha.
+
+#### Teia
+
+<img src="arte/itens/teia.png" width="64" alt="Teia">
+
+- Empilha até 40.
+- **Onde achar:** Cai da aranha gigante quando ela morre (0 a 4).
+
+#### Faca de presa
+
+<img src="arte/itens/faca_presa.png" width="64" alt="Faca de presa">
+
+- Empilha até 1.
+- **Arma:** dano 16, um golpe a cada 0,8 s, alcance 1,9 m, fura para a frente.
+- **Criação:** 2 Presa de javali + 4 Resina vegetal + 2 Pedra → 1 Faca de presa (só na bancada).
+
+#### Fogueira
+
+<img src="arte/itens/fogueira.png" width="64" alt="Fogueira">
+
+- Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 1 Tora de madeira + 1 Cabo de madeira + 1 Resina vegetal → 1 Fogueira.
+- **Criação:** 1 Tora de madeira + 1 Carvão → 1 Fogueira.
+
+#### Fornalha de pedra
+
+<img src="arte/itens/fornalha.png" width="64" alt="Fornalha de pedra">
+
+- Empilha até 1; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 8 Pedra + 2 Argila → 1 Fornalha de pedra (só na bancada).
+
+#### Muro de pedra
+
+<img src="arte/itens/muro_pedra.png" width="64" alt="Muro de pedra">
+
+- Empilha até 20; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 2 Pedra → 1 Muro de pedra (só na bancada).
+
+#### Porta de madeira
+
+<img src="arte/itens/porta_madeira.png" width="64" alt="Porta de madeira">
+
+- Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 6 Madeira refinada → 1 Porta de madeira (só na bancada).
+
+#### Espinhos
+
+<img src="arte/itens/espinhos.png" width="64" alt="Espinhos">
+
+- Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 6 Tora de madeira → 1 Espinhos (só na bancada).
 
 #### Bancada de trabalho primitiva
 

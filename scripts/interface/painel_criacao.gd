@@ -34,7 +34,7 @@ const TIPO_DO_ITEM := {
 	"madeira": "Madeira",
 	"pedra": "Pedra e minério", "carvao": "Pedra e minério", "argila": "Pedra e minério", "areia": "Pedra e minério", "terra": "Pedra e minério",
 	"resina": "Planta",
-	"linguica": "Bicho", "carne_bovina": "Bicho", "carne_frango": "Bicho", "ovo": "Bicho", "presa": "Bicho",
+	"linguica": "Bicho", "carne_bovina": "Bicho", "carne_frango": "Bicho", "ovo": "Bicho", "presa": "Bicho", "teia": "Bicho",
 	"madeira_refinada": "Feitos", "cabo": "Feitos",
 }
 

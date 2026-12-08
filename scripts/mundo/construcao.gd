@@ -40,7 +40,25 @@ const TIPOS := {
 		"encaixe": "telhado", "caixa": [Vector3(L, 0.12, 2.8), Vector3(0, H / 4.0, 0)], "inclina": 0.4636},
 	# peças do tamanho de um bloco: ficam numa célula de ar da grade de blocos
 	"cerca_madeira": {"modelo": "res://modelos/pecas/cerca_poste.glb", "previa": "res://modelos/pecas/cerca.glb", "grupo": "peca_bloco",
-		"item": "cerca_madeira", "vida": 25.0, "madeira": true, "encaixe": "bloco", "cerca": true},
+		"item": "cerca_madeira", "vida": 25.0, "madeira": true, "encaixe": "bloco",
+		"liga": {"braco": "res://modelos/pecas/cerca_braco.glb", "alto": 1.5, "grosso": 0.12, "poste": 0.2}},
+	# muro de pedra: como a cerca, mas de pedra (liga com muro, cerca e bloco)
+	"muro_pedra": {"modelo": "res://modelos/pecas/muro_poste.glb", "previa": "res://modelos/pecas/muro.glb", "grupo": "peca_bloco",
+		"item": "muro_pedra", "vida": 120.0, "encaixe": "bloco",
+		"liga": {"braco": "res://modelos/pecas/muro_braco.glb", "alto": 1.33, "grosso": 0.34, "poste": 0.46}},
+	# espinhos: armadilha no chão de um bloco; machuca quem entra e quebra depois de 3
+	"espinhos": {"modelo": "res://modelos/pecas/espinhos.glb", "grupo": "peca_bloco", "item": "espinhos", "vida": 15.0, "madeira": true,
+		"encaixe": "bloco", "espinhos": {"dano": 10.0, "usos": 3}},
+	# fornalha: um bloco de pedra que assa (25% mais rápido) queimando combustível
+	"fornalha": {"modelo": "res://modelos/pecas/fornalha.glb", "grupo": "peca_bloco", "item": "fornalha", "vida": 150.0, "encaixe": "bloco",
+		"fogo": "res://modelos/pecas/fornalha_fogo.glb", "assa": {"velocidade": 1.0 / 0.75, "combustivel": true}},
+	# fogueira: solta no chão, ilumina e assa por um dia e uma noite; depois desmancha
+	"fogueira": {"modelo": "res://modelos/pecas/fogueira.glb", "grupo": "fogueira", "item": "", "vida": 10.0,
+		"luz": {"raio": 18.0, "forca": 1.0}, "chama": 0.5, "caixa": [Vector3(0.9, 0.3, 0.9), Vector3(0, 0.15, 0)],
+		"fogo": "res://modelos/pecas/fogueira_chama.glb", "assa": {"velocidade": 1.0, "vida": 900.0}},
+	# porta: parede de madeira com a porta no meio (encaixa na grade das paredes)
+	"porta_madeira": {"modelo": "res://modelos/pecas/porta.glb", "grupo": "peca", "item": "porta_madeira", "vida": 40.0, "madeira": true,
+		"encaixe": "parede", "porta": true, "caixa": [Vector3(L, H, 0.18), Vector3(0, H / 2.0, 0)]},
 	"porteira_madeira": {"modelo": "res://modelos/pecas/porteira.glb", "previa": "res://modelos/pecas/porteira_inteira.glb", "grupo": "peca_bloco",
 		"item": "porteira_madeira", "vida": 30.0, "madeira": true, "encaixe": "bloco", "porteira": true},
 	"piso_pedra": {"modelo": "res://modelos/pecas/piso_pedra.glb", "grupo": "peca", "item": "piso_pedra", "vida": 80.0,
@@ -60,6 +78,8 @@ const ABRIR := 0.35  ## segundos para a porteira abrir ou fechar
 const ARMACAO := "res://modelos/pecas/cerca_braco.glb"
 const FOLHA := "res://modelos/pecas/porteira_folha.glb"
 const DOBRADICA := -0.35  ## x da dobradiça da porteira
+const PORTA_LARG := 1.0  ## vão da porta (na parede de L)
+const PORTA_ALTO := 2.05
 
 ## As peças de bloco por bloco (Vector4i -> Construcao) e o chão em blocos.
 static var por_bloco := {}
@@ -70,7 +90,10 @@ var vida := 1.0
 var bloco := Subsolo.NENHUM  ## a célula da grade de blocos (cerca, porteira)
 var aberta := false  ## porteira
 var _bracos: Node3D  ## os lances da cerca, um para cada vizinho
-var _folha: Node3D  ## a folha da porteira (gira na dobradiça)
+var _folha: Node3D  ## a folha da porteira ou da porta (gira na dobradiça)
+var assador: Assador  ## fogueira e fornalha
+var _fogo: Node3D  ## as chamas (tremem; apagam sem fogo)
+var _usos := 0  ## espinhos: quantas vezes ainda machucam
 var grade := Transform3D.IDENTITY  ## a grade das peças em que esta encaixou
 var fauna: Fauna  ## para devolver o item ao desmontar (o mundo liga)
 
@@ -94,15 +117,25 @@ func preparar(o_tipo: String, lugar: Transform3D, a_grade := Transform3D.IDENTIT
 	var corpo := StaticBody3D.new()
 	corpo.name = "Corpo"
 	corpo.collision_layer = CAMADA_FINA if dados.get("fina", false) else Jogador.CAMADA_DO_MUNDO
-	var forma := CollisionShape3D.new()
-	var caixa := BoxShape3D.new()
-	caixa.size = dados["caixa"][0]
-	forma.shape = caixa
-	forma.position = dados["caixa"][1]
-	if dados.has("inclina"):
-		forma.rotation.x = dados["inclina"]
-	corpo.add_child(forma)
+	if dados.get("porta", false):
+		# a parede com o vão: dois lados e a verga; a folha é outro corpo
+		var lado := (L - PORTA_LARG) / 2.0
+		for x in [-1.0, 1.0]:
+			_caixa(corpo, Vector3(lado, H, 0.18), Vector3(x * (PORTA_LARG / 2.0 + lado / 2.0), H / 2.0, 0))
+		_caixa(corpo, Vector3(PORTA_LARG, H - PORTA_ALTO, 0.18), Vector3(0, PORTA_ALTO + (H - PORTA_ALTO) / 2.0, 0))
+		_por_folha("res://modelos/pecas/porta_folha.glb", -PORTA_LARG / 2.0, Vector3(PORTA_LARG - 0.04, PORTA_ALTO - 0.04, 0.08),
+			Vector3(PORTA_LARG / 2.0, PORTA_ALTO / 2.0, 0), extra)
+	else:
+		var forma := CollisionShape3D.new()
+		var caixa := BoxShape3D.new()
+		caixa.size = dados["caixa"][0]
+		forma.shape = caixa
+		forma.position = dados["caixa"][1]
+		if dados.has("inclina"):
+			forma.rotation.x = dados["inclina"]
+		corpo.add_child(forma)
 	add_child(corpo)
+	_preparar_fogo(dados, extra)
 	if dados.has("luz"):
 		# a própria tocha não faz sombra (senão tapa a luz dela mesma)
 		for no in visual.find_children("*", "GeometryInstance3D", true, false):
@@ -128,28 +161,117 @@ func _preparar_no_bloco(dados: Dictionary, lugar: Transform3D, extra: Dictionary
 	corpo.name = "Corpo"
 	corpo.collision_layer = Jogador.CAMADA_DO_MUNDO
 	add_child(corpo)
-	if dados.get("cerca", false):
-		_caixa(corpo, Vector3(0.2, ALTURA_DA_CERCA, 0.2), Vector3(0, ALTURA_DA_CERCA / 2.0, 0))
+	if dados.has("liga"):
+		var liga: Dictionary = dados["liga"]
+		var poste := float(liga["poste"])
+		_caixa(corpo, Vector3(poste, float(liga["alto"]), poste), Vector3(0, float(liga["alto"]) / 2.0, 0))
 		_bracos = Node3D.new()
 		_bracos.name = "Bracos"
 		add_child(_bracos)
 		ajustar()
 		_avisar_vizinhos()
+	elif dados.has("espinhos"):
+		# sem corpo sólido: dá para entrar (e se machucar)
+		corpo.collision_layer = CAMADA_FINA
+		_caixa(corpo, Vector3(0.9, 0.5, 0.9), Vector3(0, 0.25, 0))
+		_usos = int(extra.get("usos", dados["espinhos"]["usos"]))
+		var area := Area3D.new()
+		area.name = "Pontas"
+		area.collision_layer = 0
+		area.collision_mask = Jogador.CAMADA_DOS_CORPOS
+		_caixa_area(area, Vector3(0.85, 0.5, 0.85), Vector3(0, 0.3, 0))
+		add_child(area)
+		area.body_entered.connect(_ao_pisar)
+	elif dados.has("assa"):
+		_caixa(corpo, Vector3(0.98, 1.1, 0.98), Vector3(0, 0.55, 0))
+		_preparar_fogo(dados, extra)
 	elif dados.get("porteira", false):
 		for x in [-0.43, 0.43]:
 			_caixa(corpo, Vector3(0.17, ALTURA_DA_CERCA + 0.1, 0.17), Vector3(x, (ALTURA_DA_CERCA + 0.1) / 2.0, 0))
-		_folha = Node3D.new()
-		_folha.name = "Folha"
-		_folha.position.x = DOBRADICA
-		add_child(_folha)
-		_folha.add_child(Modelo.cena(FOLHA))
-		var corpo_folha := StaticBody3D.new()
-		corpo_folha.collision_layer = Jogador.CAMADA_DO_MUNDO
-		_folha.add_child(corpo_folha)
-		_caixa(corpo_folha, Vector3(0.7, ALTURA_DA_CERCA - 0.15, 0.1), Vector3(0.38, (ALTURA_DA_CERCA - 0.15) / 2.0 + 0.05, 0))
-		aberta = extra.get("aberta", false)
-		_folha.rotation.y = float(extra.get("giro_da_folha", 0.0))
+		_por_folha(FOLHA, DOBRADICA, Vector3(0.7, ALTURA_DA_CERCA - 0.15, 0.1), Vector3(0.38, (ALTURA_DA_CERCA - 0.15) / 2.0 + 0.05, 0), extra)
 		_avisar_vizinhos()
+
+
+## A folha que gira na dobradiça (porteira e porta), com o corpo dela.
+func _por_folha(modelo: String, dobradica: float, tam: Vector3, meio: Vector3, extra: Dictionary) -> void:
+	_folha = Node3D.new()
+	_folha.name = "Folha"
+	_folha.position.x = dobradica
+	add_child(_folha)
+	_folha.add_child(Modelo.cena(modelo))
+	var corpo_folha := StaticBody3D.new()
+	corpo_folha.collision_layer = Jogador.CAMADA_DO_MUNDO
+	_folha.add_child(corpo_folha)
+	_caixa(corpo_folha, tam, meio)
+	aberta = extra.get("aberta", false)
+	_folha.rotation.y = float(extra.get("giro_da_folha", 0.0))
+
+
+func _caixa_area(area: Area3D, tam: Vector3, meio: Vector3) -> void:
+	var forma := CollisionShape3D.new()
+	var caixa := BoxShape3D.new()
+	caixa.size = tam
+	forma.shape = caixa
+	forma.position = meio
+	area.add_child(forma)
+
+
+## Alguém entrou nos espinhos: leva o dano; depois de 3, os espinhos quebram.
+func _ao_pisar(corpo: Node3D) -> void:
+	var d: Dictionary = TIPOS[tipo]["espinhos"]
+	if corpo is Jogador:
+		(corpo as Jogador).receber_dano(float(d["dano"]), global_position)
+	elif corpo is Ser and (corpo as Ser).vivo:
+		(corpo as Ser).receber_golpe(float(d["dano"]), global_position)
+	else:
+		return
+	Lascas.soltar(get_parent(), global_position + global_basis.y * 0.3, global_basis.y, Lascas.MADEIRA, 5, 2.0)
+	_usos -= 1
+	if _usos <= 0:
+		queue_free.call_deferred()
+
+
+## Fogo e assador (fogueira e fornalha).
+func _preparar_fogo(dados: Dictionary, extra: Dictionary) -> void:
+	if not dados.has("assa"):
+		return
+	var a: Dictionary = dados["assa"]
+	assador = Assador.new()
+	assador.name = "Assador"
+	assador.velocidade = float(a.get("velocidade", 1.0))
+	assador.usa_combustivel = a.get("combustivel", false)
+	assador.vida = float(a.get("vida", -1.0))
+	assador.vida_total = maxf(assador.vida, 1.0)
+	add_child(assador)
+	if extra.has("assador"):
+		assador.carregar(extra["assador"])
+	add_to_group("assador")
+	if dados.has("fogo"):
+		_fogo = Modelo.cena(dados["fogo"])
+		for no in _fogo.find_children("*", "GeometryInstance3D", true, false):
+			(no as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_fogo)
+
+
+func _process(_delta: float) -> void:
+	if assador == null:
+		set_process(false)
+		return
+	var aceso := assador.aceso()
+	if _fogo != null:
+		_fogo.visible = aceso
+		if aceso:
+			# as chamas tremem
+			var t := Time.get_ticks_msec() * 0.001 + get_instance_id() % 100
+			_fogo.scale = Vector3(1.0 + 0.06 * sin(t * 7.1), 0.9 + 0.15 * (0.5 + 0.5 * sin(t * 9.3) * sin(t * 4.7)), 1.0 + 0.06 * cos(t * 6.3))
+	# a fogueira apagou de vez: desmancha (o que estava nela cai no chão)
+	if assador.vida == 0.0:
+		if fauna != null:
+			for item: Dictionary in assador.conteudo():
+				fauna.soltar_item(item["id"], global_position + global_basis.y * 0.5, int(item["quantidade"]))
+		Lascas.soltar(get_parent(), global_position + global_basis.y * 0.3, global_basis.y, [Color("3a3836"), Color("1e1814"), Color("6a5a4a")], 12, 2.0)
+		queue_free()
+		set_process(false)
 
 
 func _caixa(corpo: StaticBody3D, tam: Vector3, meio: Vector3, giro := 0.0) -> void:
@@ -180,15 +302,16 @@ func ajustar() -> void:
 		var rumo := to_local(subsolo.centro(viz) - global_basis.y * 0.5)
 		rumo.y = 0.0
 		var giro := atan2(-rumo.z, rumo.x)
-		var braco := Modelo.cena(ARMACAO)
+		var liga: Dictionary = TIPOS[tipo]["liga"]
+		var braco := Modelo.cena(liga["braco"])
 		braco.rotation.y = giro
 		_bracos.add_child(braco)
 		var forma := CollisionShape3D.new()
 		var caixa := BoxShape3D.new()
-		caixa.size = Vector3(0.5, ALTURA_DA_CERCA, 0.12)
+		caixa.size = Vector3(0.5, float(liga["alto"]), float(liga["grosso"]))
 		forma.shape = caixa
 		forma.rotation.y = giro
-		forma.position = Vector3(cos(giro) * 0.25, ALTURA_DA_CERCA / 2.0, -sin(giro) * 0.25)
+		forma.position = Vector3(cos(giro) * 0.25, float(liga["alto"]) / 2.0, -sin(giro) * 0.25)
 		forma.set_meta("braco", true)
 		corpo.add_child(forma)
 
@@ -196,7 +319,7 @@ func ajustar() -> void:
 func _liga_com(viz: Vector4i) -> bool:
 	var outra: Construcao = por_bloco.get(viz)
 	if outra != null and is_instance_valid(outra):
-		if TIPOS[outra.tipo].get("cerca", false):
+		if TIPOS[outra.tipo].has("liga"):
 			return true
 		# porteira: só se ela estiver de lado para nós (a cerca encosta no batente)
 		var ate := outra.global_position - global_position
@@ -242,16 +365,28 @@ func abrir_ou_fechar(de_onde := Vector3.ZERO) -> void:
 	t.tween_property(_folha, "rotation:y", alvo, ABRIR).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
-## A porteira para onde o jogador olha, ao alcance (ou nula).
+## A porteira ou porta para onde o jogador olha, ao alcance (ou nula).
 static func porteira_na_mira(no: Node3D, origem: Vector3, frente: Vector3) -> Construcao:
-	var pergunta := PhysicsRayQueryParameters3D.create(origem, origem + frente * ALCANCE_DE_USAR, Jogador.CAMADA_DO_MUNDO)
+	var c := _na_mira(no, origem, frente)
+	if c != null and c._folha != null:
+		return c
+	return null
+
+
+## A fogueira ou fornalha para onde o jogador olha (ou nula).
+static func assador_na_mira(no: Node3D, origem: Vector3, frente: Vector3) -> Construcao:
+	var c := _na_mira(no, origem, frente)
+	if c != null and c.assador != null:
+		return c
+	return null
+
+
+static func _na_mira(no: Node3D, origem: Vector3, frente: Vector3) -> Construcao:
+	var pergunta := PhysicsRayQueryParameters3D.create(origem, origem + frente * ALCANCE_DE_USAR, Jogador.CAMADA_DO_MUNDO | CAMADA_FINA)
 	var achou := no.get_world_3d().direct_space_state.intersect_ray(pergunta)
 	if achou.is_empty():
 		return null
-	var c := de(achou["collider"])
-	if c != null and TIPOS[c.tipo].get("porteira", false):
-		return c
-	return null
+	return de(achou["collider"])
 
 
 ## Onde vai a cerca ou a porteira na célula `id`: de pé no chão da célula,
@@ -283,6 +418,9 @@ func receber_golpe(dano: float) -> void:
 	var item: String = TIPOS[tipo].get("item", "")
 	if not item.is_empty() and fauna != null:
 		fauna.soltar_item(item, global_position + global_basis.y * 0.6, 1)
+	if assador != null and fauna != null:
+		for coisa: Dictionary in assador.conteudo():
+			fauna.soltar_item(coisa["id"], global_position + global_basis.y * 0.6, int(coisa["quantidade"]))
 	queue_free()
 
 
@@ -297,6 +435,10 @@ func para_salvar() -> Dictionary:
 	if _folha != null:
 		d["aberta"] = aberta
 		d["giro_da_folha"] = _folha.rotation.y
+	if assador != null:
+		d["assador"] = assador.para_salvar()
+	if TIPOS[tipo].has("espinhos"):
+		d["usos"] = _usos
 	return d
 
 

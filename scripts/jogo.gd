@@ -14,6 +14,7 @@ var _hud: Hud
 var _arvore: ArvoreDeHabilidades  ## tecla T
 var _carregamento: TelaDeCarregamento
 var _criacao: PainelCriacao  ## criação ligando materiais (C; e a bancada)
+var _assar: PainelAssar  ## fogueira e fornalha
 var _depurador: DepuradorDeAtmosfera
 var _depurador_do_planeta: DepuradorDoPlaneta
 var _gradacao := ShaderMaterial.new()
@@ -61,6 +62,15 @@ func _ready() -> void:
 	_criacao.hud = _hud
 	_criacao.preparar(_mundo.jogador.inventario)
 	_criacao.soltar_no_chao.connect(_soltar_no_chao)
+	_assar = PainelAssar.new()
+	_assar.name = "Assar"
+	_assar.hud = _hud
+	add_child(_assar)
+	_assar.preparar(_mundo.jogador.inventario)
+	_assar.soltar_no_chao.connect(_soltar_no_chao)
+	_mundo.jogador.abrir_assador.connect(func(c: Construcao) -> void:
+		if not _painel_aberto():
+			_assar.abrir(c))
 	_arvore = ArvoreDeHabilidades.new()
 	_arvore.name = "ArvoreDeHabilidades"
 	add_child(_arvore)
@@ -143,7 +153,9 @@ func _input(evento: InputEvent) -> void:
 	if evento is InputEventMouseButton and evento.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		_segurando["esquerda" if evento.button_index == MOUSE_BUTTON_LEFT else "direita"] = evento.pressed and preso
 	if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_TAB:
-		if not _mundo.carregando and _mundo.jogador.vivo and not _arvore.aberto and not _criacao.aberto:
+		if _assar.aberto:
+			_assar.fechar()
+		elif not _mundo.carregando and _mundo.jogador.vivo and not _arvore.aberto and not _criacao.aberto:
 			_inventario.alternar()
 		get_viewport().set_input_as_handled()
 		return
@@ -161,6 +173,10 @@ func _input(evento: InputEvent) -> void:
 			_criacao.fechar()
 		elif not _mundo.carregando and _mundo.jogador.vivo and not _inventario.aberto and not _arvore.aberto:
 			_criacao.abrir(false)
+		get_viewport().set_input_as_handled()
+		return
+	if _assar.aberto and (evento.is_action_pressed("ui_cancel") or (evento is InputEventKey and evento.pressed and evento.keycode == KEY_TAB)):
+		_assar.fechar()
 		get_viewport().set_input_as_handled()
 		return
 	if _criacao.aberto and evento.is_action_pressed("ui_cancel"):
@@ -214,7 +230,7 @@ func _input(evento: InputEvent) -> void:
 
 
 func _painel_aberto() -> bool:
-	return _inventario.aberto or _arvore.aberto or _criacao.aberto or (_depurador != null and _depurador.aberto) or (_depurador_do_planeta != null and _depurador_do_planeta.aberto)
+	return _inventario.aberto or _arvore.aberto or _criacao.aberto or _assar.aberto or (_depurador != null and _depurador.aberto) or (_depurador_do_planeta != null and _depurador_do_planeta.aberto)
 
 
 ## Item jogado para fora do inventário: cai no chão um pouco à frente.

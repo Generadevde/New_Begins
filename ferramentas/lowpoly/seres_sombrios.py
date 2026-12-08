@@ -536,8 +536,143 @@ def galinha(variante="galinha"):
     exportar(variante)
 
 
+# ---------------------------------------------------------------- aranha
+## As 8 pernas: (lado, número) com o ponto de giro no corpo. 1 é a da frente.
+PERNAS_ARANHA = [(l, i) for l in ("e", "d") for i in range(1, 5)]
+
+
+def aranha():
+    """Aranha gigante, do tamanho de uma vaca: cefalotórax baixo, abdômen
+    enorme e peludo com a marca vermelha, oito olhos vermelhos que brilham,
+    quelíceras (presas) e oito pernas compridas de dois pedaços (coxa e pé,
+    o joelho bem alto). Partes: corpo, abdomen, presas, coxa_<l><i>, pe_<l><i>."""
+    m.limpar()
+    rnd = random.Random(81)
+    pele = [s.mat("pele%d" % i, c, 0.85) for i, c in enumerate(["#2a2320", "#231d1b", "#30282a", "#1e1918"])]
+    pelo = s.mat("pelo", "#3c312b", 0.95)
+    marca = s.mat("marca", "#7a1c18", 0.7)
+    junta = s.mat("junta", "#4a3b33", 0.8)
+    presa_m = s.mat("presa", "#16110f", 0.4)
+    olho = s.brilho("olho", "#ff2a1a", 6.0)
+    C = Corpo()
+    alto = 0.78  # altura do corpo
+    C.parte("corpo", Vector((0, -0.1, alto)))
+    C.parte("abdomen", Vector((0, 0.25, alto + 0.05)), "corpo")
+    C.parte("presas", Vector((0, -0.72, alto - 0.04)), "corpo")
+    rumo_y = {1: -0.55, 2: -0.18, 3: 0.2, 4: 0.55}
+    raiz_y = {1: -0.5, 2: -0.36, 3: -0.22, 4: -0.08}
+    joelhos = {}
+    for l, i in PERNAS_ARANHA:
+        lado = -1 if l == "e" else 1
+        raiz = Vector((0.24 * lado, raiz_y[i], alto + 0.02))
+        joelho = raiz + Vector((0.6 * lado, rumo_y[i] * 0.9, 0.5))
+        joelhos[(l, i)] = (raiz, joelho)
+        C.parte("coxa_%s%d" % (l, i), raiz, "corpo")
+        C.parte("pe_%s%d" % (l, i), joelho, "coxa_%s%d" % (l, i))
+    # cefalotórax: oval baixo
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.5)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * 0.8, v.co.y * 1.05, v.co.z * 0.5))
+    m.bm_transformar(bm, Matrix.Translation(Vector((0, -0.38, alto))))
+    cefalo = m.objeto("cefalo", s.facetado(bm), pele[0])
+    for mt in pele[1:]:
+        cefalo.data.materials.append(mt)
+    for f in cefalo.data.polygons:
+        f.material_index = rnd.randrange(4)
+    C.por("corpo", cefalo)
+    # oito olhos na frente: dois grandes no meio, os outros em volta
+    olhos = [(-0.07, 0.06, 0.05), (0.07, 0.06, 0.05), (-0.15, 0.03, 0.03), (0.15, 0.03, 0.03),
+             (-0.1, 0.13, 0.028), (0.1, 0.13, 0.028), (-0.19, 0.09, 0.022), (0.19, 0.09, 0.022)]
+    for x, z, r in olhos:
+        C.por("corpo", m.objeto("olho", s.pedra(r, Vector((x, -0.82, alto + z)), (1, 0.7, 1), 82, 0), olho))
+    # presas: duas quelíceras grossas que terminam em gancho
+    for lado in (-1, 1):
+        pts = [Vector((0.07 * lado, -0.74, alto - 0.03)), Vector((0.08 * lado, -0.86, alto - 0.12)), Vector((0.06 * lado, -0.9, alto - 0.26)),
+               Vector((0.02 * lado, -0.86, alto - 0.34))]
+        C.por("presas", m.objeto("queli", s.tubo(pts[:2], [0.07, 0.06], 6, 0.08, 83), pele[1]))
+        C.por("presas", m.objeto("gancho", s.tubo(pts[1:], [0.04, 0.025, 0.004], 5, 0.04, 84), presa_m))
+    # abdômen: enorme, peludo, com a marca vermelha em cima
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.5)
+    for v in bm.verts:
+        v.co *= 1 + rnd.uniform(-0.04, 0.04)
+        v.co = Vector((v.co.x * 1.25, v.co.y * 1.6, v.co.z * 1.1))
+    m.bm_transformar(bm, Matrix.Translation(Vector((0, 0.95, alto + 0.25))))
+    abd = m.objeto("abdomen", s.facetado(bm), pele[1])
+    for mt in [pele[2], pele[3], marca]:
+        abd.data.materials.append(mt)
+    for f in abd.data.polygons:
+        c = f.center
+        f.material_index = rnd.randrange(3)
+        # a marca: duas faixas em V nas costas
+        if c.z > alto + 0.55 and abs(abs(c.x) - (c.y - 0.55) * 0.35) < 0.09 and 0.6 < c.y < 1.5:
+            f.material_index = 3
+    C.por("abdomen", abd)
+    # tufos de pelo espalhados no abdômen
+    for k in range(28):
+        a = rnd.uniform(0, math.tau)
+        b = rnd.uniform(-0.2, 1.2)
+        d = Vector((math.cos(a) * math.cos(b) * 0.62, math.sin(b) * 0.75 + 0.95, math.sin(a) * math.cos(b) * 0.55 + alto + 0.3))
+        base_pt = d
+        fora = (d - Vector((0, 0.95, alto + 0.25))).normalized()
+        C.por("abdomen", m.objeto("pelo", s.tubo([base_pt, base_pt + fora * 0.12], [0.02, 0.002], 3, 0, 90 + k), pelo))
+    # fiandeiras atrás
+    C.por("abdomen", m.objeto("fiandeira", s.pedra(0.07, Vector((0, 1.73, alto + 0.12)), (1, 1.3, 0.8), 85, 0.1), junta))
+    # pernas: coxa sobe até o joelho alto, o pé desce até o chão, com pelos
+    for l, i in PERNAS_ARANHA:
+        lado = -1 if l == "e" else 1
+        raiz, joelho = joelhos[(l, i)]
+        chao = joelho + Vector((0.55 * lado, rumo_y[i] * 0.8, -joelho.z))
+        meio = raiz.lerp(joelho, 0.5) + Vector((0, 0, 0.06))
+        C.por("coxa_%s%d" % (l, i), m.objeto("coxa", s.tubo([raiz, meio, joelho], [0.065, 0.058, 0.05], 6, 0.06, 100 + i * 2 + (l == "d")), pele[2]))
+        C.por("coxa_%s%d" % (l, i), m.objeto("joelho", s.pedra(0.065, joelho, (1, 1, 1), 110 + i, 0.1), junta))
+        tornozelo = joelho.lerp(chao, 0.72) + Vector((0.04 * lado, 0, 0))
+        C.por("pe_%s%d" % (l, i), m.objeto("canela", s.tubo([joelho, tornozelo], [0.048, 0.036], 6, 0.06, 120 + i * 2 + (l == "d")), pele[3]))
+        C.por("pe_%s%d" % (l, i), m.objeto("tarso", s.tubo([tornozelo, chao + Vector((0, 0, 0.02))], [0.034, 0.008], 5, 0.04, 130 + i), pele[0]))
+        for k in range(3):
+            pt = joelho.lerp(tornozelo, 0.2 + k * 0.28)
+            C.por("pe_%s%d" % (l, i), m.objeto("pelo", s.tubo([pt, pt + Vector((0.08 * lado, 0, 0.06))], [0.012, 0.001], 3, 0, 140 + k), pelo))
+    C.montar("corpo", 0.85)  # do tamanho de uma vaca
+    exportar("aranha")
+
+
+def casulo():
+    """O casulo de teia em que a aranha se enrola de dia (cobre a aranha
+    encolhida): um bolo branco-acinzentado de fios em volta."""
+    m.limpar()
+    rnd = random.Random(91)
+    fios = [s.mat("t%d" % i, c, 0.6) for i, c in enumerate(["#b8b5ac", "#a6a298", "#c6c3ba", "#949083"])]
+    C = Corpo()
+    C.parte("casulo", Vector((0, 0, 0.5)))
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.5)
+    for v in bm.verts:
+        v.co *= 1 + rnd.uniform(-0.06, 0.06)
+        v.co = Vector((v.co.x * 1.5, v.co.y * 2.1, v.co.z * 1.05))
+    m.bm_transformar(bm, Matrix.Translation(Vector((0, 0.3, 0.52))))
+    ob_ = m.objeto("bolo", s.facetado(bm), fios[0])
+    for mt in fios[1:]:
+        ob_.data.materials.append(mt)
+    for f in ob_.data.polygons:
+        f.material_index = rnd.randrange(4)
+    C.por("casulo", ob_)
+    # fios soltos enrolados por fora e grudados no chão
+    for k in range(18):
+        a = k / 18 * math.tau
+        p0 = Vector((math.cos(a) * 0.78, 0.3 + math.sin(a) * 1.05, 0.55 + rnd.uniform(-0.2, 0.25)))
+        p1 = Vector((math.cos(a) * 1.15, 0.3 + math.sin(a) * 1.45, 0.02))
+        C.por("casulo", m.objeto("fio", s.tubo([p0, p0.lerp(p1, 0.5) + Vector((0, 0, 0.08)), p1], [0.014, 0.01, 0.004], 3, 0, 92 + k), fios[k % 4]))
+    C.montar("casulo", 0.85)
+    exportar("aranha_casulo")
+
+
 if __name__ == "__main__":
-    quais = sys.argv[2:] or ["esqueleto", "porco", "javali", "leitao", "vaca", "boi", "bezerro", "galinha", "galo", "pintinho"]
+    if "aranha" in sys.argv[2:]:
+        aranha()
+    if "casulo" in sys.argv[2:]:
+        casulo()
+    quais = [q for q in sys.argv[2:] if q not in ("aranha", "casulo")] if sys.argv[2:] else ["esqueleto", "porco", "javali", "leitao", "vaca", "boi", "bezerro", "galinha", "galo", "pintinho"]
     if "esqueleto" in quais:
         esqueleto()
     for variante in ("porco", "javali", "leitao"):

@@ -102,6 +102,7 @@ var _tremor := 0.0
 
 
 func _ready() -> void:
+	add_to_group("jogador")
 	# corpo: cápsula em pé, dos pés até a cabeça
 	var forma := CollisionShape3D.new()
 	forma.name = "Corpo"

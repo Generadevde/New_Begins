@@ -157,6 +157,11 @@ func altitude_em(ponto: Vector3) -> float:
 
 ## O nível da água no ponto (mar, lago, rio), ou -INF.
 func agua_em(ponto: Vector3) -> float:
+	var av := subsolo.agua_viva if subsolo != null else null
+	if av != null and not av.colunas.is_empty():
+		var id := subsolo.id_de(ponto)
+		if av.colunas.has(Vector3i(id.x, id.y, id.z)):
+			return av.nivel_em(ponto)
 	return gerador.agua_em(ponto.normalized())
 
 

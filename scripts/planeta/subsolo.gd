@@ -24,6 +24,8 @@ extends Node3D
 
 ## Um bloco foi posto ou tirado (as cercas vizinhas se reajustam).
 signal bloco_mudou(id: Vector4i)
+## A água estourou um bloco (pressão demais).
+signal estourou(id: Vector4i)
 
 const LADO := 1.0  ## metros de um bloco (perto disso: 1,006 m de lado no nível do mar)
 const N := 7808  ## colunas por lado de uma face (128 pedaços finos x 61)
@@ -67,6 +69,11 @@ const ITEM_DO_MAT := {
 const MAT_DO_ITEM := {"terra": Mat.TERRA, "areia": Mat.AREIA, "argila": Mat.ARGILA, "pedra": Mat.PEDRA, "carvao": Mat.CARVAO}
 
 var planeta: Planeta
+var agua_viva: AguaViva  ## a água que acordou e escorre
+## Marca, nas edições, a coluna cuja água é a da AguaViva (o chão não desenha
+## a água natural dela): Vector4i(face, i, j, MARCA_AGUA).
+const MARCA_AGUA := -1000000
+var _vivas := {}  ## dono -> {marca: -1}
 var gerador: GeradorDoPlaneta
 var material: ShaderMaterial
 
@@ -106,6 +113,10 @@ func preparar(o_planeta: Planeta) -> void:
 	material = ShaderMaterial.new()
 	material.shader = preload("res://shaders/blocos.gdshader")
 	add_to_group("subsolo")
+	agua_viva = AguaViva.new()
+	agua_viva.name = "AguaViva"
+	add_child(agua_viva)
+	agua_viva.preparar(self)
 	var s := gerador.semente
 	_cavernas_a = _ruido(s, 21, 0.022)
 	_cavernas_b = _ruido(s, 22, 0.022)
@@ -794,7 +805,35 @@ func _edicoes_para(b: Vector3i) -> Dictionary:
 				var vizinho: Vector3i = b + Vector3i(dx, dy, dz)
 				if _edicoes.has(vizinho):
 					lista.merge(_edicoes[vizinho])
+				if _vivas.has(vizinho):
+					lista.merge(_vivas[vizinho])
 	return lista
+
+
+## As colunas cuja água passou a ser a da AguaViva: o chão para de desenhar
+## a água natural delas (refaz os pedaços).
+func marcar_colunas_vivas(cols: Array[Vector3i]) -> void:
+	var refazer := {}
+	for col in cols:
+		var id := Vector4i(col.x, col.y, col.z, 0)
+		var w := float(_coluna_de(id, _colunas)[5])
+		if w == -INF:
+			continue
+		var p := _dir(col.x, col.y + 0.5, col.z + 0.5) * (gerador.raio + w)
+		var dono := _dono(Vector3i(floori(p.x), floori(p.y), floori(p.z)))
+		if not _vivas.has(dono):
+			_vivas[dono] = {}
+		_vivas[dono][Vector4i(col.x, col.y, col.z, MARCA_AGUA)] = -1
+		refazer[dono] = true
+	for b: Vector3i in refazer:
+		if _blocos.has(b) or _pedidos.has(b):
+			_encomendar(b, true)
+
+
+## A direção de um canto de coluna (precisão dupla, devolvida em Vector3).
+func direcao_do_canto(f: int, ci: int, cj: int) -> Vector3:
+	var d := _dir_dupla(f, ci, cj)
+	return Vector3(d[0], d[1], d[2])
 
 
 ## Saindo do jogo: as linhas de trabalho param e a gente espera elas.
@@ -925,8 +964,12 @@ func _calcular(b: Vector3i, edicoes: Dictionary, luzes: Array) -> Dictionary:
 	# colunas que têm algo mexido (podem ter bloco acima do relevo)
 	var editadas := {}
 	var k_editado := {}
+	var vivas := {}  # colunas com água viva (não desenha a água natural)
 	for id: Vector4i in edicoes:
 		var chave := Vector3i(id.x, id.y, id.z)
+		if id.w == MARCA_AGUA:
+			vivas[chave] = true
+			continue
 		editadas[chave] = true
 		k_editado[chave] = maxi(int(k_editado.get(chave, -100000)), id.w)
 	# faces do cubo que o pedaço de trabalho toca, e as colunas de cada uma
@@ -1007,7 +1050,7 @@ func _calcular(b: Vector3i, edicoes: Dictionary, luzes: Array) -> Dictionary:
 					_faces_do_bloco(id, c, col, cols, edicoes, macicos, ceus, topos, dirs, luzes, grupos, b * TAM)
 				# a água desta coluna (se a superfície dela cai neste pedaço)
 				var w: float = col[5]
-				if w > -INF:
+				if w > -INF and not vivas.has(chave):
 					var sup := d * (gerador.raio + w)
 					if Vector3i(floori(sup.x / TAM), floori(sup.y / TAM), floori(sup.z / TAM)) == b:
 						_agua_da_coluna(id0, col, cols, dirs, aguas, b * TAM)

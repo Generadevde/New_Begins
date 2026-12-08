@@ -8,6 +8,14 @@ const SHADER := preload("res://shaders/lowpoly.gdshader")
 
 static var _malhas := {}
 
+## Modelos com fogo: as faces que brilham dançam como chama (lowpoly.gdshader),
+## da altura dada (no modelo, em metros) para cima.
+const CHAMAS := {
+	"res://modelos/itens/tocha.glb": 0.37,
+	"res://modelos/pecas/fogueira_chama.glb": 0.1,
+	"res://modelos/pecas/fornalha_fogo.glb": 0.16,
+}
+
 
 ## Malha do modelo pronta para usar. `balanco` (em metros) faz o topo mexer
 ## com o vento; malhas com balanço diferente ficam separadas.
@@ -39,19 +47,37 @@ static func malha(caminho: String, balanco := 0.0) -> Mesh:
 ## Cada chamada devolve uma cópia nova, para pôr na cena.
 static func cena(caminho: String) -> Node3D:
 	var raiz: Node3D = (load(caminho) as PackedScene).instantiate()
-	_trocar_materiais(raiz)
+	_trocar_materiais(raiz, float(CHAMAS.get(caminho, -1.0)))
 	return raiz
 
 
-static func _trocar_materiais(no: Node) -> void:
+static func _trocar_materiais(no: Node, base_da_chama := -1.0) -> void:
 	if no is MeshInstance3D:
 		var malha := no as MeshInstance3D
 		for i in malha.mesh.get_surface_count():
 			var antigo := malha.mesh.surface_get_material(i)
 			var nome := antigo.resource_name if antigo != null else ""
-			malha.set_surface_override_material(i, _material(nome.begins_with("brilho")))
+			var brilha := nome.begins_with("brilho")
+			if brilha and base_da_chama >= 0.0:
+				malha.set_surface_override_material(i, _material_de_chama(base_da_chama))
+			else:
+				malha.set_surface_override_material(i, _material(brilha))
 	for filho in no.get_children():
-		_trocar_materiais(filho)
+		_trocar_materiais(filho, base_da_chama)
+
+
+static var _chamas := {}
+
+
+static func _material_de_chama(base: float) -> ShaderMaterial:
+	if not _chamas.has(base):
+		var material := ShaderMaterial.new()
+		material.shader = SHADER
+		material.set_shader_parameter("brilha", true)
+		material.set_shader_parameter("chama", true)
+		material.set_shader_parameter("base_da_chama", base)
+		_chamas[base] = material
+	return _chamas[base]
 
 
 static var _comuns := {}

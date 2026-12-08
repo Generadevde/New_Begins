@@ -7,8 +7,25 @@ render_mode cull_disabled, specular_disabled;
 uniform bool brilha = false;
 uniform float balanco = 0.0;  // metros que o topo anda com o vento
 uniform float altura = 1.0;  // altura do modelo, para o balanço crescer até o topo
+// Fogo (tocha, fogueira, fornalha): as faces que brilham são chamas. Acima de
+// `base_da_chama` elas dançam (balançam, esticam e encolhem, cada língua num
+// ritmo pelo lugar dela) e a luz delas pisca.
+uniform bool chama = false;
+uniform float base_da_chama = 0.0;
+varying float pisca;
 
 void vertex() {
+	pisca = 1.0;
+	if (chama && brilha) {
+		vec3 p = VERTEX;
+		float h = max(p.y - base_da_chama, 0.0);
+		float semente = dot(p.xz, vec2(13.1, 7.7));
+		float estica = 1.0 + 0.28 * sin(TIME * 11.0 + semente) + 0.14 * sin(TIME * 23.0 + semente * 1.7);
+		VERTEX.y = base_da_chama + h * estica + min(p.y - base_da_chama, 0.0);
+		VERTEX.x += (sin(TIME * 7.3 + p.y * 9.0 + p.z * 5.0) * 0.22 + sin(TIME * 15.0 + semente) * 0.08) * h;
+		VERTEX.z += (cos(TIME * 6.1 + p.y * 8.0 + p.x * 6.0) * 0.22 + cos(TIME * 13.0 + semente) * 0.08) * h;
+		pisca = 0.8 + 0.2 * sin(TIME * 17.0 + semente) * sin(TIME * 5.3 + semente * 0.5);
+	}
 	if (balanco > 0.0) {
 		vec3 origem = MODEL_MATRIX[3].xyz;
 		float t = clamp(VERTEX.y / altura, 0.0, 1.0);
@@ -22,6 +39,6 @@ void fragment() {
 	ALBEDO = pow(COLOR.rgb, vec3(1.0 / 2.2));
 	ROUGHNESS = 0.95;
 	if (brilha) {
-		EMISSION = COLOR.rgb * COLOR.a * 16.0;
+		EMISSION = COLOR.rgb * COLOR.a * 16.0 * pisca;
 	}
 }

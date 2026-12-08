@@ -94,6 +94,8 @@ var _folha: Node3D  ## a folha da porteira ou da porta (gira na dobradiça)
 var assador: Assador  ## fogueira e fornalha
 var _fogo: Node3D  ## as chamas (tremem; apagam sem fogo)
 var _usos := 0  ## espinhos: quantas vezes ainda machucam
+var _faiscas: Array[Faiscas] = []
+var _luz_da_fornalha: FonteDeLuz
 var grade := Transform3D.IDENTITY  ## a grade das peças em que esta encaixou
 var fauna: Fauna  ## para devolver o item ao desmontar (o mundo liga)
 
@@ -146,6 +148,7 @@ func preparar(o_tipo: String, lugar: Transform3D, a_grade := Transform3D.IDENTIT
 		add_child(luz)
 		luz.preparar(dados["luz"]["raio"], dados["luz"]["forca"])
 		luz.gravar_no_chao()
+		_por_faiscas(Vector3(0, float(dados["chama"]) + 0.08, 0), 3.0 if tipo == "tocha" else 7.0, 0.05 if tipo == "tocha" else 0.2)
 	global_transform = lugar
 
 
@@ -231,6 +234,15 @@ func _ao_pisar(corpo: Node3D) -> void:
 		queue_free.call_deferred()
 
 
+func _por_faiscas(onde: Vector3, ritmo: float, espalha: float) -> void:
+	var f := Faiscas.new()
+	f.ritmo = ritmo
+	f.espalha = espalha
+	f.position = onde
+	add_child(f)
+	_faiscas.append(f)
+
+
 ## Fogo e assador (fogueira e fornalha).
 func _preparar_fogo(dados: Dictionary, extra: Dictionary) -> void:
 	if not dados.has("assa"):
@@ -246,6 +258,10 @@ func _preparar_fogo(dados: Dictionary, extra: Dictionary) -> void:
 	if extra.has("assador"):
 		assador.carregar(extra["assador"])
 	add_to_group("assador")
+	if tipo == "fornalha":
+		# faíscas pela chaminé e pela boca (só com fogo)
+		_por_faiscas(Vector3(0, 1.62, -0.28), 4.0, 0.08)
+		_por_faiscas(Vector3(0, 0.5, 0.45), 2.0, 0.15)
 	if dados.has("fogo"):
 		_fogo = Modelo.cena(dados["fogo"])
 		for no in _fogo.find_children("*", "GeometryInstance3D", true, false):
@@ -258,6 +274,20 @@ func _process(_delta: float) -> void:
 		set_process(false)
 		return
 	var aceso := assador.aceso()
+	for f in _faiscas:
+		f.ligada = aceso
+	if tipo == "fornalha":
+		# a fornalha acesa clareia em volta (a luz da boca)
+		if aceso and _luz_da_fornalha == null:
+			_luz_da_fornalha = FonteDeLuz.new()
+			_luz_da_fornalha.name = "Luz"
+			_luz_da_fornalha.position = Vector3(0, 0.45, 0.6)
+			add_child(_luz_da_fornalha)
+			_luz_da_fornalha.preparar(14.0, 0.8)
+			_luz_da_fornalha.gravar_no_chao()
+		elif not aceso and _luz_da_fornalha != null:
+			_luz_da_fornalha.queue_free()
+			_luz_da_fornalha = null
 	if _fogo != null:
 		_fogo.visible = aceso
 		if aceso:

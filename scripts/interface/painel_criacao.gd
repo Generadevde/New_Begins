@@ -5,11 +5,14 @@ extends Control
 ##   em volta de um núcleo;
 ## - arrastando de um material até outro, faz uma linha entre os dois; clicar
 ##   num material sozinho também o escolhe (receita de um material só);
+## - cada clique a mais num material escolhido põe mais uma unidade dele
+##   (losanguinhos em volta); botão direito nele tira uma. A receita só fecha
+##   com as quantidades certas, então cada combinação dá uma coisa só;
 ## - escolhido o primeiro, só ficam à mão os que combinam com ele em alguma
 ##   receita (chegam perto e brilham); os outros apagam e se afastam;
 ## - quando os materiais ligados formam uma receita, as linhas correm para o
 ##   meio e o item aparece no núcleo: clique nele para criar;
-## - botão direito desfaz tudo.
+## - botão direito fora dos materiais desfaz tudo.
 ## De mão (tecla C): roda pequena com abas por tipo, só o que é simples.
 ## Na bancada (clique nela): mesa grande, com os materiais agrupados por tipo
 ## nos cantos; arrastando o fundo a mesa anda, a rodinha aproxima e afasta.
@@ -41,10 +44,9 @@ var aberto := false
 var na_bancada := false
 var _materiais: Array[String] = []
 var _ligacoes: Array = []  ## [id, id]
-var _escolhidos := {}  ## id -> true
+var _escolhidos := {}  ## id -> quantas unidades o jogador pôs
 var _de := ""  ## material de onde a linha sai, enquanto arrasta
 var _mouse := Vector2.ZERO
-var _escolha := 0  ## qual receita, se mais de uma servir
 var _clarao := 0.0  ## brilho no núcleo depois de criar
 var _ultimo := ""  ## o que acabou de sair (mostra no núcleo um instante)
 var _aba := "Todos"
@@ -95,7 +97,6 @@ func _mostrar(sim: bool) -> void:
 func _limpar() -> void:
 	_ligacoes.clear()
 	_escolhidos.clear()
-	_escolha = 0
 
 
 static func tipo_de(id: String) -> String:
@@ -136,23 +137,24 @@ func _atualizar_materiais() -> void:
 	queue_redraw()
 
 
-## O material combina com o que já está escolhido? (existe receita daqui com
-## todos os escolhidos e mais ele)
+## Existe receita daqui que leva todos os escolhidos (pelo menos na
+## quantidade posta) e também `id`?
 func _combina(id: String) -> bool:
 	if _escolhidos.is_empty() or _escolhidos.has(id):
 		return true
 	for r: Dictionary in _receitas_daqui():
 		var entra: Dictionary = r["entra"]
-		if not entra.has(id):
-			continue
-		var cabe := true
-		for e: String in _escolhidos:
-			if not entra.has(e):
-				cabe = false
-				break
-		if cabe:
+		if entra.has(id) and _cabe_em(entra):
 			return true
 	return false
+
+
+## Os escolhidos cabem na receita? (todos estão nela, sem passar da quantidade)
+func _cabe_em(entra: Dictionary) -> bool:
+	for e: String in _escolhidos:
+		if not entra.has(e) or int(_escolhidos[e]) > int(entra[e]):
+			return false
+	return true
 
 
 func _process(delta: float) -> void:
@@ -271,29 +273,37 @@ func _abas() -> Array:
 	return lista
 
 
-func _receitas() -> Array[Dictionary]:
-	var escolhidos := {}
-	for id: String in _escolhidos:
-		escolhidos[id] = inventario.contar(id)
-	return Receitas.todas(escolhidos, na_bancada)
-
-
+## A receita que bate certinho com o que foi posto (materiais e quantidades), ou {}.
 func _receita() -> Dictionary:
-	var lista := _receitas()
-	return {} if lista.is_empty() else lista[posmod(_escolha, lista.size())]
-
-
-## Tem alguma receita que leva tudo o que está ligado e mais coisa? (falta ligar)
-func _falta_ligar() -> bool:
+	if _escolhidos.is_empty():
+		return {}
 	for r: Dictionary in _receitas_daqui():
 		var entra: Dictionary = r["entra"]
-		if entra.size() <= _escolhidos.size():
+		if entra.size() != _escolhidos.size():
 			continue
-		var cabe := true
-		for id: String in _escolhidos:
-			if not entra.has(id):
-				cabe = false
-		if cabe:
+		var bate := true
+		for id: String in entra:
+			if int(_escolhidos.get(id, 0)) != int(entra[id]):
+				bate = false
+				break
+		if bate:
+			return r
+	return {}
+
+
+## Dá para criar a receita com o que tem no inventário?
+func _tem_tudo(r: Dictionary) -> bool:
+	for id: String in r["entra"]:
+		if inventario.contar(id) < int(r["entra"][id]):
+			return false
+	return true
+
+
+## Tem alguma receita onde o que foi posto ainda cabe? (falta ligar ou falta
+## pôr mais de algum)
+func _falta_ligar() -> bool:
+	for r: Dictionary in _receitas_daqui():
+		if _cabe_em(r["entra"]):
 			return true
 	return false
 
@@ -305,7 +315,6 @@ func _tirar(id: String) -> void:
 		if not id in l:
 			ficam.append(l)
 	_ligacoes = ficam
-	_escolha = 0
 
 
 func _ligar(a: String, b: String) -> void:
@@ -313,14 +322,14 @@ func _ligar(a: String, b: String) -> void:
 		if a in l and b in l:
 			return
 	_ligacoes.append([a, b])
-	_escolhidos[a] = true
-	_escolhidos[b] = true
-	_escolha = 0
+	for id in [a, b]:
+		if not _escolhidos.has(id):
+			_escolhidos[id] = 1
 
 
 func _criar() -> void:
 	var r := _receita()
-	if r.is_empty():
+	if r.is_empty() or not _tem_tudo(r):
 		return
 	var entra: Dictionary = r["entra"]
 	for id: String in entra:
@@ -343,7 +352,14 @@ func _gui_input(evento: InputEvent) -> void:
 			for id: String in _pos:
 				_pos[id] = (_pos[id] as Vector2) + evento.relative
 	elif evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_RIGHT:
-		_limpar()
+		# num material escolhido: tira uma unidade; fora deles: desfaz tudo
+		var m := _material_em(evento.position)
+		if _escolhidos.has(m):
+			_escolhidos[m] = int(_escolhidos[m]) - 1
+			if int(_escolhidos[m]) <= 0:
+				_tirar(m)
+		else:
+			_limpar()
 	elif evento is InputEventMouseButton and evento.pressed and na_bancada and evento.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var antes := _zoom
 		_zoom = clampf(_zoom * (1.12 if evento.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.12), ZOOM_MIN, ZOOM_MAX)
@@ -367,22 +383,14 @@ func _gui_input(evento: InputEvent) -> void:
 			if not _de.is_empty():
 				var ate := _material_em(evento.position)
 				if ate == _de:
-					# clique num material: escolhe ou desfaz
-					if _escolhidos.has(_de):
-						_tirar(_de)
-					else:
-						_escolhidos[_de] = true
-						_escolha = 0
+					# clique num material: escolhe (1) ou põe mais uma unidade
+					_escolhidos[_de] = int(_escolhidos.get(_de, 0)) + 1
 				elif not ate.is_empty() and _combina(ate):
 					_ligar(_de, ate)
 				_de = ""
 			elif _apertado and not _arrastando_mesa:
 				if evento.position.distance_to(_nucleo()) < 66.0 * _escala():
 					_criar()
-				else:
-					var lado: Vector2 = evento.position - _nucleo()
-					if absf(lado.y) < 24.0 and absf(lado.x) > 80.0 * _escala() and absf(lado.x) < 125.0 * _escala():
-						_escolha += 1 if lado.x > 0.0 else -1
 			_apertado = false
 			_arrastando_mesa = false
 	accept_event()
@@ -395,7 +403,7 @@ func _draw() -> void:
 	var c := _nucleo()
 	var e := _escala()
 	var receita := _receita()
-	var pronto := not receita.is_empty()
+	var pronto := not receita.is_empty() and _tem_tudo(receita)
 	if na_bancada:
 		_desenhar_mesa(c)
 	else:
@@ -438,6 +446,7 @@ func _draw() -> void:
 		Estilo.pilha(self, {"id": id, "quantidade": inventario.contar(id)}, q, Color(1, 1, 1, v))
 		if _escolhidos.has(id):
 			draw_rect(q.grow(3), Estilo.FURIA_LUZ, false, 3.0)
+			_desenhar_unidades(q, int(_escolhidos[id]), inventario.contar(id))
 		elif not _escolhidos.is_empty() and _combina(id):
 			draw_rect(q.grow(2), Color(Estilo.FURIA, 0.4 + 0.4 * brilho), false, 2.0)
 		if q.has_point(_mouse) and v > 0.6:
@@ -451,7 +460,12 @@ func _draw() -> void:
 	if _clarao > 0.0:
 		draw_circle(c, 70.0 * e * (1.0 + (1.0 - _clarao) * 0.6), Color(Estilo.FURIA_LUZ, _clarao * 0.35))
 	var dica := ""
-	if pronto:
+	if not receita.is_empty() and not pronto:
+		# bate a receita, mas não tem material que chegue
+		var sai0: Dictionary = receita["sai"]
+		draw_texture_rect(Itens.icone(sai0["id"]), Rect2(c - Vector2(34, 34) * e, Vector2(68, 68) * e), false, Color(1, 1, 1, 0.3))
+		dica = "Falta material para isso"
+	elif pronto:
 		var sai: Dictionary = receita["sai"]
 		draw_texture_rect(Itens.icone(sai["id"]), Rect2(c - Vector2(34, 34) * e, Vector2(68, 68) * e), false)
 		var n := int(sai.get("quantidade", 1))
@@ -460,26 +474,36 @@ func _draw() -> void:
 		var nome: String = Itens.dados(sai["id"])["nome"]
 		Estilo.texto(self, Vector2(c.x - Estilo.largura(nome, 18) / 2.0, c.y + 88 * e), nome, 18, Estilo.FURIA_LUZ)
 		dica = "Clique no meio para criar"
-		if _receitas().size() > 1:
-			Estilo.texto(self, c + Vector2(-112 * e, 8), "<", 26, Estilo.FURIA_LUZ)
-			Estilo.texto(self, c + Vector2(98 * e, 8), ">", 26, Estilo.FURIA_LUZ)
-			dica += "  ·  < > troca (%d de %d)" % [posmod(_escolha, _receitas().size()) + 1, _receitas().size()]
 	elif _clarao > 0.0 and not _ultimo.is_empty():
 		draw_texture_rect(Itens.icone(_ultimo), Rect2(c - Vector2(34, 34) * e, Vector2(68, 68) * e), false, Color(1, 1, 1, _clarao))
 	elif _escolhidos.is_empty():
 		dica = "Escolha um material: os que combinam com ele ficam à mão"
 	elif _falta_ligar():
-		dica = "Falta ligar mais alguma coisa..."
+		dica = "Falta ligar mais alguma coisa ou pôr mais de algum (clique no material)"
 	else:
-		dica = "Essa ligação não dá em nada"
+		dica = "Assim não dá em nada (botão direito no material tira um)"
 	if _materiais.is_empty():
 		dica = "Você não tem nada que sirva para criar aqui"
 	if not dica.is_empty():
 		var dy := size.y - 52.0 if na_bancada else _centro().y + RAIO_MAO + 76.0
 		Estilo.texto(self, Vector2(size.x / 2.0 - Estilo.largura(dica, 16) / 2.0, dy), dica, 16, Estilo.TEXTO)
-	var rodape := "Botão direito desfaz  ·  C ou Esc fecha"
+	var rodape := "Clique no material: +1  ·  botão direito nele: −1, fora: desfaz tudo  ·  C ou Esc fecha"
 	rodape += "  ·  arraste a mesa  ·  rodinha: zoom" if na_bancada else "  ·  ferramentas e peças só na bancada"
 	Estilo.texto(self, Vector2(size.x / 2.0 - Estilo.largura(rodape, 13) / 2.0, size.y - 16), rodape, 13, Estilo.TEXTO_APAGADO)
+
+
+## Losanguinhos dourados em cima do material: quantas unidades foram postas
+## (vermelhos se passar do que tem).
+func _desenhar_unidades(q: Rect2, n: int, tem: int) -> void:
+	var mostra := mini(n, 8)
+	var passo := 9.0
+	var x0 := q.get_center().x - (mostra - 1) * passo / 2.0
+	for k in mostra:
+		var meio := Vector2(x0 + k * passo, q.position.y - 9.0)
+		var cor := Estilo.FURIA_LUZ if k < tem else Color("c0443a")
+		draw_colored_polygon(PackedVector2Array([meio + Vector2(0, -4), meio + Vector2(4, 0), meio + Vector2(0, 4), meio + Vector2(-4, 0)]), cor)
+	if n > 8:
+		Estilo.texto(self, Vector2(q.end.x + 2, q.position.y - 4), "x%d" % n, 13, Estilo.FURIA_LUZ)
 
 
 func _desenhar_roda(c: Vector2) -> void:

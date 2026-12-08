@@ -25,7 +25,7 @@ diversão, devagar e aos poucos.
 | B | Modo construção: com bloco, cerca ou porteira na mão, segure o botão esquerdo e arraste a mira para fazer um plano (piso, fileira, parede); R gira o plano; soltar põe tudo de uma vez; o botão direito cancela; B de novo sai |
 | T | Árvore de habilidades: clique no losango para aprender (cada nível dá 1 ponto); arraste o fundo para mover, rodinha para zoom; arraste uma habilidade ativa até o Q ou o R |
 | Q / R | Usa a habilidade ativa do atalho (losangos à esquerda da barra). No modo construção, o R gira o plano |
-| C | Criação ligando materiais: escolha um (os que combinam ficam à mão) e arraste até outro; quando forma uma receita, clique no meio. Abas por tipo; botão direito desfaz |
+| C | Criação ligando materiais: escolha um (os que combinam ficam à mão) e arraste até outro; cada clique a mais num material põe mais uma unidade (botão direito nele tira). Com os materiais e as quantidades certas, clique no meio. Abas por tipo; botão direito fora desfaz tudo |
 | Clique na bancada | A criação na mesa da bancada (tudo, inclusive ferramentas e peças), com os materiais por tipo nos cantos; arraste a mesa, rodinha dá zoom |
 | Andando contra um degrau de um bloco | Pula sozinho |
 | Bater numa construção | Desmonta e devolve o item (bancada, tocha e peças) |
@@ -62,7 +62,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.11.1)
+## Catálogo do jogo (versão 0.11.2)
 
 Gerado sozinho a partir do código a cada versão publicada.
 

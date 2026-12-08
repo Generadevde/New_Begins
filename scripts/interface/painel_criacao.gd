@@ -5,19 +5,35 @@ extends Control
 ##   em volta de um núcleo;
 ## - arrastando de um material até outro, faz uma linha entre os dois; clicar
 ##   num material sozinho também o escolhe (receita de um material só);
+## - escolhido o primeiro, só ficam à mão os que combinam com ele em alguma
+##   receita (chegam perto e brilham); os outros apagam e se afastam;
 ## - quando os materiais ligados formam uma receita, as linhas correm para o
 ##   meio e o item aparece no núcleo: clique nele para criar;
 ## - botão direito desfaz tudo.
-## De mão (tecla C): roda pequena, só o que é simples. Na bancada (clique
-## nela): a mesa grande, com tudo, inclusive o que precisa da bancada.
+## De mão (tecla C): roda pequena com abas por tipo, só o que é simples.
+## Na bancada (clique nela): mesa grande, com os materiais agrupados por tipo
+## nos cantos; arrastando o fundo a mesa anda, a rodinha aproxima e afasta.
 
 signal soltar_no_chao(id: String, quantidade: int)
 
 const LADO := 58.0  ## de um espaço de material
 const RAIO_MAO := 170.0
-const RAIO_BANCADA := 195.0
+const POR_ANEL := 12  ## materiais por anel da roda
 const MADEIRA := Color("3a2c20")
 const MADEIRA_CLARA := Color("5a4532")
+const ARRASTO := 6.0
+const ZOOM_MIN := 0.5
+const ZOOM_MAX := 1.6
+
+## Tipos de material (abas da roda e cantos da mesa).
+const TIPOS := ["Madeira", "Pedra e minério", "Planta", "Bicho", "Feitos"]
+const TIPO_DO_ITEM := {
+	"madeira": "Madeira",
+	"pedra": "Pedra e minério", "carvao": "Pedra e minério", "argila": "Pedra e minério", "areia": "Pedra e minério", "terra": "Pedra e minério",
+	"resina": "Planta",
+	"linguica": "Bicho", "carne_bovina": "Bicho", "carne_frango": "Bicho", "ovo": "Bicho", "presa": "Bicho",
+	"madeira_refinada": "Feitos", "cabo": "Feitos",
+}
 
 var inventario: Inventario
 var hud: Hud  ## a barra de itens some enquanto o painel está aberto
@@ -31,6 +47,15 @@ var _mouse := Vector2.ZERO
 var _escolha := 0  ## qual receita, se mais de uma servir
 var _clarao := 0.0  ## brilho no núcleo depois de criar
 var _ultimo := ""  ## o que acabou de sair (mostra no núcleo um instante)
+var _aba := "Todos"
+var _pos := {}  ## id -> posição na tela agora (anda suave até o alvo)
+var _visivel := {}  ## id -> 0 a 1 (some aos poucos)
+# mesa da bancada
+var _desvio := Vector2.ZERO
+var _zoom := 1.0
+var _apertou_em := Vector2.ZERO
+var _apertado := false
+var _arrastando_mesa := false
 
 
 func preparar(o_inventario: Inventario) -> void:
@@ -43,6 +68,11 @@ func preparar(o_inventario: Inventario) -> void:
 func abrir(bancada: bool) -> void:
 	na_bancada = bancada
 	_limpar()
+	_aba = "Todos"
+	_desvio = Vector2.ZERO
+	_zoom = 0.85 if bancada else 1.0
+	_pos.clear()
+	_visivel.clear()
 	_atualizar_materiais()
 	_mostrar(true)
 
@@ -55,6 +85,7 @@ func _mostrar(sim: bool) -> void:
 	aberto = sim
 	visible = sim
 	_de = ""
+	_apertado = false
 	if hud != null:
 		hud.barra_visivel = not sim
 	mouse_filter = Control.MOUSE_FILTER_STOP if sim else Control.MOUSE_FILTER_IGNORE
@@ -67,55 +98,177 @@ func _limpar() -> void:
 	_escolha = 0
 
 
-## Os materiais que aparecem: o que o jogador tem e entra em alguma receita
-## que dá para fazer aqui.
-func _atualizar_materiais() -> void:
-	var usados := {}
+static func tipo_de(id: String) -> String:
+	return TIPO_DO_ITEM.get(id, Itens.dados(id).get("tipo_de_material", "Feitos"))
+
+
+## As receitas que valem aqui (as de bancada só na bancada).
+func _receitas_daqui() -> Array:
+	var lista: Array = []
 	for r: Dictionary in Receitas.lista:
 		if r.get("precisa_bancada", false) and not na_bancada:
 			continue
+		lista.append(r)
+	return lista
+
+
+## Os materiais que aparecem: o que o jogador tem e entra em alguma receita
+## que dá para fazer aqui (em ordem de tipo e de nome).
+func _atualizar_materiais() -> void:
+	var usados := {}
+	for r: Dictionary in _receitas_daqui():
 		for id: String in r["entra"]:
 			usados[id] = true
 	var novos: Array[String] = []
 	for id: String in usados:
 		if inventario.contar(id) > 0:
 			novos.append(id)
-	novos.sort()
+	novos.sort_custom(func(a: String, b: String) -> bool:
+		var ta := TIPOS.find(tipo_de(a))
+		var tb := TIPOS.find(tipo_de(b))
+		if ta != tb:
+			return ta < tb
+		return str(Itens.dados(a)["nome"]) < str(Itens.dados(b)["nome"]))
 	_materiais = novos
-	# o que acabou sai das ligações
 	for id: String in _escolhidos.keys():
 		if not id in _materiais:
 			_tirar(id)
 	queue_redraw()
 
 
+## O material combina com o que já está escolhido? (existe receita daqui com
+## todos os escolhidos e mais ele)
+func _combina(id: String) -> bool:
+	if _escolhidos.is_empty() or _escolhidos.has(id):
+		return true
+	for r: Dictionary in _receitas_daqui():
+		var entra: Dictionary = r["entra"]
+		if not entra.has(id):
+			continue
+		var cabe := true
+		for e: String in _escolhidos:
+			if not entra.has(e):
+				cabe = false
+				break
+		if cabe:
+			return true
+	return false
+
+
 func _process(delta: float) -> void:
-	if aberto:
-		_clarao = maxf(_clarao - delta * 1.5, 0.0)
-		queue_redraw()
+	if not aberto:
+		return
+	_clarao = maxf(_clarao - delta * 1.5, 0.0)
+	var alvos := _alvos()
+	var k := 1.0 - exp(-delta * 10.0)
+	for id: String in _materiais:
+		var alvo: Vector2 = alvos.get(id, _pos.get(id, _nucleo()))
+		_pos[id] = (_pos.get(id, _nucleo()) as Vector2).lerp(alvo, k)
+		var ver := 1.0 if alvos.has(id) and _combina(id) else (0.25 if alvos.has(id) else 0.0)
+		_visivel[id] = lerpf(float(_visivel.get(id, 0.0)), ver, k)
+	queue_redraw()
 
 
 func _centro() -> Vector2:
 	return size / 2.0 + Vector2(0, -10)
 
 
-func _raio() -> float:
-	return RAIO_BANCADA if na_bancada else RAIO_MAO
+## Onde fica o núcleo (na bancada ele anda com a mesa).
+func _nucleo() -> Vector2:
+	return _centro() + (_desvio if na_bancada else Vector2.ZERO)
 
 
-func _onde(i: int) -> Vector2:
-	var n := maxi(_materiais.size(), 1)
-	var a := -PI / 2.0 + TAU * i / n
-	var r := _raio()
-	# na bancada a mesa é mais larga que alta
-	return _centro() + Vector2(cos(a) * r * (1.35 if na_bancada else 1.0), sin(a) * r)
+func _escala() -> float:
+	return _zoom if na_bancada else 1.0
+
+
+## Para onde vai cada material agora: id -> posição. Quem não está na lista
+## some (aba fechada).
+func _alvos() -> Dictionary:
+	var alvos := {}
+	if na_bancada:
+		# cada tipo num canto da mesa, num montinho em grade
+		var montes := {}
+		for id: String in _materiais:
+			var t := tipo_de(id)
+			if not montes.has(t):
+				montes[t] = []
+			montes[t].append(id)
+		for t: String in montes:
+			var i := TIPOS.find(t)
+			var a := -PI / 2.0 + TAU * (i + 0.5) / TIPOS.size()
+			var canto := Vector2(cos(a) * 360.0, sin(a) * 250.0)
+			var lista: Array = montes[t]
+			var colunas := mini(lista.size(), 3)
+			var linhas := ceili(lista.size() / 3.0)
+			for k in lista.size():
+				var g := Vector2(k % colunas - (colunas - 1) / 2.0, k / colunas - (linhas - 1) / 2.0) * 74.0
+				var p := canto + g
+				# os que combinam com o escolhido chegam um pouco para perto do meio
+				if not _escolhidos.is_empty() and _combina(lista[k]) and not _escolhidos.has(lista[k]):
+					p = p.lerp(Vector2.ZERO, 0.18)
+				alvos[lista[k]] = _nucleo() + p * _zoom
+		return alvos
+	# roda de mão: escolhido algo, ficam os escolhidos e os que combinam (de
+	# qualquer aba), perto do núcleo; senão, os da aba, em anéis
+	var lista: Array[String] = []
+	var de_fora: Array[String] = []
+	for id: String in _materiais:
+		if not _escolhidos.is_empty():
+			if _combina(id):
+				lista.append(id)
+			elif _aba == "Todos" or tipo_de(id) == _aba:
+				de_fora.append(id)
+		elif _aba == "Todos" or tipo_de(id) == _aba:
+			lista.append(id)
+	var aneis := ceili(lista.size() / float(POR_ANEL))
+	for k in lista.size():
+		var anel := k / POR_ANEL
+		var neste := mini(POR_ANEL, lista.size() - anel * POR_ANEL)
+		var a := -PI / 2.0 + TAU * (k % POR_ANEL) / neste + anel * 0.26
+		var r := RAIO_MAO * (0.72 if not _escolhidos.is_empty() else 1.0)
+		if aneis > 1:
+			r += (anel - (aneis - 1) * 0.5) * 74.0
+		alvos[lista[k]] = _centro() + Vector2(cos(a), sin(a)) * r
+	# os que não combinam ficam apagados, do lado de fora da roda
+	for k in de_fora.size():
+		var a := -PI / 2.0 + TAU * (k + 0.5) / maxf(de_fora.size(), 1.0)
+		alvos[de_fora[k]] = _centro() + Vector2(cos(a), sin(a)) * (RAIO_MAO + 95.0)
+	return alvos
 
 
 func _material_em(pos: Vector2) -> String:
-	for i in _materiais.size():
-		if (pos - _onde(i)).abs().x < LADO / 2.0 and (pos - _onde(i)).abs().y < LADO / 2.0:
-			return _materiais[i]
+	var meio := LADO * _escala() / 2.0
+	for id: String in _materiais:
+		if float(_visivel.get(id, 0.0)) < 0.6 or not _pos.has(id):
+			continue
+		var d: Vector2 = (pos - (_pos[id] as Vector2)).abs()
+		if d.x < meio and d.y < meio:
+			return id
 	return ""
+
+
+## As abas da roda de mão (só os tipos que o jogador tem): [nome, retângulo].
+func _abas() -> Array:
+	if na_bancada:
+		return []
+	var nomes: Array[String] = ["Todos"]
+	for t: String in TIPOS:
+		for id in _materiais:
+			if tipo_de(id) == t:
+				nomes.append(t)
+				break
+	var larguras := 0.0
+	for n in nomes:
+		larguras += Estilo.largura(n, 15) + 26.0
+	var x := _centro().x - larguras / 2.0
+	var y := _centro().y - RAIO_MAO - 112.0
+	var lista: Array = []
+	for n in nomes:
+		var w := Estilo.largura(n, 15) + 20.0
+		lista.append([n, Rect2(x, y, w, 26)])
+		x += w + 6.0
+	return lista
 
 
 func _receitas() -> Array[Dictionary]:
@@ -132,9 +285,7 @@ func _receita() -> Dictionary:
 
 ## Tem alguma receita que leva tudo o que está ligado e mais coisa? (falta ligar)
 func _falta_ligar() -> bool:
-	for r: Dictionary in Receitas.lista:
-		if r.get("precisa_bancada", false) and not na_bancada:
-			continue
+	for r: Dictionary in _receitas_daqui():
 		var entra: Dictionary = r["entra"]
 		if entra.size() <= _escolhidos.size():
 			continue
@@ -185,32 +336,55 @@ func _criar() -> void:
 func _gui_input(evento: InputEvent) -> void:
 	if evento is InputEventMouseMotion:
 		_mouse = evento.position
+		if na_bancada and _apertado and _de.is_empty() and not _arrastando_mesa and evento.position.distance_to(_apertou_em) > ARRASTO:
+			_arrastando_mesa = true
+		if _arrastando_mesa:
+			_desvio += evento.relative
+			for id: String in _pos:
+				_pos[id] = (_pos[id] as Vector2) + evento.relative
 	elif evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_RIGHT:
 		_limpar()
+	elif evento is InputEventMouseButton and evento.pressed and na_bancada and evento.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var antes := _zoom
+		_zoom = clampf(_zoom * (1.12 if evento.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.12), ZOOM_MIN, ZOOM_MAX)
+		var ponto: Vector2 = evento.position - _centro() - _desvio
+		_desvio -= ponto * (_zoom / antes - 1.0)
 	elif evento is InputEventMouseButton and evento.button_index == MOUSE_BUTTON_LEFT:
 		if evento.pressed:
+			_apertado = true
+			_apertou_em = evento.position
+			_arrastando_mesa = false
+			for aba: Array in _abas():
+				if (aba[1] as Rect2).has_point(evento.position):
+					_aba = aba[0]
+					_apertado = false
+					accept_event()
+					return
 			var m := _material_em(evento.position)
 			if not m.is_empty():
 				_de = m
-			elif evento.position.distance_to(_centro()) < 70.0:
-				_criar()
-			else:
-				# setinhas ao lado do núcleo: troca de receita
-				var lado: Vector2 = evento.position - _centro()
-				if absf(lado.y) < 24.0 and absf(lado.x) > 80.0 and absf(lado.x) < 120.0:
-					_escolha += 1 if lado.x > 0.0 else -1
-		elif not _de.is_empty():
-			var ate := _material_em(evento.position)
-			if ate == _de:
-				# clique num material: escolhe ou desfaz
-				if _escolhidos.has(_de):
-					_tirar(_de)
+		else:
+			if not _de.is_empty():
+				var ate := _material_em(evento.position)
+				if ate == _de:
+					# clique num material: escolhe ou desfaz
+					if _escolhidos.has(_de):
+						_tirar(_de)
+					else:
+						_escolhidos[_de] = true
+						_escolha = 0
+				elif not ate.is_empty() and _combina(ate):
+					_ligar(_de, ate)
+				_de = ""
+			elif _apertado and not _arrastando_mesa:
+				if evento.position.distance_to(_nucleo()) < 66.0 * _escala():
+					_criar()
 				else:
-					_escolhidos[_de] = true
-					_escolha = 0
-			elif not ate.is_empty():
-				_ligar(_de, ate)
-			_de = ""
+					var lado: Vector2 = evento.position - _nucleo()
+					if absf(lado.y) < 24.0 and absf(lado.x) > 80.0 * _escala() and absf(lado.x) < 125.0 * _escala():
+						_escolha += 1 if lado.x > 0.0 else -1
+			_apertado = false
+			_arrastando_mesa = false
 	accept_event()
 
 
@@ -218,79 +392,82 @@ func _draw() -> void:
 	if inventario == null:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.6))
-	var c := _centro()
-	var r := _raio()
+	var c := _nucleo()
+	var e := _escala()
 	var receita := _receita()
 	var pronto := not receita.is_empty()
-	# o fundo: roda de pedra (mão) ou mesa de madeira (bancada)
 	if na_bancada:
-		var mesa := Rect2(c - Vector2(r * 1.35 + 70, r + 50), Vector2((r * 1.35 + 70) * 2, (r + 50) * 2))
-		draw_rect(mesa, MADEIRA)
-		for k in 9:
-			var y := mesa.position.y + mesa.size.y * (k + 0.5) / 9.0
-			draw_line(Vector2(mesa.position.x, y), Vector2(mesa.end.x, y), MADEIRA_CLARA.darkened(0.3), 2.0)
-		draw_rect(mesa, Estilo.BORDA_ESCURA, false, 6.0)
-		draw_rect(mesa.grow(-3), Estilo.BORDA, false, 3.0)
-		draw_arc(c, r * 0.55, 0, TAU, 64, Color(Estilo.FURIA, 0.25), 2.0)
+		_desenhar_mesa(c)
 	else:
-		draw_circle(c, r + 50, Color(Estilo.FUNDO, 0.95))
-		draw_arc(c, r + 50, 0, TAU, 96, Estilo.BORDA_ESCURA, 8.0)
-		draw_arc(c, r + 48, 0, TAU, 96, Estilo.BORDA, 3.0)
-		draw_arc(c, r, 0, TAU, 96, Color(Estilo.BORDA, 0.5), 1.5)
+		_desenhar_roda(c)
 	var titulo := "Criação na bancada" if na_bancada else "Criação"
-	Estilo.texto(self, Vector2(c.x - Estilo.largura(titulo, 28) / 2.0, c.y - r - (88 if na_bancada else 70)), titulo, 28)
+	var ty := 46.0 if na_bancada else c.y - RAIO_MAO - 128.0
+	Estilo.texto(self, Vector2(size.x / 2.0 - Estilo.largura(titulo, 28) / 2.0, ty), titulo, 28)
 	# as ligações
 	var brilho := 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.008)
 	for l: Array in _ligacoes:
-		var a := _onde(_materiais.find(l[0]))
-		var b := _onde(_materiais.find(l[1]))
+		if not _pos.has(l[0]) or not _pos.has(l[1]):
+			continue
+		var a: Vector2 = _pos[l[0]]
+		var b: Vector2 = _pos[l[1]]
 		draw_line(a, b, Estilo.BORDA_ESCURA, 8.0)
 		draw_line(a, b, Estilo.FURIA_LUZ if pronto else Estilo.FURIA, 4.0)
 		if pronto:
 			draw_line(a, b, Color(1, 1, 1, 0.35 * brilho), 1.5)
-	# pronto: do material escolhido correm linhas para o núcleo
+	# pronto: dos materiais escolhidos correm linhas para o núcleo
 	if pronto:
+		var t := fmod(Time.get_ticks_msec() * 0.0012, 1.0)
 		for id: String in _escolhidos:
-			var p := _onde(_materiais.find(id))
-			var t := fmod(Time.get_ticks_msec() * 0.0012, 1.0)
+			if not _pos.has(id):
+				continue
+			var p: Vector2 = _pos[id]
 			draw_line(p, c, Color(Estilo.FURIA_LUZ, 0.35), 2.0)
 			draw_circle(p.lerp(c, t), 4.0, Estilo.FURIA_LUZ)
-	if not _de.is_empty():
-		draw_line(_onde(_materiais.find(_de)), _mouse, Color(Estilo.FURIA_LUZ, 0.8), 3.0)
+	if not _de.is_empty() and _pos.has(_de):
+		draw_line(_pos[_de], _mouse, Color(Estilo.FURIA_LUZ, 0.8), 3.0)
 	# os materiais
-	for i in _materiais.size():
-		var id := _materiais[i]
-		var q := Rect2(_onde(i) - Vector2.ONE * LADO / 2.0, Vector2.ONE * LADO)
-		Estilo.espaco(self, q)
-		Estilo.pilha(self, {"id": id, "quantidade": inventario.contar(id)}, q)
+	var sob := ""
+	for id: String in _materiais:
+		var v := float(_visivel.get(id, 0.0))
+		if v < 0.03 or not _pos.has(id):
+			continue
+		var lado := LADO * e * lerpf(0.75, 1.0, v)
+		var q := Rect2((_pos[id] as Vector2) - Vector2.ONE * lado / 2.0, Vector2.ONE * lado)
+		draw_rect(q, Color(Estilo.ESPACO_FUNDO, v))
+		draw_rect(q, Color(Estilo.ESPACO_LUZ, v), false, 2.0)
+		Estilo.pilha(self, {"id": id, "quantidade": inventario.contar(id)}, q, Color(1, 1, 1, v))
 		if _escolhidos.has(id):
 			draw_rect(q.grow(3), Estilo.FURIA_LUZ, false, 3.0)
-		if q.has_point(_mouse):
-			var nome: String = Itens.dados(id)["nome"]
-			Estilo.texto(self, Vector2(q.get_center().x - Estilo.largura(nome, 14) / 2.0, q.end.y + 18), nome, 14)
+		elif not _escolhidos.is_empty() and _combina(id):
+			draw_rect(q.grow(2), Color(Estilo.FURIA, 0.4 + 0.4 * brilho), false, 2.0)
+		if q.has_point(_mouse) and v > 0.6:
+			sob = id
+	if not sob.is_empty():
+		var q2: Vector2 = _pos[sob]
+		var nome: String = Itens.dados(sob)["nome"]
+		Estilo.texto(self, Vector2(q2.x - Estilo.largura(nome, 14) / 2.0, q2.y + LADO * e / 2.0 + 18), nome, 14)
 	# o núcleo
-	Estilo.losango(self, c, 62, Estilo.FUNDO, Estilo.FURIA_LUZ.lerp(Color.WHITE, _clarao) if pronto else Estilo.BORDA, 3.0)
+	Estilo.losango(self, c, 62 * e, Estilo.FUNDO, Estilo.FURIA_LUZ.lerp(Color.WHITE, _clarao) if pronto else Estilo.BORDA, 3.0)
 	if _clarao > 0.0:
-		draw_circle(c, 70.0 * (1.0 + (1.0 - _clarao) * 0.6), Color(Estilo.FURIA_LUZ, _clarao * 0.35))
+		draw_circle(c, 70.0 * e * (1.0 + (1.0 - _clarao) * 0.6), Color(Estilo.FURIA_LUZ, _clarao * 0.35))
 	var dica := ""
 	if pronto:
 		var sai: Dictionary = receita["sai"]
-		var icone := Itens.icone(sai["id"])
-		draw_texture_rect(icone, Rect2(c - Vector2(34, 34), Vector2(68, 68)), false)
+		draw_texture_rect(Itens.icone(sai["id"]), Rect2(c - Vector2(34, 34) * e, Vector2(68, 68) * e), false)
 		var n := int(sai.get("quantidade", 1))
 		if n > 1:
-			Estilo.texto(self, c + Vector2(18, 34), "x%d" % n, 18, Color.WHITE)
+			Estilo.texto(self, c + Vector2(18, 34) * e, "x%d" % n, 18, Color.WHITE)
 		var nome: String = Itens.dados(sai["id"])["nome"]
-		Estilo.texto(self, Vector2(c.x - Estilo.largura(nome, 18) / 2.0, c.y + 88), nome, 18, Estilo.FURIA_LUZ)
+		Estilo.texto(self, Vector2(c.x - Estilo.largura(nome, 18) / 2.0, c.y + 88 * e), nome, 18, Estilo.FURIA_LUZ)
 		dica = "Clique no meio para criar"
 		if _receitas().size() > 1:
-			Estilo.texto(self, c + Vector2(-112, 8), "<", 26, Estilo.FURIA_LUZ)
-			Estilo.texto(self, c + Vector2(98, 8), ">", 26, Estilo.FURIA_LUZ)
+			Estilo.texto(self, c + Vector2(-112 * e, 8), "<", 26, Estilo.FURIA_LUZ)
+			Estilo.texto(self, c + Vector2(98 * e, 8), ">", 26, Estilo.FURIA_LUZ)
 			dica += "  ·  < > troca (%d de %d)" % [posmod(_escolha, _receitas().size()) + 1, _receitas().size()]
 	elif _clarao > 0.0 and not _ultimo.is_empty():
-		draw_texture_rect(Itens.icone(_ultimo), Rect2(c - Vector2(34, 34), Vector2(68, 68)), false, Color(1, 1, 1, _clarao))
+		draw_texture_rect(Itens.icone(_ultimo), Rect2(c - Vector2(34, 34) * e, Vector2(68, 68) * e), false, Color(1, 1, 1, _clarao))
 	elif _escolhidos.is_empty():
-		dica = "Arraste de um material até outro para ligar"
+		dica = "Escolha um material: os que combinam com ele ficam à mão"
 	elif _falta_ligar():
 		dica = "Falta ligar mais alguma coisa..."
 	else:
@@ -298,6 +475,48 @@ func _draw() -> void:
 	if _materiais.is_empty():
 		dica = "Você não tem nada que sirva para criar aqui"
 	if not dica.is_empty():
-		Estilo.texto(self, Vector2(c.x - Estilo.largura(dica, 16) / 2.0, c.y + r + (100 if na_bancada else 76)), dica, 16, Estilo.TEXTO)
-	var rodape := "Botão direito desfaz  ·  C ou Esc fecha" + ("" if na_bancada else "  ·  ferramentas e peças só na bancada")
-	Estilo.texto(self, Vector2(c.x - Estilo.largura(rodape, 13) / 2.0, size.y - 16), rodape, 13, Estilo.TEXTO_APAGADO)
+		var dy := size.y - 52.0 if na_bancada else _centro().y + RAIO_MAO + 76.0
+		Estilo.texto(self, Vector2(size.x / 2.0 - Estilo.largura(dica, 16) / 2.0, dy), dica, 16, Estilo.TEXTO)
+	var rodape := "Botão direito desfaz  ·  C ou Esc fecha"
+	rodape += "  ·  arraste a mesa  ·  rodinha: zoom" if na_bancada else "  ·  ferramentas e peças só na bancada"
+	Estilo.texto(self, Vector2(size.x / 2.0 - Estilo.largura(rodape, 13) / 2.0, size.y - 16), rodape, 13, Estilo.TEXTO_APAGADO)
+
+
+func _desenhar_roda(c: Vector2) -> void:
+	var r := RAIO_MAO
+	var muitos := ceili(_materiais.size() / float(POR_ANEL)) > 1 and _escolhidos.is_empty()
+	var fora := r + 50.0 + (40.0 if muitos else 0.0)
+	draw_circle(c, fora, Color(Estilo.FUNDO, 0.95))
+	draw_arc(c, fora, 0, TAU, 96, Estilo.BORDA_ESCURA, 8.0)
+	draw_arc(c, fora - 2.0, 0, TAU, 96, Estilo.BORDA, 3.0)
+	draw_arc(c, r * (0.72 if not _escolhidos.is_empty() else 1.0), 0, TAU, 96, Color(Estilo.BORDA, 0.5), 1.5)
+	for aba: Array in _abas():
+		var q: Rect2 = aba[1]
+		var ativa: bool = aba[0] == _aba
+		draw_rect(q, Estilo.FUNDO if not ativa else Color(Estilo.FURIA, 0.35))
+		draw_rect(q, Estilo.FURIA_LUZ if ativa else Estilo.BORDA, false, 2.0)
+		Estilo.texto(self, q.position + Vector2(10, 19), aba[0], 15, Estilo.FURIA_LUZ if ativa else Estilo.TEXTO)
+
+
+## A mesa da bancada: tábuas, e o nome de cada tipo no canto dele.
+func _desenhar_mesa(c: Vector2) -> void:
+	var meia := Vector2(560, 400) * _zoom
+	var mesa := Rect2(c - meia, meia * 2.0)
+	draw_rect(mesa, MADEIRA)
+	for k in 14:
+		var y := mesa.position.y + mesa.size.y * (k + 0.5) / 14.0
+		draw_line(Vector2(mesa.position.x, y), Vector2(mesa.end.x, y), MADEIRA_CLARA.darkened(0.3), 2.0)
+	draw_rect(mesa, Estilo.BORDA_ESCURA, false, 6.0)
+	draw_rect(mesa.grow(-3), Estilo.BORDA, false, 3.0)
+	draw_arc(c, 110.0 * _zoom, 0, TAU, 64, Color(Estilo.FURIA, 0.25), 2.0)
+	for i in TIPOS.size():
+		var tem := false
+		for id in _materiais:
+			if tipo_de(id) == TIPOS[i]:
+				tem = true
+		if not tem:
+			continue
+		var a := -PI / 2.0 + TAU * (i + 0.5) / TIPOS.size()
+		var canto := c + Vector2(cos(a) * 360.0, sin(a) * 250.0) * _zoom
+		var nome: String = TIPOS[i]
+		Estilo.texto(self, Vector2(canto.x - Estilo.largura(nome, 15) / 2.0, canto.y - 82.0 * _zoom), nome, 15, Color(Estilo.TEXTO, 0.7))

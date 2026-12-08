@@ -1,6 +1,7 @@
 // Modelos low poly do estilo sombrio. A cor de cada face vem gravada nos
-// vértices (feita no Blender). No material "brilho" a face acende: a força vai
-// no alfa da cor (vezes 10). Plantas baixas balançam com o vento pela altura.
+// vértices (feita no Blender). Face que brilha (material de brilho no
+// Blender) tem a força no alfa da cor (vezes 10); as outras, alfa 1. (O
+// exportador junta os dois materiais num só, então quem decide é o alfa.) Plantas baixas balançam com o vento pela altura.
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
@@ -16,7 +17,7 @@ varying float pisca;
 
 void vertex() {
 	pisca = 1.0;
-	if (chama && brilha) {
+	if (chama && COLOR.a < 0.995) {
 		vec3 p = VERTEX;
 		float h = max(p.y - base_da_chama, 0.0);
 		float semente = dot(p.xz, vec2(13.1, 7.7));
@@ -38,7 +39,7 @@ void vertex() {
 void fragment() {
 	ALBEDO = pow(COLOR.rgb, vec3(1.0 / 2.2));
 	ROUGHNESS = 0.95;
-	if (brilha) {
+	if (brilha || COLOR.a < 0.995) {
 		EMISSION = COLOR.rgb * COLOR.a * 16.0 * pisca;
 	}
 }

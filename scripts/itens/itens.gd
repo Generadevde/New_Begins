@@ -81,7 +81,7 @@ const DADOS := {
 		"arma": {"dano": 12.0, "recarga": 0.9, "alcance": 3.2, "golpe": "diagonal"},
 		"modelo": "res://modelos/itens/picareta.glb", "na_mao": {"escala": 0.6, "entre_maos": 0.3}},
 	"tocha": {"nome": "Tocha", "icone": "res://arte/itens/tocha.png", "pilha": 20, "constroi": "tocha", "luz": {"raio": 9.0, "forca": 1.0},
-		"modelo": "res://modelos/itens/tocha.glb", "na_mao": {"giro": Vector3(-28, 0, 12), "escala": 0.75}},
+		"modelo": "res://modelos/itens/tocha.glb", "na_mao": {"giro": Vector3(-38, 0, 18), "escala": 0.7}},
 	"piso_madeira": {"nome": "Piso de madeira", "icone": "res://arte/itens/piso_madeira.png", "pilha": 10, "constroi": "piso_madeira",
 		"modelo": "res://modelos/pecas/piso_madeira.glb", "na_mao": {"giro": Vector3(-20, 0, 0), "escala": 0.07, "desvio": Vector3(0, 0.07, 0)}},
 	"cerca_madeira": {"nome": "Cerca de madeira", "icone": "res://arte/itens/cerca_madeira.png", "pilha": 20, "constroi": "cerca_madeira",

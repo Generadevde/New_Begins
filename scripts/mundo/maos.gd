@@ -47,9 +47,16 @@ func preparar(o_jogador: Jogador) -> void:
 		_itens[mao] = ["", null]
 
 
+## Camada de desenho dos braços e do que eles seguram: a luz da tocha na mão
+## não pega neles (de tão perto, deixava a mão branca); uma luz fraca só
+## deles faz esse papel.
+const CAMADA_DAS_MAOS := 1 << 9
+
+
 func _sem_sombra(no: Node) -> void:
 	if no is GeometryInstance3D:
 		(no as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(no as GeometryInstance3D).layers = CAMADA_DAS_MAOS
 	for filho in no.get_children():
 		_sem_sombra(filho)
 
@@ -105,6 +112,15 @@ func _item(mao: String, id: String) -> Node3D:
 				luz.position = Vector3(0, 0.5, 0)
 				novo.add_child(luz)
 				luz.preparar(luz_do_item["raio"], luz_do_item["forca"])
+				luz.light_cull_mask = 0xFFFFF & ~CAMADA_DAS_MAOS
+				var luz_da_mao := OmniLight3D.new()
+				luz_da_mao.name = "LuzDaMao"
+				luz_da_mao.position = Vector3(0, 0.5, 0)
+				luz_da_mao.light_color = Color("ffa04a")
+				luz_da_mao.light_energy = 0.35
+				luz_da_mao.omni_range = 1.4
+				luz_da_mao.light_cull_mask = CAMADA_DAS_MAOS
+				novo.add_child(luz_da_mao)
 		_itens[mao] = [id, novo]
 	return _itens[mao][1]
 

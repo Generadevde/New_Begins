@@ -18,6 +18,28 @@ Como os bichos, os monstros e os itens funcionam. Vale para a versão 0.8.0.
 | `esqueleto.gd` | Comportamento do esqueleto. |
 | `fauna.gd` | Faz nascer, tira quem ficou longe, empurra um ser do outro, larga itens. |
 
+### Processamento (0.12.0)
+
+Não há limite fixo de bichos: o jogo mede o computador. A cada 2 s olha os
+quadros por segundo e o tempo da física; folgado (57+ quadros, física abaixo de
+6 ms) a **lotação** sobe 4, sem teto; pesado (menos de 50 quadros ou física
+acima de 10 ms) ela cai 15% e os bichos mais longe vão embora (os mansos ficam
+guardados). Num computador forte cabem centenas; num fraco, poucos.
+
+Cada ser tem um **nível de detalhe** pela distância:
+
+| Nível | Distância | Como roda |
+| --- | --- | --- |
+| Perto | até 45 m (encolhe até 18 m quando pesa) | Todo quadro, física de verdade, animação |
+| Meio | até 90 m | Pensa 5 vezes por segundo; anda sem física, mas um raio vê cerca, parede e bloco no caminho e a altura vem da grade de blocos (sobe degrau, desce, cai) |
+| Longe | até 140 m | Pensa uma vez a cada 0,6 s; a animação só anda nesses passos |
+
+Os passos do meio e de longe dividem um orçamento de 2 ms por quadro; o que
+não couber fica para o quadro seguinte. O agressivo que está na briga fica
+"perto" mesmo um pouco além. Os bichos só se empurram entre os de perto, com
+uma grade de 2 m (não compara todos com todos). O nascimento natural para
+quando chega na lotação: 40% dela para mansos, o resto para agressivos.
+
 Os seres só existem perto do jogador (até 140 m). Longe dele não são
 simulados. Os mansos (javalis) ficam **guardados** onde estavam, com vida, fome,
 gestação e idade, e voltam quando o jogador chega a 100 m; eles também vão no

@@ -22,6 +22,12 @@ var giro_maximo := 4.0  ## radianos por segundo que consegue virar
 var altura_do_corpo := 1.0  ## altura da cápsula de colisão
 var visual: CorpoDoSer
 var andou := false  ## já se mexeu (e caiu) neste quadro
+## Nível de detalhe (a Fauna escolhe pela distância e pelo orçamento):
+## PERTO pensa todo quadro, com física de verdade; MEDIO e LONGE pensam de vez
+## em quando (a Fauna chama `passo`) e andam rente ao relevo, sem física.
+enum Nivel { PERTO, MEDIO, LONGE }
+var nivel := Nivel.PERTO
+var acumulado := 0.0  ## tempo desde o último passo (MEDIO e LONGE)
 
 var _queda := 0.0
 
@@ -96,8 +102,35 @@ func cair(delta: float) -> void:
 		_mover(Vector3.ZERO, delta)
 
 
+## Um passo de quem está longe: pensa e anda com o tempo acumulado.
+func passo() -> void:
+	var dt := minf(acumulado, 1.0)
+	acumulado = 0.0
+	if has_method("_physics_process"):
+		call("_physics_process", dt)
+	if not andou:
+		_mover(Vector3.ZERO, dt)
+	andou = false
+	if nivel == Nivel.LONGE and visual != null:
+		visual._process(dt)
+
+
+## Muda o nível de detalhe (liga ou desliga o processamento de cada quadro).
+func mudar_nivel(novo: Nivel) -> void:
+	if novo == nivel:
+		return
+	nivel = novo
+	acumulado = 0.0
+	set_physics_process(novo == Nivel.PERTO)
+	if visual != null:
+		visual.set_process(novo != Nivel.LONGE)
+
+
 func _mover(rente: Vector3, delta: float) -> void:
 	andou = true
+	if nivel != Nivel.PERTO:
+		_mover_simples(rente, delta)
+		return
 	var cima_aqui := cima()
 	# no chão fica colado; no ar (ou subindo de um pulo) a gravidade puxa
 	_queda = -0.5 if is_on_floor() and _queda <= 0.0 else _queda - Jogador.GRAVIDADE * delta
@@ -114,6 +147,45 @@ func _mover(rente: Vector3, delta: float) -> void:
 		_queda = 0.0
 		alt = Subsolo.topo_em_blocos(chao) + 0.05
 	_orientar(nova_cima * (planeta.raio + alt))
+
+
+## Andar de quem está longe: sem física, mas respeitando o que tem no
+## caminho. Um raio vê parede, cerca e bloco na frente; a altura vem da
+## grade de blocos (sobe um degrau, desce até 4, cai devagar se não achar
+## chão). Assim o bicho do curral não foge quando o jogador se afasta.
+func _mover_simples(rente: Vector3, delta: float) -> void:
+	var sub := planeta.subsolo
+	var pos := global_position
+	var nova := pos + rente * delta
+	if rente.length_squared() > 0.0001:
+		var cima_aqui := cima()
+		# na altura de 1,2 m: passa por cima de degrau de um bloco, bate em
+		# cerca (1,5 m), parede e bloco de dois de altura
+		var de := pos + cima_aqui * 1.2
+		var ate := nova + cima_aqui * 1.2 + rente.normalized() * raio_do_corpo
+		var pergunta := PhysicsRayQueryParameters3D.create(de, ate, Jogador.CAMADA_DO_MUNDO)
+		if not get_world_3d().direct_space_state.intersect_ray(pergunta).is_empty():
+			nova = pos  # tem algo na frente: fica
+	var cima_novo := nova.normalized()
+	var id := sub.id_de(nova + cima_novo * 0.1)
+	var base := planeta.gerador.raio
+	if sub.macico(id):
+		# degrau de um bloco: sobe, se tiver ar em cima
+		if sub.macico(sub.vizinho(id, Vector4i(0, 0, 0, 1))):
+			return
+		nova = cima_novo * (base + (id.w + 1) * Subsolo.LADO)
+	else:
+		var achou := false
+		for k in range(1, 5):
+			var abaixo := sub.vizinho(id, Vector4i(0, 0, 0, -k))
+			if sub.macico(abaixo):
+				nova = cima_novo * (base + (abaixo.w + 1) * Subsolo.LADO)
+				achou = true
+				break
+		if not achou:
+			nova -= cima_novo * minf(delta * 8.0, 2.0)
+	_queda = 0.0
+	_orientar(nova + cima_novo * 0.02)
 
 
 func virar_para_direcao(direcao: Vector3, delta: float) -> void:

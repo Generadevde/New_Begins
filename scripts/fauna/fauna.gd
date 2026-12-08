@@ -11,12 +11,27 @@ extends Node3D
 ##
 ## Os seres só existem perto do jogador (onde o chão e as plantas estão
 ## carregados); longe dele não são simulados nem salvos.
+##
+## Processamento: não há limite fixo de bichos. Cada ser tem um nível de
+## detalhe pela distância (Ser.Nivel): perto pensa todo quadro, com física;
+## no meio pensa umas 5 vezes por segundo, andando rente ao relevo; longe,
+## menos ainda e sem animar. Os passos de quem está longe dividem um
+## orçamento de tempo por quadro. A lotação (quantos bichos podem existir)
+## sobe enquanto o computador aguenta e desce quando o quadro pesa: num
+## computador forte cabem 500, num fraco 60.
 
-const MANSOS_MAXIMO := 12  ## bichos mansos que nascem sozinhos por perto (a reprodução não tem limite)
+const ORCAMENTO_MS := 2.0  ## tempo por quadro para os passos de quem está longe
+const INTERVALO_MEDIO := 0.2  ## segundos entre os passos de quem está no meio
+const INTERVALO_LONGE := 0.6
+const PERTO_MAXIMO := 45.0  ## metros: até aqui, física e todo quadro
+const PERTO_MINIMO := 18.0  ## quando pesa, o "perto" encolhe até aqui
+const MEDIO := 90.0  ## metros: até aqui, o meio
+const LOTACAO_INICIAL := 48.0
+const LOTACAO_MINIMA := 16.0
+const PARTE_MANSA := 0.4  ## dos que nascem sozinhos: 40% da lotação mansos, o resto agressivos
 
 const PORCOS_DISTANCIA := Vector2(35.0, 75.0)  ## de quão perto a quão longe nascem
 const BIOMAS_DE_PORCO := [GeradorDoPlaneta.Bioma.CAMPO, GeradorDoPlaneta.Bioma.FLORESTA, GeradorDoPlaneta.Bioma.SAVANA]
-const ESQUELETOS_MAXIMO := 8
 const ESQUELETOS_DISTANCIA := Vector2(25.0, 40.0)
 const BANDO_DE_ESQUELETOS := Vector2i(2, 4)
 const INTERVALO_DE_ESQUELETOS := Vector2(25.0, 45.0)  ## segundos entre um bando e outro
@@ -31,6 +46,10 @@ var ligada := true  ## o modo dev pode desligar o nascimento
 var iluminacao: Iluminacao
 
 var _conta := 0.0
+var lotacao := LOTACAO_INICIAL  ## quantos bichos o computador aguenta agora (medido)
+var raio_perto := PERTO_MAXIMO
+var _vez := 0  ## de onde começa a rodada dos passos de quem está longe
+var _niveis_em := 0.0
 var _proximo_bando := 8.0
 var _itens: Node3D
 ## Os bichos mansos que saíram de perto do jogador: ficam guardados (onde
@@ -66,18 +85,24 @@ func _physics_process(delta: float) -> void:
 	_empurrar()
 	# gravidade de quem ficou parado neste quadro (e prepara o próximo)
 	for ser in seres:
-		if is_instance_valid(ser):
+		if is_instance_valid(ser) and ser.nivel == Ser.Nivel.PERTO:
 			ser.cair(delta)
 			ser.andou = false
+	_passos_de_longe(delta)
+	_niveis_em -= delta
+	if _niveis_em <= 0.0:
+		_niveis_em = 0.5
+		_escolher_niveis()
 	_conta -= delta
 	if _conta > 0.0:
 		return
 	_conta = 2.0
+	_medir_o_computador()
 	_tirar_os_longe()
 	if not ligada:
 		return
 	_trazer_os_guardados()
-	if _contar_mansos() < MANSOS_MAXIMO and randf() < 0.35:
+	if seres.size() < int(lotacao) and _contar_mansos() < int(lotacao * PARTE_MANSA) and randf() < 0.35:
 		_nascer_porcos()
 	# o esqueleto na luz desmonta e vira crânio; no escuro, levanta
 	for ser in seres:
@@ -88,9 +113,90 @@ func _physics_process(delta: float) -> void:
 			elif luz < ESCURO:
 				(ser as Esqueleto).levantar()
 	_proximo_bando -= 2.0
-	if _proximo_bando <= 0.0 and _contar(Esqueleto) < ESQUELETOS_MAXIMO:
+	if _proximo_bando <= 0.0 and seres.size() < int(lotacao) and _contar_agressivos() < int(lotacao * (1.0 - PARTE_MANSA)):
 		_proximo_bando = randf_range(INTERVALO_DE_ESQUELETOS.x, INTERVALO_DE_ESQUELETOS.y)
 		_nascer_esqueletos()
+
+
+## O nível de detalhe de cada ser, pela distância ao jogador.
+func _escolher_niveis() -> void:
+	var j := jogador.global_position
+	for ser in seres:
+		if not is_instance_valid(ser):
+			continue
+		var d := ser.global_position.distance_to(j)
+		var novo := Ser.Nivel.PERTO
+		# quem está brigando (ou perseguindo) com o jogador fica sempre perto
+		if d > raio_perto and not (ser.agressivo and d < raio_perto + 15.0):
+			novo = Ser.Nivel.MEDIO if d < MEDIO else Ser.Nivel.LONGE
+		ser.mudar_nivel(novo)
+
+
+## Os passos de quem está no meio e longe: cada um quando chega a vez dele,
+## dentro do orçamento de tempo do quadro (o que não couber fica para o
+## próximo, com o tempo acumulado).
+func _passos_de_longe(delta: float) -> void:
+	var n := seres.size()
+	if n == 0:
+		return
+	for ser in seres:
+		if ser.nivel != Ser.Nivel.PERTO:
+			ser.acumulado += delta
+	var inicio := Time.get_ticks_usec()
+	var limite := int(ORCAMENTO_MS * 1000.0)
+	var lista := seres.duplicate()  # um passo pode tirar alguém da lista
+	for k in n:
+		var ser: Ser = lista[(_vez + k) % n]
+		if not is_instance_valid(ser) or ser.nivel == Ser.Nivel.PERTO:
+			continue
+		var intervalo := INTERVALO_MEDIO if ser.nivel == Ser.Nivel.MEDIO else INTERVALO_LONGE
+		if ser.acumulado < intervalo:
+			continue
+		ser.passo()
+		if Time.get_ticks_usec() - inicio > limite:
+			_vez = (_vez + k + 1) % n
+			return
+	_vez = (_vez + 1) % n
+
+
+## Mede se o computador está aguentando e ajusta a lotação e o "perto".
+## Pesou (menos de 50 quadros por segundo ou física passando de 10 ms):
+## baixa; folgado: sobe aos poucos, sem teto.
+func _medir_o_computador() -> void:
+	var fps := Engine.get_frames_per_second()
+	var fisica := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+	if fps < 50.0 or fisica > 10.0:
+		lotacao = maxf(LOTACAO_MINIMA, lotacao * 0.85)
+		raio_perto = maxf(PERTO_MINIMO, raio_perto - 4.0)
+		# passou muito da lotação: os mais longe vão embora (mansos ficam guardados)
+		var sobra := seres.size() - int(lotacao * 1.25)
+		if sobra > 0:
+			var por_distancia := seres.duplicate()
+			por_distancia.sort_custom(func(a: Ser, b: Ser) -> bool:
+				return a.global_position.distance_squared_to(jogador.global_position) > b.global_position.distance_squared_to(jogador.global_position))
+			for k in mini(sobra, por_distancia.size()):
+				_mandar_embora(por_distancia[k])
+	elif fps >= 57.0 and fisica < 6.0:
+		if seres.size() >= int(lotacao) - 2:
+			lotacao += 4.0  # só sobe quando está quase cheio (mede de verdade)
+		raio_perto = minf(PERTO_MAXIMO, raio_perto + 2.0)
+
+
+func _mandar_embora(ser: Ser) -> void:
+	if not is_instance_valid(ser):
+		return
+	if ser.vivo and not ser.agressivo:
+		_guardados.append(ser.para_guardar())
+	seres.erase(ser)
+	ser.queue_free()
+
+
+func _contar_agressivos() -> int:
+	var n := 0
+	for ser in seres:
+		if ser.vivo and ser.agressivo:
+			n += 1
+	return n
 
 
 ## Faz nascer um ser de uma espécie num ponto (usado também pelo modo dev).
@@ -241,10 +347,7 @@ func _ponto_em_volta(distancia: Vector2, atras: bool) -> Vector3:
 func _tirar_os_longe() -> void:
 	for ser in seres.duplicate():
 		if ser.global_position.distance_to(jogador.global_position) > DISTANCIA_DE_SUMIR:
-			if ser.vivo and not ser.agressivo:
-				_guardados.append(ser.para_guardar())
-			seres.erase(ser)
-			ser.queue_free()
+			_mandar_embora(ser)
 
 
 ## Os guardados perto do jogador voltam, do jeito que estavam.
@@ -319,20 +422,34 @@ func carregar(lista: Array) -> void:
 	_guardados = lista.duplicate()
 
 
-## Um ser não entra no outro, e o jogador não atravessa os bichos.
+## Um ser não entra no outro (só os de perto; os de longe não se esbarram).
+## Uma grade de 2 m separa quem pode estar encostado, para não comparar
+## todos com todos.
 func _empurrar() -> void:
-	for i in seres.size():
-		var a := seres[i]
-		if not a.vivo:
+	var grade := {}
+	for ser in seres:
+		if not ser.vivo or ser.nivel != Ser.Nivel.PERTO:
 			continue
-		for j in range(i + 1, seres.size()):
-			var b := seres[j]
-			if not b.vivo:
-				continue
-			var fora := a.global_position - b.global_position
-			var folga := a.raio_do_corpo + b.raio_do_corpo - fora.length()
-			if folga > 0.0 and fora.length() > 0.001:
-				var cima := a.cima()
-				fora = (fora - cima * fora.dot(cima)).normalized() * folga * 0.5
-				a.global_position += fora
-				b.global_position -= fora
+		var p := ser.global_position
+		var c := Vector3i(floori(p.x / 2.0), floori(p.y / 2.0), floori(p.z / 2.0))
+		if not grade.has(c):
+			grade[c] = []
+		grade[c].append(ser)
+	for c: Vector3i in grade:
+		for a: Ser in grade[c]:
+			for dx in [-1, 0, 1]:
+				for dy in [-1, 0, 1]:
+					for dz in [-1, 0, 1]:
+						var vizinha: Vector3i = c + Vector3i(dx, dy, dz)
+						if not grade.has(vizinha):
+							continue
+						for b: Ser in grade[vizinha]:
+							if b.get_instance_id() <= a.get_instance_id():
+								continue
+							var fora := a.global_position - b.global_position
+							var folga := a.raio_do_corpo + b.raio_do_corpo - fora.length()
+							if folga > 0.0 and fora.length() > 0.001:
+								var cima := a.cima()
+								fora = (fora - cima * fora.dot(cima)).normalized() * folga * 0.5
+								a.global_position += fora
+								b.global_position -= fora

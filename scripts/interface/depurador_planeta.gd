@@ -143,7 +143,7 @@ func texto_de_estado() -> String:
 		"FPS: %d   CPU: %.1f ms de processo, %.1f ms de física" % [Performance.get_monitor(Performance.TIME_FPS), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0],
 		"GPU: %d desenhos, %d mil triângulos, %.0f MB de vídeo" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0],
 		"Memória: %.0f MB" % (Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0),
-		"Seres em volta: %d   vida do jogador: %d" % [mundo.fauna.seres.size(), jogador.vida],
+		"Seres em volta: %d (lotação %d, perto %d m)   vida do jogador: %d" % [mundo.fauna.seres.size(), int(mundo.fauna.lotacao), int(mundo.fauna.raio_perto), jogador.vida],
 		"V: pressa %s   B: porco   N: esqueletos   F10: fechar" % ("LIGADA" if jogador.pressa > 1.0 else "desligada"),
 	]
 	return "\n".join(linhas)

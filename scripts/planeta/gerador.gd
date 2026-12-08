@@ -9,7 +9,7 @@ extends RefCounted
 
 ## Mudar este número quando a conta do gerador mudar: mundos salvos com outra
 ## versão não seriam mais iguais.
-const VERSAO := 1
+const VERSAO := 2  ## 2: relevo da exploração (costa recortada, ilhas, morros, serras altas com penhascos, pilares)
 
 enum Bioma { OCEANO, PRAIA, CAMPO, FLORESTA, PINHEIRAL, SAVANA, DESERTO, NEVE, MONTANHA }
 
@@ -19,8 +19,10 @@ const CORES: Array[Color] = [
 	Color("b9a14a"), Color("e0b46a"), Color("f2f6fb"), Color("8a7a6c"),
 ]
 
-const ALTURA_DA_PRAIA := 2.5  ## até quantos metros acima do mar ainda é areia
-const ALTURA_DA_MONTANHA := 190.0  ## acima disso o chão vira rocha
+const ALTURA_DA_PRAIA := 3.5  ## até quantos metros acima do mar ainda é areia
+const ALTURA_DA_MONTANHA := 230.0  ## acima disso o chão vira rocha
+const ALTURA_DAS_SERRAS := 640.0  ## o mais alto que uma crista chega
+const DEGRAU_DO_PENHASCO := 14.0  ## altura dos degraus (paredões) nas serras e chapadas
 const FRIO_DA_NEVE := 0.2  ## temperatura abaixo da qual há neve
 
 var semente: int
@@ -31,6 +33,18 @@ var _colinas: FastNoiseLite
 var _cordilheira: FastNoiseLite
 var _onde_ha_montanha: FastNoiseLite
 var _detalhe: FastNoiseLite
+var _costa: FastNoiseLite  ## recorta o litoral: baías, enseadas e pontas
+var _ilhas: FastNoiseLite  ## ilhas perto da costa
+var _morros: FastNoiseLite  ## morros redondos
+var _onde_ha_pilar: FastNoiseLite  ## regiões de pilares de pedra
+var _pilares: FastNoiseLite
+var _chapada: FastNoiseLite  ## onde o chão vira mesa com paredão (mirantes)
+var _onde_ha_planicie: FastNoiseLite  ## planícies baixas cortadas por muitos riachos
+var _riachos: FastNoiseLite
+var _beira_do_lago: FastNoiseLite  ## deixa a beira dos lagos torta
+var rios: Rios
+var _lagos := {}  ## célula -> [centro, raio, nível, fundura, represa] ou [] (cache)
+var _trava_lagos := Mutex.new()
 var _temperatura: FastNoiseLite
 var _umidade: FastNoiseLite
 
@@ -46,6 +60,16 @@ func _init(a_semente: int, o_raio := 5000.0) -> void:
 	_cordilheira = _ruido(3, 5.0, 4)
 	_onde_ha_montanha = _ruido(4, 2.2, 2)
 	_detalhe = _ruido(5, 180.0, 2)
+	_costa = _ruido(8, 14.0, 3)
+	_ilhas = _ruido(9, 22.0, 2)
+	_morros = _ruido(10, 30.0, 2)
+	_onde_ha_pilar = _ruido(11, 6.0, 1)
+	_pilares = _ruido(12, 420.0, 1)
+	_chapada = _ruido(13, 4.0, 2)
+	_onde_ha_planicie = _ruido(14, 3.0, 2)
+	_riachos = _ruido(15, 28.0, 2)
+	_beira_do_lago = _ruido(16, 260.0, 2)
+	rios = Rios.new(self)
 	# --- Temperatura ---
 	_temperatura = _ruido(6, 2.5, 3)
 	# --- Umidade ---
@@ -54,20 +78,184 @@ func _init(a_semente: int, o_raio := 5000.0) -> void:
 
 ## Altitude do chão em metros, em relação ao nível do mar (negativa = fundo do mar).
 ## `direcao` é o vetor de tamanho 1 que aponta do centro do planeta ao ponto.
-func altitude(direcao: Vector3) -> float:
-	var terra := _continente.get_noise_3dv(direcao) + 0.1
+##
+## Relevo da exploração (versão 2):
+## - continentes grandes, com o litoral recortado em baías e pontas;
+## - ilhas espalhadas no mar raso perto da costa;
+## - praias largas (a costa sobe devagar);
+## - morros redondos no interior e colinas;
+## - serras de cristas altas (até ~640 m, com neve no alto), em degraus de
+##   paredões (penhascos);
+## - chapadas: mesas planas com paredão em volta (mirantes);
+## - pilares de pedra em algumas regiões.
+func altitude_base(direcao: Vector3) -> float:
+	var terra := _continente.get_noise_3dv(direcao) + 0.1 + _costa.get_noise_3dv(direcao) * 0.07
 	var alt: float
 	if terra < 0.0:
 		alt = -140.0 * smoothstep(0.0, 0.35, -terra)
+		# ilhas: só no mar raso perto da costa
+		if terra > -0.18:
+			var ilha := _ilhas.get_noise_3dv(direcao) - 0.5
+			if ilha > 0.0:
+				var perto := smoothstep(-0.18, -0.03, terra)  # 1 colado na costa, 0 longe
+				alt = maxf(alt, minf(ilha * 220.0 * (0.3 + 0.7 * perto) - 4.0, 26.0))
 	else:
 		var interior := smoothstep(0.02, 0.22, terra)
 		alt = 60.0 * smoothstep(0.0, 0.5, terra)
-		alt += _colinas.get_noise_3dv(direcao) * 28.0 * interior
+		alt += _colinas.get_noise_3dv(direcao) * 22.0 * interior
+		# morros: bolhas redondas que só sobem
+		var morro := _morros.get_noise_3dv(direcao)
+		alt += maxf(morro, 0.0) * maxf(morro, 0.0) * 160.0 * interior
 		var serra := smoothstep(0.1, 0.45, _onde_ha_montanha.get_noise_3dv(direcao)) * smoothstep(0.08, 0.3, terra)
 		if serra > 0.0:
 			var crista := 1.0 - absf(_cordilheira.get_noise_3dv(direcao))
-			alt += serra * crista * crista * 380.0
+			alt += serra * pow(crista, 2.6) * ALTURA_DAS_SERRAS
+		# chapadas: o chão vira mesa plana com paredão
+		var chapada := smoothstep(0.25, 0.4, _chapada.get_noise_3dv(direcao)) * interior
+		var degraus := maxf(serra * 0.7, chapada)
+		if degraus > 0.0 and alt > 8.0:
+			var d := alt / DEGRAU_DO_PENHASCO
+			var piso := floorf(d)
+			var em_degrau := (piso + smoothstep(0.82, 1.0, d - piso)) * DEGRAU_DO_PENHASCO
+			alt = lerpf(alt, em_degrau, degraus)
+		# pilares de pedra: agulhas altas e finas em algumas regiões
+		var onde_pilar := smoothstep(0.5, 0.65, _onde_ha_pilar.get_noise_3dv(direcao)) * interior
+		if onde_pilar > 0.0:
+			var p := _pilares.get_noise_3dv(direcao)
+			if p > 0.72:
+				alt += sqrt((p - 0.72) / 0.28) * 34.0 * onde_pilar
 	return alt + _detalhe.get_noise_3dv(direcao) * 1.6 * smoothstep(-6.0, 4.0, alt)
+
+
+# --- água: lagos, represas, rios e a planície dos riachos -------------------
+
+const LAGO_ESPACO := 700.0  ## metros entre um possível lago e outro
+const LAGO_CHANCE := 9  ## % das células que têm lago
+const NIVEL_DA_PLANICIE := 0.3  ## a água dos riachos fica tanto abaixo do chão da planície
+
+
+## Altitude do chão com os lagos, os rios e os riachos já cavados.
+func altitude(direcao: Vector3) -> float:
+	return relevo_e_agua(direcao).x
+
+
+## O nível da água no ponto (metros, em relação ao mar), ou -INF se ali não
+## tem água por cima do chão. O mar conta (nível 0).
+func agua_em(direcao: Vector3) -> float:
+	return relevo_e_agua(direcao).y
+
+
+## [altitude do chão, nível da água (ou -INF)] numa conta só.
+func relevo_e_agua(direcao: Vector3) -> Vector2:
+	var base := altitude_base(direcao)
+	var alt := base
+	var agua := -INF
+	if base < 0.0:
+		return Vector2(base, 0.0)
+	# lagos (e represas: lago segurado por um paredão)
+	var lago := lago_em(direcao, 1.6)
+	if not lago.is_empty():
+		var d := (direcao * raio).distance_to((lago[0] as Vector3) * raio)
+		var r: float = float(lago[1]) * (1.0 + _beira_do_lago.get_noise_3dv(direcao) * 0.35)
+		var nivel: float = lago[2]
+		if d < r:
+			var fundo: float = nivel - float(lago[3]) * (1.0 - pow(d / r, 2.0)) - 0.6
+			alt = minf(alt, fundo)
+			agua = nivel
+		else:
+			# a margem: desce até a água; onde o chão de fora é mais baixo, o
+			# paredão (a represa) sobe e segura o lago
+			var k := smoothstep(r, r * 1.6, d)
+			var margem := nivel + 0.6
+			if alt > margem:
+				alt = lerpf(margem, alt, k)
+			else:
+				alt = lerpf(margem + (1.5 if lago[4] else 0.6), alt, k * k)
+	# rios
+	var p := direcao * raio
+	var rio := rios.no_ponto(p) if rios != null else []
+	if not rio.is_empty():
+		var nivel: float = rio[0]
+		var dist: float = rio[1]
+		var meia: float = rio[2]
+		if dist < meia:
+			var fundo: float = nivel - (0.9 + meia * 0.12) * (1.0 - pow(dist / meia, 2.0)) - 0.3
+			alt = minf(alt, fundo)
+			agua = maxf(agua, nivel)
+		else:
+			# barranco: fundo (cânion) fica de paredão; raso, desce em rampa
+			var fundura := alt - nivel
+			var largura_do_barranco := clampf(Rios.MARGEM - fundura * 0.25, 2.0, Rios.MARGEM)
+			var k := smoothstep(meia, meia + largura_do_barranco, dist)
+			alt = minf(alt, lerpf(nivel + 0.4, alt, k))
+	# planície baixa cortada por riachos
+	if base > 1.0 and base < 26.0:
+		var plano := smoothstep(0.3, 0.5, _onde_ha_planicie.get_noise_3dv(direcao)) * (1.0 - smoothstep(16.0, 26.0, base))
+		if plano > 0.0:
+			alt = lerpf(alt, minf(alt, 3.0 + (base - 3.0) * 0.25), plano)
+			var canal := absf(_riachos.get_noise_3dv(direcao))
+			var largura := 0.09 * plano
+			if canal < largura:
+				var nivel := alt - NIVEL_DA_PLANICIE
+				alt = minf(alt, nivel - 0.9 * (1.0 - canal / largura) - 0.2)
+				agua = maxf(agua, nivel)
+	if agua != -INF and agua <= alt:
+		agua = -INF
+	return Vector2(alt, agua)
+
+
+## O lago perto do ponto (dentro de `folga` vezes o raio dele):
+## [centro, raio, nível, fundura, represa] ou [].
+func lago_em(direcao: Vector3, folga := 1.0) -> Array:
+	var p := direcao * raio
+	var c0 := Vector3i(floori(p.x / LAGO_ESPACO - 0.5), floori(p.y / LAGO_ESPACO - 0.5), floori(p.z / LAGO_ESPACO - 0.5))
+	var melhor: Array = []
+	var menor := INF
+	for dx in 2:
+		for dy in 2:
+			for dz in 2:
+				var lago := _lago_da_celula(c0 + Vector3i(dx, dy, dz))
+				if lago.is_empty():
+					continue
+				var d := p.distance_to((lago[0] as Vector3) * raio)
+				if d < float(lago[1]) * folga and d < menor:
+					menor = d
+					melhor = lago
+	return melhor
+
+
+func _lago_da_celula(c: Vector3i) -> Array:
+	_trava_lagos.lock()
+	var guardado: Variant = _lagos.get(c)
+	_trava_lagos.unlock()
+	if guardado != null:
+		return guardado
+	var lago: Array = []
+	var h := hash(Vector4i(c.x, c.y, c.z, semente + 7))
+	if posmod(h, 100) < LAGO_CHANCE:
+		var rnd := RandomNumberGenerator.new()
+		rnd.seed = h
+		var centro := ((Vector3(c) + Vector3(0.25, 0.25, 0.25) + Vector3(rnd.randf(), rnd.randf(), rnd.randf()) * 0.5) * LAGO_ESPACO).normalized()
+		var a := altitude_base(centro)
+		# lago em terra firme, longe do mar e abaixo dos picos
+		if a > 6.0 and a < 420.0:
+			var r := rnd.randf_range(40.0, 130.0)
+			# o nível é o chão mais baixo da beira (a água não passa por cima),
+			# menos nas represas, em que um paredão segura a água mais alto
+			var beira := INF
+			for k in 8:
+				var ang := k * TAU / 8.0
+				var b := Planeta.base_local(centro)
+				var q := (centro * raio + (b.x * cos(ang) + b.z * sin(ang)) * r).normalized()
+				beira = minf(beira, altitude_base(q))
+			var represa := beira < a - 8.0
+			var nivel := (a - 2.0) if represa else minf(a - 1.0, beira - 0.4)
+			if nivel > 2.0:
+				lago = [centro, r, nivel, rnd.randf_range(3.0, 9.0) + (4.0 if represa else 0.0), represa]
+	_trava_lagos.lock()
+	_lagos[c] = lago
+	_trava_lagos.unlock()
+	return lago
 
 
 ## Temperatura de 0 (gelado) a 1 (muito quente): quente no equador, fria nos

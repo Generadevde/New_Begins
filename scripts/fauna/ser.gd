@@ -118,9 +118,10 @@ func andar_na_direcao(direcao: Vector3, velocidade: float, delta: float) -> bool
 		return true
 	virar_para_direcao(direcao, delta)
 	var adiante := (global_position + frente * maxf(velocidade * delta, 0.3)).normalized()
-	if planeta.gerador.altitude(adiante) < 0.35 and global_position.length() > planeta.raio - 2.0:
+	var relevo := planeta.gerador.relevo_e_agua(adiante)
+	if relevo.y > relevo.x + 0.4 and global_position.length() > planeta.raio + relevo.x - 2.0:
 		cair(delta)
-		return false  # bicho de terra não entra no mar
+		return false  # bicho de terra não entra na água (mar, lago, rio)
 	_mover(frente * velocidade, delta)
 	return true
 

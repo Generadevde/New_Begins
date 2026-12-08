@@ -193,9 +193,12 @@ func _coluna_de(id: Vector4i, cols: Dictionary) -> Array:
 	if cols.has(chave):
 		return cols[chave]
 	var d := _dir(id.x, id.y + 0.5, id.z + 0.5)
-	var alt := gerador.altitude(d)
+	var relevo := gerador.relevo_e_agua(d)
+	var alt := relevo.x
 	var entrada := 1 if _entradas.get_noise_3dv(d * gerador.raio) > 0.58 else 0
-	var info := [alt, entrada, -1, ceili(alt / LADO - 0.5) - 1, d]  # o bioma só quando precisar (_bioma_de)
+	# [altitude, entrada de caverna, bioma (só quando precisar: _bioma_de),
+	#  camada do topo, direção, nível da água (ou -INF)]
+	var info := [alt, entrada, -1, ceili(alt / LADO - 0.5) - 1, d, relevo.y]
 	cols[chave] = info
 	return info
 
@@ -850,9 +853,10 @@ func _bloco_uniforme(b: Vector3i) -> bool:
 	var rmax := -INF
 	for c in 8:
 		var canto := origem + Vector3((c & 1) * TAM, ((c >> 1) & 1) * TAM, ((c >> 2) & 1) * TAM)
-		var alt := gerador.altitude(canto.normalized())
+		var relevo := gerador.relevo_e_agua(canto.normalized())
+		var alt := relevo.x
 		amin = minf(amin, alt)
-		amax = maxf(amax, alt)
+		amax = maxf(amax, maxf(alt, relevo.y))  # a superfície da água também conta
 		rmin = minf(rmin, canto.length())
 		rmax = maxf(rmax, canto.length())
 	var meio := (origem + Vector3.ONE * TAM * 0.5).length()
@@ -916,6 +920,7 @@ func _calcular(b: Vector3i, edicoes: Dictionary, luzes: Array) -> Dictionary:
 	var topos := {}  # coluna -> camada do bloco maciço mais alto
 	var dirs := {}  # canto de coluna -> direção
 	var grupos := {}
+	var aguas := {}  ## chave fina -> [pontos, cores] da superfície da água
 	var tem_caverna := _tem_caverna(b)
 	# colunas que têm algo mexido (podem ter bloco acima do relevo)
 	var editadas := {}
@@ -1000,12 +1005,113 @@ func _calcular(b: Vector3i, edicoes: Dictionary, luzes: Array) -> Dictionary:
 					if not _m(id, cols, edicoes, macicos):
 						continue
 					_faces_do_bloco(id, c, col, cols, edicoes, macicos, ceus, topos, dirs, luzes, grupos, b * TAM)
+				# a água desta coluna (se a superfície dela cai neste pedaço)
+				var w: float = col[5]
+				if w > -INF:
+					var sup := d * (gerador.raio + w)
+					if Vector3i(floori(sup.x / TAM), floori(sup.y / TAM), floori(sup.z / TAM)) == b:
+						_agua_da_coluna(id0, col, cols, dirs, aguas, b * TAM)
 	# para as malhas: listas viram arrays compactos
 	for chave: String in grupos:
 		var g: Array = grupos[chave]
 		grupos[chave] = [PackedVector3Array(g[0]), PackedVector3Array(g[1]), PackedColorArray(g[2]),
 			PackedVector2Array(g[3]), PackedVector2Array(g[4]), PackedFloat32Array(g[5]), PackedFloat32Array(g[6])]
-	return {"grupos": grupos}
+	for chave: String in aguas:
+		aguas[chave] = [PackedVector3Array(aguas[chave][0]), PackedColorArray(aguas[chave][1])]
+	return {"grupos": grupos, "aguas": aguas}
+
+
+# --- água (superfície low poly) ----------------------------------------------
+
+static var MATERIAL_DA_AGUA: ShaderMaterial = _material_da_agua()
+
+
+static func _material_da_agua() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/agua_lowpoly.gdshader")
+	return m
+
+
+const AGUA_FUNDA := Color("1b3f63")
+const AGUA_RASA := Color("2f7a8a")
+const AGUA_DA_NASCENTE := Color("12284d")  ## perto da nascente, mais azul escuro
+const PERTO_DA_NASCENTE := 160.0
+
+
+## A superfície da água de uma coluna: dois triângulos com os cantos na média
+## do nível das colunas molhadas em volta (a água fica lisa entre elas e
+## facetada), e uma cortina para baixo onde a vizinha está bem mais baixa
+## (cachoeira, degrau do rio).
+func _agua_da_coluna(id0: Vector4i, col: Array, cols: Dictionary, dirs: Dictionary, aguas: Dictionary, origem: Vector3i) -> void:
+	var w: float = col[5]
+	var d: Vector3 = col[4]
+	# o nível das 8 vizinhas (para os cantos e as cortinas)
+	var niveis := {}
+	for di in [-1, 0, 1]:
+		for dj in [-1, 0, 1]:
+			if di == 0 and dj == 0:
+				continue
+			var viz := vizinho(id0, Vector4i(0, di, dj, 0))
+			niveis[Vector2i(di, dj)] = float(_coluna_de(viz, cols)[5])
+	var cantos: Array[Vector3] = []
+	var raio := gerador.raio
+	for c in 4:
+		var ci := c & 1
+		var cj := (c >> 1) & 1
+		var soma := w
+		var quantos := 1.0
+		for dx in [ci - 1, ci]:
+			for dy in [cj - 1, cj]:
+				if dx == 0 and dy == 0:
+					continue
+				var n: float = niveis[Vector2i(dx, dy)]
+				if n > -INF and absf(n - w) < 0.8:
+					soma += n
+					quantos += 1.0
+		var chave_canto := Vector3i(id0.x, id0.y + ci, id0.z + cj)
+		var dc: Array
+		if dirs.has(chave_canto):
+			dc = dirs[chave_canto]
+		else:
+			dc = _dir_dupla(id0.x, id0.y + ci, id0.z + cj)
+			dirs[chave_canto] = dc
+		# em precisão dupla e perto da origem do pedaço (como o chão)
+		var r: float = raio + soma / quantos
+		cantos.append(Vector3(float(dc[0]) * r - origem.x, float(dc[1]) * r - origem.y, float(dc[2]) * r - origem.z))
+	var fundura := w - float(col[0])
+	var cor := AGUA_RASA.lerp(AGUA_FUNDA, clampf(fundura / 4.0, 0.0, 1.0))
+	if w > 0.5 and gerador.rios.distancia_da_nascente(d * raio) < PERTO_DA_NASCENTE:
+		cor = cor.lerp(AGUA_DA_NASCENTE, 0.75)
+	var h := fposmod(sin(d.x * 12989.8 + d.y * 78233.0 + d.z * 37719.0) * 43758.5453, 1.0)
+	var linear := (cor * (0.94 + 0.12 * h)).srgb_to_linear()
+	linear.a = 0.0  # alfa = espuma
+	var chave := Subsolo.chave_fina(d)
+	if not aguas.has(chave):
+		aguas[chave] = [[], []]
+	var g: Array = aguas[chave]
+	var tri := [0, 1, 3, 0, 3, 2] if (id0.y + id0.z) % 2 == 0 else [0, 1, 2, 1, 3, 2]
+	for k: int in tri:
+		g[0].append(cantos[k])
+		g[1].append(linear)
+	# cortinas: onde a vizinha de lado está bem mais baixa (ou é seca e o
+	# chão dela fica abaixo da água: a beira da cachoeira)
+	var espuma := Color(0.85, 0.9, 0.95).srgb_to_linear()
+	espuma.a = 1.0
+	for lado in [[Vector2i(1, 0), 1, 3], [Vector2i(-1, 0), 0, 2], [Vector2i(0, 1), 2, 3], [Vector2i(0, -1), 0, 1]]:
+		var n: float = niveis[lado[0]]
+		var viz_col := _coluna_de(vizinho(id0, Vector4i(0, (lado[0] as Vector2i).x, (lado[0] as Vector2i).y, 0)), cols)
+		var baixo := n if n > -INF else float(viz_col[0])
+		if w - baixo < 0.8:
+			continue
+		var a: Vector3 = cantos[lado[1]]
+		var b: Vector3 = cantos[lado[2]]
+		var da := (a + Vector3(origem)).normalized()
+		var db := (b + Vector3(origem)).normalized()
+		var a2 := da * (raio + baixo) - Vector3(origem)
+		var b2 := db * (raio + baixo) - Vector3(origem)
+		for v in [a, b, a2, b, b2, a2]:
+			g[0].append(v)
+			g[1].append(espuma)
 
 
 func _m(id: Vector4i, cols: Dictionary, edicoes: Dictionary, macicos: Dictionary) -> bool:
@@ -1047,8 +1153,8 @@ func _faces_do_bloco(id: Vector4i, c: Vector3, col: Array, cols: Dictionary, edi
 	var chaves: Dictionary
 	if fundo > FUNDO_SEMPRE:
 		chaves = {SEMPRE: true}
-	elif col.size() > 5:
-		chaves = col[5]
+	elif col.size() > 6:
+		chaves = col[6]
 	else:
 		chaves = {}
 		chaves[Subsolo.chave_fina(direcao)] = true
@@ -1247,6 +1353,29 @@ func _aplicar(b: Vector3i, dados: Dictionary) -> void:
 		mi.add_child(corpo)
 		grupos[chave] = mi
 		_ligar(mi, chave == SEMPRE or voxelado(chave))
+	# a água vai junto do chão do mesmo pedaço fino (aparece e some com ele)
+	var aguas: Dictionary = dados.get("aguas", {})
+	for chave: String in aguas:
+		var g: Array = aguas[chave]
+		if (g[0] as PackedVector3Array).is_empty():
+			continue
+		if not grupos.has(chave):
+			var vazio := MeshInstance3D.new()
+			no.add_child(vazio)
+			grupos[chave] = vazio
+			_ligar(vazio, voxelado(chave))
+		var matriz := []
+		matriz.resize(Mesh.ARRAY_MAX)
+		matriz[Mesh.ARRAY_VERTEX] = g[0]
+		matriz[Mesh.ARRAY_COLOR] = g[1]
+		var malha := ArrayMesh.new()
+		malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, matriz)
+		malha.surface_set_material(0, MATERIAL_DA_AGUA)
+		var agua := MeshInstance3D.new()
+		agua.name = "Agua"
+		agua.mesh = malha
+		agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(grupos[chave] as MeshInstance3D).add_child(agua)
 	_blocos[b] = {"no": no, "grupos": grupos}
 
 

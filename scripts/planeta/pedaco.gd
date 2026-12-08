@@ -53,6 +53,7 @@ var quebraveis := {}
 var chave := ""  ## endereço do pedaço: face/ix/iy
 
 var _malha: MeshInstance3D
+var _agua: MeshInstance3D  ## lagos e rios de longe (some quando o chão vira bloco)
 var _malha_do_chao: ArrayMesh
 var _chao_ligado := true
 var _colisao: StaticBody3D
@@ -105,15 +106,20 @@ static func calcular(gerador: GeradorDoPlaneta, a_face: int, o_nivel: int, o_ix:
 	var direcoes := PackedVector3Array()
 	var pontos_largos := PackedVector3Array()
 	var altitudes := PackedFloat32Array()
+	var aguas := PackedFloat32Array()
 	direcoes.resize(m * m)
 	pontos_largos.resize(m * m)
 	altitudes.resize(m * m)
+	aguas.resize(m * m)
 	for j in m:
 		for i in m:
 			var direcao := direcao_na_face(a_face, a0 + (i - 1) * passo, b0 + (j - 1) * passo)
-			var alt := gerador.altitude(direcao)
+			var relevo := gerador.relevo_e_agua(direcao)
+			var alt := relevo.x
 			direcoes[j * m + i] = direcao
 			altitudes[j * m + i] = alt
+			# o mar fica com a esfera do mar; aqui só lagos, rios e riachos
+			aguas[j * m + i] = relevo.y if not (alt < 0.0 and relevo.y == 0.0) else -INF
 			pontos_largos[j * m + i] = direcao * (gerador.raio + alt)
 
 	var lado_v := n + 1
@@ -174,6 +180,27 @@ static func calcular(gerador: GeradorDoPlaneta, a_face: int, o_nivel: int, o_ix:
 	var resultado := {
 		"pontos": facetas[0], "normais": facetas[1], "cores": facetas[2], "plantas": {}, "troncos": PackedVector3Array(), "raios": PackedFloat32Array(), "troncos_id": PackedStringArray(),
 	}
+	# a água (lagos e rios) de longe: um triângulo onde algum canto é molhado
+	var agua_p := PackedVector3Array()
+	var agua_c := PackedColorArray()
+	var cor_agua := Color("1f4a6e").srgb_to_linear()
+	cor_agua.a = 0.0
+	for j in n:
+		for i in n:
+			var ks := [(j + 1) * m + (i + 1), (j + 1) * m + (i + 2), (j + 2) * m + (i + 1), (j + 2) * m + (i + 2)]
+			var mais := -INF
+			for k: int in ks:
+				mais = maxf(mais, aguas[k])
+			if mais == -INF:
+				continue
+			var vs: Array[Vector3] = []
+			for k: int in ks:
+				var w := aguas[k] if aguas[k] > -INF else mais
+				vs.append(direcoes[k] * (gerador.raio + w) - o_centro)
+			for v: int in [0, 2, 1, 1, 2, 3]:
+				agua_p.append(vs[v])
+				agua_c.append(cor_agua)
+	resultado["agua"] = [agua_p, agua_c]
 	if o_nivel == NIVEL_MAXIMO:
 		_plantar(gerador, a_face, o_ix, o_iy, a0, b0, lado, o_centro, resultado)
 	resultado["tempo_ms"] = (Time.get_ticks_usec() - inicio) / 1000.0
@@ -238,9 +265,10 @@ static func _plantar(gerador: GeradorDoPlaneta, a_face: int, o_ix: int, o_iy: in
 		var direcao := direcao_na_face(a_face, a0 + acaso.randf() * lado, b0 + acaso.randf() * lado)
 		var sorte := acaso.randf()
 		var escala := acaso.randf_range(0.8, 1.25)
-		var alt := gerador.altitude(direcao)
-		if alt < 0.8:
-			continue
+		var relevo := gerador.relevo_e_agua(direcao)
+		var alt := relevo.x
+		if alt < 0.8 or relevo.y > -INF:
+			continue  # nada nasce dentro da água
 		var chances: Dictionary = Flora.POR_BIOMA.get(gerador.bioma(alt, gerador.temperatura(direcao, alt), gerador.umidade(direcao)), {})
 		var tipo := ""
 		for nome: String in chances:
@@ -292,6 +320,20 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 	_malha.mesh = malha
 	_malha.visible = false
 	add_child(_malha)
+	var agua: Array = dados.get("agua", [])
+	if not agua.is_empty() and not (agua[0] as PackedVector3Array).is_empty():
+		var m2 := []
+		m2.resize(Mesh.ARRAY_MAX)
+		m2[Mesh.ARRAY_VERTEX] = agua[0]
+		m2[Mesh.ARRAY_COLOR] = agua[1]
+		var malha_agua := ArrayMesh.new()
+		malha_agua.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m2)
+		malha_agua.surface_set_material(0, Subsolo.MATERIAL_DA_AGUA)
+		_agua = MeshInstance3D.new()
+		_agua.name = "Agua"
+		_agua.mesh = malha_agua
+		_agua.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_malha.add_child(_agua)
 	troncos = dados["troncos"]
 	raios_dos_troncos = dados["raios"]
 	troncos_id = dados["troncos_id"]
@@ -371,6 +413,8 @@ func mostrar_chao(sim: bool) -> void:
 	_chao_ligado = sim
 	if _malha != null:
 		_malha.mesh = _malha_do_chao if sim else null
+	if _agua != null:
+		_agua.visible = sim
 	if _colisao != null:
 		(_colisao.get_child(0) as CollisionShape3D).disabled = not sim
 

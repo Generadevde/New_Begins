@@ -71,6 +71,8 @@ signal morreu
 var vivo := true
 var protegido := 0.0  ## segundos de invencibilidade que ainda restam
 var preso := 0.0  ## segundos preso na teia: não anda nem pula, mas olha e bate
+var nivel_da_agua := -INF  ## a água onde o jogador está (metros, ou -INF)
+var _conta_da_agua := 0.0
 var inventario := Inventario.new()
 ## Cada mão tem o seu espaço da barra e segura o item dele. As duas podem
 ## estar no mesmo espaço. Item de duas mãos ("duas_maos" em Itens) puxa a
@@ -146,7 +148,8 @@ func colocar(direcao: Vector3, rumo := Vector3.ZERO) -> void:
 	if rumo.length_squared() < 0.001:
 		rumo = Planeta.base_local(cima_aqui).z * -1.0  # olhando para o norte
 	frente = (rumo - cima_aqui * rumo.dot(cima_aqui)).normalized()
-	var altura := planeta.raio + maxf(Subsolo.topo_em_blocos(planeta.gerador.altitude(cima_aqui)), -CORPO_NA_AGUA) + 0.05
+	var relevo := planeta.gerador.relevo_e_agua(cima_aqui)
+	var altura := planeta.raio + maxf(Subsolo.topo_em_blocos(relevo.x), (relevo.y if relevo.y > -INF else -INF) - CORPO_NA_AGUA) + 0.05
 	_velocidade = Vector3.ZERO
 	_queda = 0.0
 	velocity = Vector3.ZERO
@@ -579,6 +582,10 @@ func _physics_process(delta: float) -> void:
 		return
 	_cuidar_da_furia(delta)
 	_cuidar_das_recargas(delta)
+	_conta_da_agua -= delta
+	if _conta_da_agua <= 0.0:
+		_conta_da_agua = 0.15
+		nivel_da_agua = planeta.agua_em(global_position) if planeta != null else -INF
 	var cima_aqui := cima()
 	frente = (frente - cima_aqui * frente.dot(cima_aqui)).normalized()
 	var direita := frente.cross(cima_aqui)
@@ -627,13 +634,13 @@ func _physics_process(delta: float) -> void:
 			if sobra > 0.0 and longe.length() > 0.001:
 				empurrao += longe.normalized() * sobra
 
-	# água: só no mar (na caverna embaixo da terra não tem água)
+	# água: mar, lagos, rios e riachos (na caverna embaixo da terra não tem)
 	var alt_dos_pes := global_position.length() - planeta.raio
-	var no_mar := planeta.gerador.altitude(cima_aqui) < 0.0
-	nadando = no_mar and alt_dos_pes < -CORPO_NA_AGUA + 0.25
+	var nivel := nivel_da_agua
+	nadando = nivel > -INF and alt_dos_pes < nivel - CORPO_NA_AGUA + 0.25 and alt_dos_pes > nivel - 8.0
 	if nadando:
 		# boia: puxa de leve para a linha d'água
-		_queda = move_toward(_queda, clampf((-CORPO_NA_AGUA - alt_dos_pes) * 3.0, -2.0, 2.0), GRAVIDADE * delta)
+		_queda = move_toward(_queda, clampf((nivel - CORPO_NA_AGUA - alt_dos_pes) * 3.0, -2.0, 2.0), GRAVIDADE * delta)
 	else:
 		_queda -= GRAVIDADE * delta
 	if is_on_floor() and _queda < 0.0:

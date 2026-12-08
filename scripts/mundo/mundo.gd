@@ -22,8 +22,15 @@ var _carregando_ha := 0.0
 func _ready() -> void:
 	var salvo := Salvamento.carregar() if Sessao.carregar else {}
 	var semente: int = salvo.get("semente", Sessao.semente)
-	if salvo.has("versao_do_gerador") and int(salvo["versao_do_gerador"]) != GeradorDoPlaneta.VERSAO:
-		push_warning("Mundo salvo com outra versão do gerador: o terreno pode ter mudado.")
+	if not salvo.is_empty() and int(salvo.get("versao_do_gerador", 0)) != GeradorDoPlaneta.VERSAO:
+		# o relevo mudou: o que estava preso ao lugar não serve mais (posição,
+		# blocos mexidos, construções, bichos...). Fica o que é do jogador:
+		# inventário, nível e habilidades, vida, e o dia e a hora.
+		var fica := {}
+		for chave in ["semente", "inventario", "progresso", "vida", "hora", "dias"]:
+			if salvo.has(chave):
+				fica[chave] = salvo[chave]
+		salvo = fica
 	if semente == 0:
 		semente = randi_range(1, 999999)
 
@@ -109,10 +116,15 @@ func _ready() -> void:
 		var p: Array = salvo["posicao"]
 		var f: Array = salvo.get("frente", [0, 0, -1])
 		jogador.colocar(Vector3(p[0], p[1], p[2]), Vector3(f[0], f[1], f[2]))
-		ceu.dias = int(salvo.get("dias", 0))
-		ceu.ir_para(float(salvo.get("hora", 8.0)))
 	else:
 		jogador.colocar(ponto_inicial)
+	if salvo.has("hora"):
+		ceu.dias = int(salvo.get("dias", 0))
+		ceu.ir_para(float(salvo.get("hora", 8.0)))
+	# os rios em volta já, antes do chão ser montado (o chão depende deles)
+	planeta.gerador.rios.preparar_em_volta(jogador.global_position, true)
+	if not salvo.has("posicao"):
+		jogador.colocar(jogador.global_position.normalized(), jogador.frente)
 	jogador.set_physics_process(false)
 	planeta.foco = jogador.global_position
 

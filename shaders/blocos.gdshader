@@ -41,12 +41,12 @@ void fragment() {
 	if (bordas.y > 0.5) borda = min(borda, 1.0 - UV.x);
 	if (bordas.z > 0.5) borda = min(borda, UV.y);
 	if (bordas.w > 0.5) borda = min(borda, 1.0 - UV.y);
-	base *= mix(0.74, 1.0, smoothstep(0.0, 0.06, borda));
+	base *= mix(0.9, 1.0, smoothstep(0.0, 0.12, borda));  // suave (pedido dele: sem o risco escuro)
 	// emenda leve em toda beira, para dar para contar os blocos
 	float beira = min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y));
-	base *= mix(0.9, 1.0, smoothstep(0.0, 0.025, beira));
+	base *= mix(0.97, 1.0, smoothstep(0.0, 0.03, beira));
 	// cantinho escuro onde dois blocos se encontram
-	base *= mix(0.5, 1.0, COLOR.a);
+	base *= mix(0.72, 1.0, COLOR.a);
 	float ceu = UV2.x;
 	float tocha = UV2.y;
 	ALBEDO = base * mix(0.03, 1.0, ceu);

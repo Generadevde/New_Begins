@@ -87,6 +87,8 @@ func _process(delta: float) -> void:
 	_limpeza -= delta
 	if _limpeza <= 0.0:
 		_limpeza = 2.0
+		# os rios das regiões em volta, antes de o jogador chegar nelas
+		gerador.rios.preparar_em_volta(foco)
 		pedacos_na_memoria = 0
 		for raiz in _raizes:
 			_limpar(raiz)
@@ -151,6 +153,11 @@ func _mostrar_planta(chave: String, sim: bool) -> void:
 ## Altitude do chão (em metros acima do mar) embaixo do ponto dado.
 func altitude_em(ponto: Vector3) -> float:
 	return gerador.altitude(ponto.normalized())
+
+
+## O nível da água no ponto (mar, lago, rio), ou -INF.
+func agua_em(ponto: Vector3) -> float:
+	return gerador.agua_em(ponto.normalized())
 
 
 ## Diz se o chão em volta do ponto já está no nível mais fino e pronto.
@@ -513,8 +520,10 @@ func _criar_material() -> void:
 
 func _criar_mar() -> void:
 	var esfera := SphereMesh.new()
-	esfera.radius = gerador.raio
-	esfera.height = gerador.raio * 2.0
+	# um pouco abaixo do nível do mar: perto do jogador quem desenha o mar é a
+	# água low poly dos blocos, por cima desta
+	esfera.radius = gerador.raio - 0.25
+	esfera.height = (gerador.raio - 0.25) * 2.0
 	esfera.radial_segments = 512
 	esfera.rings = 256
 	var material := ShaderMaterial.new()

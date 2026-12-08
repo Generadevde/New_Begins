@@ -42,6 +42,10 @@ var _chapada: FastNoiseLite  ## onde o chão vira mesa com paredão (mirantes)
 var _onde_ha_planicie: FastNoiseLite  ## planícies baixas cortadas por muitos riachos
 var _riachos: FastNoiseLite
 var _beira_do_lago: FastNoiseLite  ## deixa a beira dos lagos torta
+var _clareiras: FastNoiseLite  ## clareiras pequenas no meio da mata
+var _florada: FastNoiseLite  ## campos floridos
+var _marcos := {}  ## célula -> [direção, tipo, giro] ou [] (cache)
+var _trava_marcos := Mutex.new()
 var rios: Rios
 var _lagos := {}  ## célula -> [centro, raio, nível, fundura, represa] ou [] (cache)
 var _trava_lagos := Mutex.new()
@@ -69,6 +73,8 @@ func _init(a_semente: int, o_raio := 5000.0) -> void:
 	_onde_ha_planicie = _ruido(14, 3.0, 2)
 	_riachos = _ruido(15, 28.0, 2)
 	_beira_do_lago = _ruido(16, 260.0, 2)
+	_clareiras = _ruido(17, 120.0, 2)
+	_florada = _ruido(18, 70.0, 2)
 	rios = Rios.new(self)
 	# --- Temperatura ---
 	_temperatura = _ruido(6, 2.5, 3)
@@ -129,6 +135,9 @@ func altitude_base(direcao: Vector3) -> float:
 
 # --- água: lagos, represas, rios e a planície dos riachos -------------------
 
+const MARCO_ESPACO := 520.0  ## metros entre um possível lugar especial e outro
+const MARCO_CHANCE := 40  ## % das células que têm um
+const RAIO_DA_CLAREIRA := 26.0  ## em volta da árvore anciã não nasce árvore
 const LAGO_ESPACO := 700.0  ## metros entre um possível lago e outro
 const LAGO_CHANCE := 9  ## % das células que têm lago
 const NIVEL_DA_PLANICIE := 0.3  ## a água dos riachos fica tanto abaixo do chão da planície
@@ -256,6 +265,78 @@ func _lago_da_celula(c: Vector3i) -> Array:
 	_lagos[c] = lago
 	_trava_lagos.unlock()
 	return lago
+
+
+## Quanto o ponto está numa clareira pequena da mata (0 = mata, 1 = clareira).
+func clareira(direcao: Vector3) -> float:
+	return clampf((_clareiras.get_noise_3dv(direcao) - 0.42) * 6.0, 0.0, 1.0)
+
+
+## Quanto o ponto está num campo florido (0 a 1).
+func florada(direcao: Vector3) -> float:
+	return clampf((_florada.get_noise_3dv(direcao) - 0.18) * 3.0, 0.0, 1.0)
+
+
+## Lugares especiais (árvore anciã na clareira, arco de pedra, mirante) a até
+## uns 250 m da direção: lista de [direção, tipo, giro].
+func marcos_perto(direcao: Vector3) -> Array:
+	var p := direcao * raio
+	var c0 := Vector3i(floori(p.x / MARCO_ESPACO - 0.5), floori(p.y / MARCO_ESPACO - 0.5), floori(p.z / MARCO_ESPACO - 0.5))
+	var lista := []
+	for dx in 2:
+		for dy in 2:
+			for dz in 2:
+				var m := _marco_da_celula(c0 + Vector3i(dx, dy, dz))
+				if not m.is_empty():
+					lista.append(m)
+	return lista
+
+
+func _marco_da_celula(c: Vector3i) -> Array:
+	_trava_marcos.lock()
+	var guardado: Variant = _marcos.get(c)
+	_trava_marcos.unlock()
+	if guardado != null:
+		return guardado
+	var marco: Array = []
+	var h := hash(Vector4i(c.x, c.y, c.z, semente + 31))
+	if posmod(h, 100) < MARCO_CHANCE:
+		var rnd := RandomNumberGenerator.new()
+		rnd.seed = h
+		var centro := ((Vector3(c) + Vector3(0.2, 0.2, 0.2) + Vector3(rnd.randf(), rnd.randf(), rnd.randf()) * 0.6) * MARCO_ESPACO).normalized()
+		# só na superfície da esfera: a célula tem que cortar o chão
+		if absf(centro.length() * raio - (Vector3(c) + Vector3(0.5, 0.5, 0.5)).length() * MARCO_ESPACO) < MARCO_ESPACO:
+			var r := relevo_e_agua(centro)
+			var alt := r.x
+			if r.y == -INF and alt > ALTURA_DA_PRAIA + 1.0:
+				# chão em volta: plano o bastante? é topo de morro?
+				var b := Planeta.base_local(centro)
+				var menor := INF
+				var maior := -INF
+				var em_volta := 0.0
+				for k in 8:
+					var ang := k * TAU / 8.0
+					var lado := b.x * cos(ang) + b.z * sin(ang)
+					var q8 := relevo_e_agua((centro * raio + lado * 8.0).normalized())
+					menor = minf(menor, q8.x)
+					maior = maxf(maior, q8.x)
+					if relevo_e_agua((centro * raio + lado * 70.0).normalized()).x < alt - 15.0:
+						em_volta += 1.0  # para este lado a vista desce
+				var plano := maior - menor < 4.0 and menor > alt - 2.5
+				var bio := bioma(alt, temperatura(centro, alt), umidade(centro))
+				var tipo := ""
+				if alt > 25.0 and em_volta >= 2.0 and maior - menor < 9.0:
+					tipo = "mirante"  # topo de morro ou beira de chapada: vista longe
+				elif plano and (bio == Bioma.FLORESTA or bio == Bioma.PINHEIRAL or bio == Bioma.CAMPO) and rnd.randf() < 0.5:
+					tipo = "arvore_ancia"
+				elif plano and (bio == Bioma.MONTANHA or bio == Bioma.SAVANA or bio == Bioma.DESERTO or (bio == Bioma.CAMPO and rnd.randf() < 0.3)):
+					tipo = "arco_de_pedra"
+				if not tipo.is_empty():
+					marco = [centro, tipo, rnd.randf() * TAU]
+	_trava_marcos.lock()
+	_marcos[c] = marco
+	_trava_marcos.unlock()
+	return marco
 
 
 ## Temperatura de 0 (gelado) a 1 (muito quente): quente no equador, fria nos

@@ -24,6 +24,7 @@ static func salvar(mundo: Node) -> void:
 		construidas.append(c.para_salvar())
 	var dados := {
 		"versao_do_gerador": GeradorDoPlaneta.VERSAO,
+		"versao_da_flora": Flora.VERSAO,
 		"semente": mundo.planeta.gerador.semente,
 		"raio": mundo.planeta.gerador.raio,
 		"posicao": [jogador.global_position.x, jogador.global_position.y, jogador.global_position.z],

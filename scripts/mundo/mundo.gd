@@ -91,7 +91,8 @@ func _ready() -> void:
 	if salvo.has("comidas"):
 		for chave: String in salvo["comidas"]:
 			planeta.comidas[chave] = true
-	if salvo.has("tirados"):
+	# a vegetação mudou de lugar: o que foi tirado antes não vale mais
+	if salvo.has("tirados") and int(salvo.get("versao_da_flora", 1)) == Flora.VERSAO:
 		for chave: String in salvo["tirados"]:
 			planeta.tirados[chave] = true
 	# o que foi mexido só vale na mesma grade de blocos (de 50 cm não serve para os de 1 m)

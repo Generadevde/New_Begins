@@ -282,6 +282,201 @@ def pedra_chao():
 def carvalho():
     return s.arvore()
 
+# ---------------------------------------------------------------- tronco caído (enfeite do chão da mata)
+def tronco_caido():
+    m.limpar()
+    casca = s.mat("casca", "#3a302c")
+    podre = s.mat("podre", "#5a4634")
+    musgo = s.mat("musgo", "#4d5a3a")
+    fungo = s.brilho("fungo", "#2fd89a", 1.0)
+    partes = []
+    pts = s.caminho((-2.6, 0, 0.42), (1, 0.08, 0.02), 5.2, 6, 0.08, 201)
+    raios = [0.46, 0.44, 0.43, 0.41, 0.4, 0.38, 0.36]
+    partes.append(s.variar(m.objeto("tronco", s.tubo(pts, raios[:len(pts)], 7, 0.12, 202), casca), ["#3a302c", "#2c2522", "#433832"], 3))
+    # ponta quebrada e oca
+    partes.append(m.objeto("oco", s.facetado(s.pedra(0.3, pts[-1] + Vector((0.12, 0, 0)), (0.4, 1, 1), 203, 0.2)), podre))
+    rnd = random.Random(204)
+    for i in range(7):
+        c = pts[rnd.randrange(len(pts))] + Vector((rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.2), 0.36))
+        partes.append(m.objeto("musgo", s.facetado(s.tufo(rnd.uniform(0.18, 0.3), c, (1.4, 1.1, 0.45), 210 + i)), musgo))
+    for i in range(4):
+        c = pts[1 + i] + Vector((0, 0.42, rnd.uniform(-0.05, 0.15)))
+        partes.append(m.objeto("orelha", s.facetado(s.pedra(0.11, c, (1, 0.5, 0.18), 220 + i, 0.1)), fungo if i % 2 else podre))
+    # um galho seco espetado
+    gp = s.caminho(pts[2], (0.2, -0.4, 1), 1.4, 3, 0.3, 230)
+    partes.append(m.objeto("galho", s.tubo(gp, [0.1, 0.06, 0.03, 0.01], 4, 0.1, 231), casca))
+    return m.juntar("tronco_caido", partes)
+
+
+# ---------------------------------------------------------------- cogumelos (alguns brilham fraquinho)
+def cogumelos():
+    m.limpar()
+    pe = s.mat("pe", "#bdb39c")
+    chapeus = [s.mat("ch0", "#7a3f2c"), s.mat("ch1", "#8c6a46"), s.brilho("ch2", "#5fd6c0", 0.9)]
+    partes = []
+    rnd = random.Random(240)
+    for i in range(6):
+        a = rnd.uniform(0, 6.28)
+        d = rnd.uniform(0.0, 0.25)
+        b = Vector((math.cos(a) * d, math.sin(a) * d, 0))
+        alto = rnd.uniform(0.08, 0.28)
+        topo = b + Vector((rnd.uniform(-0.03, 0.03), rnd.uniform(-0.03, 0.03), alto))
+        partes.append(m.objeto("pe", s.tubo([b, topo], [0.025 + alto * 0.08, 0.018], 5, 0, 250 + i), pe))
+        bm = bmesh.new()
+        r = 0.05 + alto * 0.35
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=r, radius2=r * 0.25, depth=r * 0.7)
+        m.bm_transformar(bm, Matrix.Translation(topo + Vector((0, 0, r * 0.3))))
+        partes.append(m.objeto("chapeu", s.facetado(bm), chapeus[0 if i < 2 else (2 if i == 5 else 1)]))
+    return m.juntar("cogumelos", partes)
+
+
+# ---------------------------------------------------------------- samambaia (o mato baixo da mata)
+def samambaia():
+    m.limpar()
+    verdes = [s.mat("s%d" % i, c, 0.95) for i, c in enumerate(["#2e4029", "#37492e", "#283a26"])]
+    partes = []
+    rnd = random.Random(260)
+    for i in range(8):
+        a = i * 6.28 / 8 + rnd.uniform(-0.2, 0.2)
+        dire = Vector((math.cos(a), math.sin(a), 0))
+        lado = Vector((-math.sin(a), math.cos(a), 0))
+        comp = rnd.uniform(0.7, 1.0)
+        # a folha sobe e arqueia para baixo, em 4 segmentos que afinam
+        pts = [Vector((0, 0, 0.02))]
+        for k in range(1, 5):
+            t = k / 4
+            pts.append(dire * comp * t + Vector((0, 0, math.sin(t * 2.4) * 0.55 * comp)))
+        bm = bmesh.new()
+        anterior = None
+        for k, p in enumerate(pts):
+            larg = 0.16 * (1 - k / 5) + 0.01
+            par = (bm.verts.new(p - lado * larg), bm.verts.new(p + lado * larg))
+            if anterior:
+                bm.faces.new((anterior[0], anterior[1], par[1], par[0]))
+            anterior = par
+        partes.append(m.objeto("folha", s.facetado(bm), verdes[i % 3]))
+    return m.juntar("samambaia", partes)
+
+
+# ---------------------------------------------------------------- flores do campo (quentes, para os campos floridos)
+def flores_campo():
+    m.limpar()
+    caule = s.mat("caule", "#3f4a2e")
+    petalas = [s.mat("q0", "#c9a54a", 0.9), s.mat("q1", "#b8643f", 0.9), s.mat("q2", "#d9cfb4", 0.9), s.mat("q3", "#a1506a", 0.9)]
+    miolo = s.mat("miolo", "#4a3424")
+    partes = []
+    rnd = random.Random(280)
+    for i in range(9):
+        a = rnd.uniform(0, 6.28)
+        d = rnd.uniform(0.0, 0.3)
+        b = Vector((math.cos(a) * d, math.sin(a) * d, 0))
+        alto = rnd.uniform(0.25, 0.6)
+        topo = b + Vector((rnd.uniform(-0.05, 0.05), rnd.uniform(-0.05, 0.05), alto))
+        partes.append(m.objeto("caule", s.tubo([b, (b + topo) / 2, topo], [0.01, 0.008, 0.006], 3, 0, 290 + i), caule))
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.075, radius2=0.03, depth=0.03)
+        m.bm_transformar(bm, Matrix.Rotation(rnd.uniform(-0.3, 0.3), 4, "X"))
+        m.bm_transformar(bm, Matrix.Translation(topo))
+        partes.append(m.objeto("flor", s.facetado(bm), petalas[i % 4]))
+        partes.append(m.objeto("miolo", s.facetado(s.pedra(0.022, topo + Vector((0, 0, 0.02)), (1, 1, 0.6), 300 + i, 0)), miolo))
+    return m.juntar("flores_campo", partes)
+
+
+# ---------------------------------------------------------------- árvore anciã (gigante, no meio da clareira)
+def arvore_ancia():
+    m.limpar()
+    casca = s.mat("casca", "#2c2523")
+    casca2 = s.mat("casca2", "#3d3431")
+    folhas = [s.mat("a%d" % i, c, 0.95) for i, c in enumerate(["#25362a", "#2d4030", "#1f2e25", "#34452f", "#3a4a33"])]
+    musgo = s.mat("musgo", "#4d5a3a")
+    fungo = s.brilho("fungo", "#2fd89a", 1.6)
+    partes = []
+    # tronco grosso, torcido, com raízes enormes
+    pts = s.caminho((0, 0, 0), (0.05, 0.08, 1), 9.0, 8, 0.15, 401)
+    raios = [1.7 - 0.13 * i for i in range(len(pts))]
+    raios[0] = 2.2
+    partes.append(s.variar(m.objeto("tronco", s.tubo(pts, raios, 9, 0.22, 402), casca), ["#2c2523", "#3a302c", "#241f1d"], 4))
+    pontas = []
+    rnd = random.Random(403)
+    for i in range(9):
+        a = i * 6.28 / 9 + rnd.uniform(-0.3, 0.3)
+        bi = rnd.randint(4, len(pts) - 1)
+        d = (math.cos(a), math.sin(a), rnd.uniform(0.25, 0.7))
+        gp = s.caminho(pts[bi], d, rnd.uniform(5.0, 7.5), 5, 0.3, 410 + i)
+        gr = [raios[bi] * 0.42 * (1 - j / 6) + 0.06 for j in range(len(gp))]
+        partes.append(m.objeto("galho", s.tubo(gp, gr, 6, 0.15, 420 + i), casca2))
+        pontas += [gp[-1], gp[-3]]
+    pontas.append(pts[-1])
+    for i, c in enumerate(pontas):
+        for j in range(3):
+            off = Vector((rnd.uniform(-1.6, 1.6), rnd.uniform(-1.6, 1.6), rnd.uniform(-0.4, 1.0)))
+            partes.append(m.objeto("copa", s.tufo(rnd.uniform(1.3, 2.1), c + off, (1.2, 1.2, 0.75), 440 + i * 3 + j),
+                                   folhas[(i + j) % len(folhas)]))
+    for k in range(7):
+        a = k * 6.28 / 7 + 0.2
+        rp = s.caminho((0, 0, 1.6), (math.cos(a), math.sin(a), -0.45), 4.5, 4, 0.25, 500 + k)
+        rp[-1].z = min(rp[-1].z, -0.1)
+        partes.append(m.objeto("raiz", s.tubo(rp, [0.9, 0.6, 0.38, 0.2, 0.06], 6, 0.2, 510 + k), casca))
+    # musgo pendurado e fungos que acendem no escuro
+    for i, c in enumerate(pontas[:10]):
+        x = c + Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), -1.0))
+        comp = rnd.uniform(1.2, 2.6)
+        partes.append(m.objeto("musgo", s.tubo([x, x + Vector((0.05, 0, -comp * 0.5)), x + Vector((0, 0.03, -comp))],
+                                               [0.09, 0.05, 0.015], 4, 0.1, 530 + i), musgo))
+    for i in range(10):
+        k = rnd.randint(0, 3)
+        a = rnd.uniform(0, 6.28)
+        c = pts[k] + Vector((math.cos(a) * raios[k], math.sin(a) * raios[k], rnd.uniform(0, 0.8)))
+        partes.append(m.objeto("fungo", s.facetado(s.pedra(0.2, c, (1, 1, 0.3), 560 + i, 0.1)), fungo))
+    return m.juntar("arvore_ancia", partes)
+
+
+# ---------------------------------------------------------------- arco de pedra (formação natural)
+def arco_de_pedra():
+    m.limpar()
+    tons = ["#6f6a66", "#7d7873", "#5f5a57", "#86807a"]
+    mats = [s.mat("r%d" % i, c, 0.9) for i, c in enumerate(tons)]
+    musgo = s.mat("musgo", "#56603f")
+    partes = []
+    # o arco: uma sequência de pedras grandes num semicírculo achatado
+    largura, altura = 7.0, 8.5
+    n = 22
+    rnd = random.Random(600)
+    for i in range(n):
+        t = i / (n - 1)
+        a = math.pi * t
+        x = -math.cos(a) * largura
+        z = math.sin(a) * altura
+        grosso = 2.9 - 1.3 * math.sin(a)   # pernas grossas, topo fino
+        c = Vector((x, 0, z + 0.2))
+        bm = s.pedra(grosso, c, (1.25, 1.5, 1.05), 610 + i, 0.3)
+        ob = m.objeto("bloco", s.facetado(bm), mats[i % 4])
+        ob.data.materials.append(musgo)
+        for p in ob.data.polygons:
+            if p.normal.z > 0.75 and rnd.random() < 0.5:
+                p.material_index = 1
+        partes.append(ob)
+    # pé das pernas
+    for lado in (-1, 1):
+        for j in range(3):
+            c = Vector((lado * largura + rnd.uniform(-1.6, 1.6), rnd.uniform(-1.6, 1.6), 0.3))
+            partes.append(m.objeto("pe", s.facetado(s.pedra(rnd.uniform(0.9, 1.5), c, (1.2, 1, 0.7), 640 + j + lado * 5, 0.3)), mats[j]))
+    return m.juntar("arco_de_pedra", partes)
+
+
+# ---------------------------------------------------------------- pedra do mirante (laje plana para sentar e olhar)
+def mirante():
+    m.limpar()
+    tons = ["#77726d", "#6a6561", "#827c76"]
+    mats = [s.mat("r%d" % i, c, 0.9) for i, c in enumerate(tons)]
+    musgo = s.mat("musgo", "#56603f")
+    partes = []
+    partes.append(m.objeto("laje", s.facetado(s.pedra(2.2, (0, 0, 0.35), (1.4, 1.0, 0.32), 700, 0.15)), mats[0]))
+    partes.append(m.objeto("laje2", s.facetado(s.pedra(1.3, (1.9, 0.9, 0.7), (1.2, 1.0, 0.45), 701, 0.2)), mats[1]))
+    partes.append(m.objeto("pedra", s.facetado(s.pedra(0.8, (-2.4, -0.8, 0.5), (1, 1, 0.8), 702, 0.25)), mats[2]))
+    partes.append(m.objeto("musgo", s.facetado(s.tufo(0.6, (0.5, -0.6, 0.98), (1.6, 1.2, 0.2), 703)), musgo))
+    return m.juntar("mirante", partes)
+
 
 PECAS = {
     # nome: (função, altura em metros, fica no chão)
@@ -292,6 +487,13 @@ PECAS = {
     "capim": (capim, 0.8),
     "flores": (flores, 0.55),
     "pedra": (pedra_chao, 0.45),
+    "tronco_caido": (tronco_caido, None),
+    "cogumelos": (cogumelos, 0.35),
+    "samambaia": (samambaia, 0.75),
+    "flores_campo": (flores_campo, 0.6),
+    "arvore_ancia": (arvore_ancia, 30.0),
+    "arco_de_pedra": (arco_de_pedra, None),
+    "mirante": (mirante, None),
 }
 
 if __name__ == "__main__":
@@ -300,5 +502,5 @@ if __name__ == "__main__":
         f, alto = PECAS[nome]
         ob = f()
         cozinhar(ob, alto, nome)
-        if nome in ("carvalho", "pinheiro", "arvore_outono"):
+        if nome in ("carvalho", "pinheiro", "arvore_outono", "arvore_ancia", "arco_de_pedra"):
             versao_de_longe(ob, 0.3)

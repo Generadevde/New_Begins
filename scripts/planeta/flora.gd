@@ -13,10 +13,24 @@ const TIPOS := {
 	"capim": {"modelo": "res://modelos/flora/capim.glb", "altura": 0.8, "balanco": 0.08, "tronco": 0.0},
 	"flores": {"modelo": "res://modelos/flora/flores.glb", "altura": 0.55, "balanco": 0.04, "tronco": 0.0},
 	"pedra": {"modelo": "res://modelos/flora/pedra.glb", "altura": 0.45, "balanco": 0.0, "tronco": 0.0},
+	"samambaia": {"modelo": "res://modelos/flora/samambaia.glb", "altura": 0.75, "balanco": 0.06, "tronco": 0.0},
+	"cogumelos": {"modelo": "res://modelos/flora/cogumelos.glb", "altura": 0.35, "balanco": 0.0, "tronco": 0.0},
+	"tronco_caido": {"modelo": "res://modelos/flora/tronco_caido.glb", "altura": 1.0, "balanco": 0.0, "tronco": 0.0},
+	"flores_campo": {"modelo": "res://modelos/flora/flores_campo.glb", "altura": 0.6, "balanco": 0.05, "tronco": 0.0},
+	# lugares especiais: têm corpo de verdade (dá para subir) e não se derrubam
+	"arvore_ancia": {"modelo": "res://modelos/flora/arvore_ancia.glb", "altura": 30.0, "balanco": 0.0, "tronco": 0.0},
+	"arco_de_pedra": {"modelo": "res://modelos/flora/arco_de_pedra.glb", "altura": 11.0, "balanco": 0.0, "tronco": 0.0},
+	"mirante": {"modelo": "res://modelos/flora/mirante.glb", "altura": 1.0, "balanco": 0.0, "tronco": 0.0},
 }
 
+## Plantas com corpo de colisão de verdade (a malha inteira).
+const SOLIDOS := ["arvore_ancia", "arco_de_pedra", "mirante", "tronco_caido"]
+
+## Muda quando a vegetação muda de lugar (o salvamento esquece o que foi tirado).
+const VERSAO := 2
+
 ## Plantas que os bichos comem.
-const COMESTIVEIS := ["capim", "flores"]
+const COMESTIVEIS := ["capim", "flores", "flores_campo"]
 
 ## O que o jogador pega do chão com um clique, e o item que vira.
 const PEGAVEIS := {"pedra": "pedra"}
@@ -37,8 +51,9 @@ const ARVORE_MADEIRA := Vector2i(3, 8)
 const POR_BIOMA := {
 	# pedras: mais no campo e na montanha, poucas no resto
 	GeradorDoPlaneta.Bioma.CAMPO: {"capim": 0.45, "flores": 0.12, "arbusto": 0.05, "carvalho": 0.025, "pedra": 0.03},
-	GeradorDoPlaneta.Bioma.FLORESTA: {"carvalho": 0.22, "arbusto": 0.12, "capim": 0.15, "arvore_outono": 0.03, "pedra": 0.005},
-	GeradorDoPlaneta.Bioma.PINHEIRAL: {"pinheiro": 0.25, "arbusto": 0.04, "capim": 0.08, "pedra": 0.005},
+	# a mata é fechada: árvore, mato baixo, cogumelo e tronco caído
+	GeradorDoPlaneta.Bioma.FLORESTA: {"carvalho": 0.3, "samambaia": 0.2, "arbusto": 0.12, "capim": 0.08, "arvore_outono": 0.03, "cogumelos": 0.04, "tronco_caido": 0.012, "pedra": 0.005},
+	GeradorDoPlaneta.Bioma.PINHEIRAL: {"pinheiro": 0.32, "samambaia": 0.1, "arbusto": 0.04, "capim": 0.05, "cogumelos": 0.025, "tronco_caido": 0.01, "pedra": 0.005},
 	GeradorDoPlaneta.Bioma.SAVANA: {"capim": 0.35, "arvore_outono": 0.03, "arbusto": 0.03, "pedra": 0.005},
 	GeradorDoPlaneta.Bioma.NEVE: {"pinheiro": 0.03, "pedra": 0.005},
 	GeradorDoPlaneta.Bioma.MONTANHA: {"pedra": 0.05},
@@ -47,7 +62,24 @@ const POR_BIOMA := {
 ## Daqui para longe (metros até o pedaço) as árvores usam a versão simples.
 const DISTANCIA_DE_LONGE := 90.0
 
-const PONTOS_POR_PEDACO := 110  ## quantos pontos são sorteados em cada pedaço
+const PONTOS_POR_PEDACO := 260  ## quantos pontos são sorteados em cada pedaço
+const PONTOS_DE_FLOR := 260  ## pontos extras, só valem nos campos floridos
+const FORA_DA_MATA := 0.42  ## fora da floresta e do pinheiral só esta parte dos pontos vale
+const BIOMAS_DE_MATA := [GeradorDoPlaneta.Bioma.FLORESTA, GeradorDoPlaneta.Bioma.PINHEIRAL]
+const VAO_NA_MATA := 3.2  ## metros entre troncos na mata (fora dela, 5)
+
+## Campo florido e clareira: o que nasce lá.
+const NA_FLORADA := {"flores_campo": 0.62, "flores": 0.18, "capim": 0.18}
+const NA_CLAREIRA := {"flores_campo": 0.25, "flores": 0.2, "capim": 0.4, "cogumelos": 0.02}
+
+static var _formas := {}
+
+## Forma de colisão (a malha inteira) dos lugares especiais. Feita uma vez por tipo.
+static func forma(tipo: String) -> Shape3D:
+	if not _formas.has(tipo):
+		_formas[tipo] = malha(tipo).create_trimesh_shape()
+	return _formas[tipo]
+
 
 ## Malha da planta, pronta para um MultiMesh. Lida uma vez só por tipo.
 static func malha(tipo: String) -> Mesh:

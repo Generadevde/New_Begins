@@ -340,3 +340,11 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Força: cada bloco que segura água de lado aguenta uma altura de água, somando até 6 camadas atrás dele (terra 1,2; areia 0,6; argila 2; pedra e carvão 5; cada ponto = 1,5 m de água). Passou, estoura e a água sai de uma vez. Onde a água corre forte (enxurrada) ela empurra e machuca.
 - Pôr bloco onde tem água empurra a água para cima. A água viva é desenhada no mesmo low poly, com cortina de espuma onde cai.
 - Escolhas minhas: os números de força acima, o raio de 12 m, a vazão do rio (0,6 por passo) e o tamanho da enxurrada que machuca.
+
+## Exploração, parte 3: mata fechada, clareiras, campos floridos e lugares especiais (0.16.0, 8/dez/2026)
+
+- Floresta e pinheiral bem mais cheios: mais pontos por pedaço, troncos a 3,2 m uns dos outros (fora da mata, 5 m), samambaias no chão, cogumelos (alguns brilham fraco), troncos caídos com musgo. Dentro da mata fica escuro pela sombra das copas.
+- Clareiras pequenas no meio da mata (só capim, flores e cogumelo) e campos floridos no campo, com flores novas de cores quentes (amarelo, laranja, branco, rosa).
+- Lugares especiais, um a cada ~520 m em parte das células: árvore anciã (30 m, raízes enormes, fungos que acendem) no meio de uma clareira de 26 m; arco de pedra natural (montanha, savana, deserto e às vezes no campo); mirante (laje de pedra no topo de morro ou na beira de chapada, onde a vista desce para pelo menos dois lados — para ver o pôr do sol). Eles têm corpo de verdade: dá para subir no arco e na árvore anciã. Não se derrubam.
+- Salvamento: a vegetação mudou de lugar, então o que foi tirado antes (árvores cortadas, pedras pegas) é esquecido; construções e o resto ficam.
+- Escolhas minhas: a árvore anciã não se corta (é um marco do mundo); as quantidades de cada planta; o tamanho da clareira; as cores das flores novas; onde cada lugar especial aparece. Recifes ficaram para depois.

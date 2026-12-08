@@ -261,15 +261,54 @@ static func _plantar(gerador: GeradorDoPlaneta, a_face: int, o_ix: int, o_iy: in
 	var troncos: PackedVector3Array = resultado["troncos"]
 	var raios: PackedFloat32Array = resultado["raios"]
 	var ids: PackedStringArray = resultado["troncos_id"]
+	# lugares especiais que caem neste pedaço
+	var meio := direcao_na_face(a_face, a0 + lado * 0.5, b0 + lado * 0.5)
+	var marcos := gerador.marcos_perto(meio)
+	var minha_chave := "%d/%d/%d" % [a_face, o_ix, o_iy]
+	var ancias: Array[Vector3] = []
+	var reservados: Array[Vector4] = []  # [ponto, raio]: nada grande nasce ali
+	const VAO_DO_MARCO := {"arvore_ancia": 7.0, "arco_de_pedra": 11.0, "mirante": 4.5}
+	for marco: Array in marcos:
+		var dm: Vector3 = marco[0]
+		var pr: Vector3 = dm * gerador.raio
+		reservados.append(Vector4(pr.x, pr.y, pr.z, VAO_DO_MARCO[marco[1]]))
+		if marco[1] == "arvore_ancia":
+			ancias.append(pr)
+		if Subsolo.chave_fina(dm) != minha_chave:
+			continue
+		var am := gerador.relevo_e_agua(dm).x
+		var fundo := 1.6 if marco[1] == "arco_de_pedra" else 0.35
+		var pm := dm * (gerador.raio + Subsolo.topo_em_blocos(am) - fundo)
+		var lx := dm.cross(Vector3.UP if absf(dm.y) < 0.9 else Vector3.RIGHT).normalized()
+		var bm := Basis(dm, float(marco[2])) * Basis(lx, dm, lx.cross(dm))
+		if not plantas.has(marco[1]):
+			plantas[marco[1]] = []
+		plantas[marco[1]].append(Transform3D(bm, pm - o_centro))
 	for _i in Flora.PONTOS_POR_PEDACO:
 		var direcao := direcao_na_face(a_face, a0 + acaso.randf() * lado, b0 + acaso.randf() * lado)
 		var sorte := acaso.randf()
 		var escala := acaso.randf_range(0.8, 1.25)
+		var vale := acaso.randf()
 		var relevo := gerador.relevo_e_agua(direcao)
 		var alt := relevo.x
 		if alt < 0.8 or relevo.y > -INF:
 			continue  # nada nasce dentro da água
-		var chances: Dictionary = Flora.POR_BIOMA.get(gerador.bioma(alt, gerador.temperatura(direcao, alt), gerador.umidade(direcao)), {})
+		var bio := gerador.bioma(alt, gerador.temperatura(direcao, alt), gerador.umidade(direcao))
+		var na_mata := bio in Flora.BIOMAS_DE_MATA
+		var flor := gerador.florada(direcao) if bio == GeradorDoPlaneta.Bioma.CAMPO else 0.0
+		if not na_mata and vale > maxf(Flora.FORA_DA_MATA, flor):
+			continue
+		var chances: Dictionary = Flora.POR_BIOMA.get(bio, {})
+		# clareira em volta da árvore anciã, clareiras pequenas na mata e campos floridos
+		var na_ancia := false
+		for pa in ancias:
+			if pa.distance_squared_to(direcao * gerador.raio) < GeradorDoPlaneta.RAIO_DA_CLAREIRA * GeradorDoPlaneta.RAIO_DA_CLAREIRA:
+				na_ancia = true
+		if na_ancia or (na_mata and gerador.clareira(direcao) > vale * 0.8 + 0.2):
+			chances = Flora.NA_CLAREIRA
+		elif flor > fposmod(vale * 7.31, 1.0):
+			chances = Flora.NA_FLORADA
+			escala *= 1.35
 		var tipo := ""
 		for nome: String in chances:
 			sorte -= float(chances[nome])
@@ -278,13 +317,22 @@ static func _plantar(gerador: GeradorDoPlaneta, a_face: int, o_ix: int, o_iy: in
 				break
 		if tipo.is_empty():
 			continue
+		if tipo != "flores_campo" and tipo != "flores" and tipo != "capim":
+			var sobre := direcao * gerador.raio
+			var tapado := false
+			for r4 in reservados:
+				if Vector3(r4.x, r4.y, r4.z).distance_squared_to(sobre) < r4.w * r4.w:
+					tapado = true
+			if tapado:
+				continue
 		var raio_do_tronco: float = Flora.TIPOS[tipo]["tronco"] * escala
 		var ponto := direcao * (gerador.raio + Subsolo.topo_em_blocos(alt))  # em cima do bloco
 		if raio_do_tronco > 0.0:
 			# árvores não nascem coladas umas nas outras
 			var perto := false
+			var vao := Flora.VAO_NA_MATA if na_mata else 5.0
 			for outra in troncos:
-				if outra.distance_squared_to(ponto) < 25.0:
+				if outra.distance_squared_to(ponto) < vao * vao:
 					perto = true
 					break
 			if perto:
@@ -294,6 +342,26 @@ static func _plantar(gerador: GeradorDoPlaneta, a_face: int, o_ix: int, o_iy: in
 			ids.append("%s/%d" % [tipo, plantas[tipo].size() if plantas.has(tipo) else 0])
 		var lado_x := direcao.cross(Vector3.UP if absf(direcao.y) < 0.9 else Vector3.RIGHT).normalized()
 		# cada planta virada para um lado; tirado do lugar, para não mexer no sorteio
+		var giro := fposmod(ponto.x * 12.9898 + ponto.z * 78.233 + ponto.y * 37.719, TAU)
+		var base := (Basis(direcao, giro) * Basis(lado_x, direcao, lado_x.cross(direcao))).scaled(Vector3.ONE * escala)
+		if not plantas.has(tipo):
+			plantas[tipo] = []
+		plantas[tipo].append(Transform3D(base, ponto - o_centro))
+	# campos floridos: um punhado a mais de pontos só para flores
+	for _i in Flora.PONTOS_DE_FLOR:
+		var direcao := direcao_na_face(a_face, a0 + acaso.randf() * lado, b0 + acaso.randf() * lado)
+		var vale := acaso.randf()
+		var escala := acaso.randf_range(1.1, 1.7)
+		if gerador.florada(direcao) <= vale:
+			continue
+		var relevo := gerador.relevo_e_agua(direcao)
+		if relevo.x < 0.8 or relevo.y > -INF:
+			continue
+		if gerador.bioma(relevo.x, gerador.temperatura(direcao, relevo.x), gerador.umidade(direcao)) != GeradorDoPlaneta.Bioma.CAMPO:
+			continue
+		var tipo := "flores_campo" if vale < 0.8 else "flores"
+		var ponto := direcao * (gerador.raio + Subsolo.topo_em_blocos(relevo.x))
+		var lado_x := direcao.cross(Vector3.UP if absf(direcao.y) < 0.9 else Vector3.RIGHT).normalized()
 		var giro := fposmod(ponto.x * 12.9898 + ponto.z * 78.233 + ponto.y * 37.719, TAU)
 		var base := (Basis(direcao, giro) * Basis(lado_x, direcao, lado_x.cross(direcao))).scaled(Vector3.ONE * escala)
 		if not plantas.has(tipo):
@@ -357,11 +425,20 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 		if tipo in Flora.QUEBRAVEIS:
 			for i in lugares.size():
 				quebraveis["%s/%s/%d" % [chave, tipo, i]] = [tipo, i, centro + (lugares[i] as Transform3D).origin]
+		if tipo in Flora.SOLIDOS:
+			for i in lugares.size():
+				var corpo := StaticBody3D.new()
+				corpo.name = "Corpo" + tipo.capitalize()
+				corpo.transform = lugares[i]
+				var forma := CollisionShape3D.new()
+				forma.shape = Flora.forma(tipo)
+				corpo.add_child(forma)
+				add_child(corpo)
 		var visual := MultiMeshInstance3D.new()
 		visual.name = tipo.capitalize()
 		visual.multimesh = conjunto
 		visual.extra_cull_margin = 8.0
-		visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Flora.TIPOS[tipo]["tronco"] > 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Flora.TIPOS[tipo]["tronco"] > 0.0 or tipo in Flora.SOLIDOS else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_malha.add_child(visual)
 		# árvores: de longe, a mesma árvore com menos faces
 		var simples := Flora.malha_de_longe(tipo)

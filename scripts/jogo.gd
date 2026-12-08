@@ -11,6 +11,8 @@ const SALVAR_A_CADA := 60.0  ## segundos
 
 var _mundo: Node3D
 var _hud: Hud
+var _arvore: ArvoreDeHabilidades  ## tecla T
+var _carregamento: TelaDeCarregamento
 var _depurador: DepuradorDeAtmosfera
 var _depurador_do_planeta: DepuradorDoPlaneta
 var _gradacao := ShaderMaterial.new()
@@ -52,6 +54,10 @@ func _ready() -> void:
 	_inventario.preparar(_mundo.jogador.inventario, _hud)
 	_inventario.soltar_no_chao.connect(_soltar_no_chao)
 	_mundo.jogador.abrir_bancada.connect(_abrir_bancada)
+	_arvore = ArvoreDeHabilidades.new()
+	_arvore.name = "ArvoreDeHabilidades"
+	add_child(_arvore)
+	_arvore.preparar(_mundo.jogador)
 	# as ferramentas de depuração só existem no modo dev, escolhido no menu
 	if Sessao.modo_dev:
 		_depurador = DepuradorDeAtmosfera.new()
@@ -63,8 +69,13 @@ func _ready() -> void:
 		add_child(_depurador_do_planeta)
 		_depurador_do_planeta.preparar(_mundo)
 
+	_carregamento = TelaDeCarregamento.new()
+	_carregamento.name = "TelaDeCarregamento"
+	add_child(_carregamento)
+	_carregamento.preparar(_mundo)
 	_aviso = Label.new()
-	_aviso.text = "Gerando o mundo..."
+	_aviso.visible = false
+	_aviso.text = ""
 	_aviso.add_theme_font_override("font", FONTE)
 	_aviso.add_theme_font_size_override("font_size", 34)
 	_aviso.add_theme_color_override("font_color", Color("f3e3bd"))
@@ -76,6 +87,7 @@ func _ready() -> void:
 
 
 func _ao_ficar_pronto() -> void:
+	_carregamento.queue_free()
 	_aviso.visible = false
 	_hud.visible = true
 
@@ -124,8 +136,17 @@ func _input(evento: InputEvent) -> void:
 	if evento is InputEventMouseButton and evento.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		_segurando["esquerda" if evento.button_index == MOUSE_BUTTON_LEFT else "direita"] = evento.pressed and preso
 	if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_TAB:
-		if not _mundo.carregando and _mundo.jogador.vivo:
+		if not _mundo.carregando and _mundo.jogador.vivo and not _arvore.aberto:
 			_inventario.alternar()
+		get_viewport().set_input_as_handled()
+		return
+	if evento is InputEventKey and evento.pressed and not evento.echo and evento.physical_keycode == KEY_T:
+		if not _mundo.carregando and _mundo.jogador.vivo and not _inventario.aberto:
+			_arvore.alternar()
+		get_viewport().set_input_as_handled()
+		return
+	if _arvore.aberto and evento.is_action_pressed("ui_cancel"):
+		_arvore.alternar()
 		get_viewport().set_input_as_handled()
 		return
 	var modo: ModoConstrucao = _mundo.modo_construcao
@@ -170,7 +191,7 @@ func _input(evento: InputEvent) -> void:
 
 
 func _painel_aberto() -> bool:
-	return _inventario.aberto or (_depurador != null and _depurador.aberto) or (_depurador_do_planeta != null and _depurador_do_planeta.aberto)
+	return _inventario.aberto or _arvore.aberto or (_depurador != null and _depurador.aberto) or (_depurador_do_planeta != null and _depurador_do_planeta.aberto)
 
 
 ## Item jogado para fora do inventário: cai no chão um pouco à frente.

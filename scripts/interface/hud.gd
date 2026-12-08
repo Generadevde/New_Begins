@@ -12,7 +12,8 @@ const VAO := 4.0  ## entre um espaço e outro
 const MARGEM := 10.0  ## da moldura até os espaços
 const RAIO_MINIMAPA := 62.0
 const ALCANCE_MINIMAPA := 80.0  ## metros de mundo que cabem no minimapa
-const STATUS := Rect2(14, 14, 300, 54)  ## moldura da vida e do fôlego
+const STATUS := Rect2(14, 14, 300, 62)  ## moldura da vida, do fôlego e da experiência
+const FURIA_LARGURA := 520.0  ## barra dourada da fúria, em cima no meio
 
 var jogador: Jogador
 var barra_visivel := true  ## o inventário aberto desenha a própria barra
@@ -22,6 +23,7 @@ var _material_mapa: ShaderMaterial
 var _mapa: MapaLocal
 var _mapa_redondo: ColorRect
 var _clarao := 0.0
+var _aviso_de_nivel := 0.0  ## segundos que ainda mostra "Nível N!"
 var _por_cima: Control
 
 
@@ -50,12 +52,14 @@ func preparar(o_jogador: Jogador, mapa: MapaLocal) -> void:
 	add_child(_por_cima)
 	jogador.inventario.mudou.connect(queue_redraw)
 	jogador.ferido.connect(func(_dano: float) -> void: _clarao = 0.35)
+	jogador.subiu_de_nivel.connect(func(_n: int) -> void: _aviso_de_nivel = 4.0)
 
 
 func _process(delta: float) -> void:
 	if jogador == null:
 		return
 	_clarao = move_toward(_clarao, 0.0, delta * 0.8)
+	_aviso_de_nivel = maxf(_aviso_de_nivel - delta, 0.0)
 	_mapa_redondo.position = _centro_do_minimapa() - Vector2.ONE * RAIO_MINIMAPA
 	_material_mapa.set_shader_parameter("centro", _mapa.atualizar(jogador.global_position))
 	queue_redraw()
@@ -108,6 +112,7 @@ func _draw() -> void:
 	if _clarao > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.75, 0.02, 0.02, _clarao))
 	_desenhar_status()
+	_desenhar_furia()
 	var versao := "v" + str(ProjectSettings.get_setting("application/config/version"))
 	Estilo.texto(self, Vector2(size.x - Estilo.largura(versao, 13) - 8, size.y - 8), versao, 13, Estilo.TEXTO_APAGADO)
 	if barra_visivel:
@@ -133,6 +138,35 @@ func _desenhar_status() -> void:
 	var dentro := STATUS.grow(-12)
 	Estilo.barra(self, Rect2(dentro.position, Vector2(dentro.size.x, 18)), jogador.vida / jogador.vida_max, Estilo.VIDA, Estilo.VIDA_LUZ)
 	Estilo.barra(self, Rect2(dentro.position + Vector2(0, 22), Vector2(dentro.size.x, 8)), jogador.folego / jogador.folego_max, Estilo.FOLEGO, Estilo.FOLEGO_LUZ)
+	# experiência: barrinha fina embaixo; o nível num losango ao lado
+	var parte := jogador.experiencia / Jogador.experiencia_do_nivel(jogador.nivel)
+	Estilo.barra(self, Rect2(dentro.position + Vector2(0, 33), Vector2(dentro.size.x, 5)), parte, Estilo.NIVEL, Estilo.NIVEL_LUZ)
+	var meio := Vector2(STATUS.end.x + 26, STATUS.get_center().y)
+	var brilho := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006) if jogador.pontos > 0 else 0.0
+	Estilo.losango(self, meio, 22, Estilo.FUNDO, Estilo.BORDA.lerp(Estilo.FURIA_LUZ, brilho))
+	var n := str(jogador.nivel)
+	Estilo.texto(self, meio + Vector2(-Estilo.largura(n, 20) / 2.0, 7), n, 20, Estilo.TEXTO)
+
+
+## A fúria: barra dourada comprida em cima, no meio. Cheia, ela pulsa.
+func _desenhar_furia() -> void:
+	var r := Rect2(Vector2((size.x - FURIA_LARGURA) / 2.0, 16), Vector2(FURIA_LARGURA, 14))
+	var parte := jogador.furia / Jogador.FURIA_MAX
+	var luz := Estilo.FURIA_LUZ
+	if parte >= 0.999:
+		luz = luz.lerp(Color.WHITE, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.01))
+	draw_rect(r.grow(3), Estilo.BORDA_ESCURA)
+	draw_rect(r.grow(2), Estilo.BORDA, false, 2.0)
+	Estilo.barra(self, r, parte, Estilo.FURIA, luz)
+	# pontinhas de ouro nas duas beiradas
+	for x in [r.position.x - 9.0, r.end.x + 9.0]:
+		Estilo.losango(self, Vector2(x, r.get_center().y), 7, Estilo.FURIA, Estilo.BORDA, 2.0)
+	if _aviso_de_nivel > 0.0:
+		var t := "Nível %d!" % jogador.nivel
+		var a := clampf(_aviso_de_nivel, 0.0, 1.0)
+		Estilo.texto(self, Vector2((size.x - Estilo.largura(t, 30)) / 2.0, 72), t, 30, Color(Estilo.FURIA_LUZ, a))
+		var d := "T: árvore de habilidades"
+		Estilo.texto(self, Vector2((size.x - Estilo.largura(d, 16)) / 2.0, 96), d, 16, Color(Estilo.TEXTO, a))
 
 
 func _desenhar_minimapa() -> void:

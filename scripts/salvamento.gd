@@ -32,6 +32,7 @@ static func salvar(mundo: Node) -> void:
 		"dias": mundo.ceu.dias,
 		"vida": jogador.vida if jogador.vivo else jogador.vida_max,
 		"inventario": jogador.inventario.para_salvar(),
+		"progresso": jogador.progresso_para_salvar(),
 		"comidas": mundo.planeta.comidas,
 		"tirados": mundo.planeta.tirados,
 		"cavado": mundo.planeta.subsolo.para_salvar(),

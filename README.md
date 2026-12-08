@@ -16,13 +16,14 @@ diversão, devagar e aos poucos.
 | W A S D ou setas | Andar |
 | Shift | Correr (gasta fôlego, a barra azul) |
 | Espaço | Pular (dá para subir em árvore caída e na bancada) |
-| Botão esquerdo / direito | Cada botão é uma mão (esquerda / direita). A mão que segura bloco, peça ou comida usa (põe, constrói, come); a outra bate e quebra, com a arma ou ferramenta dela ou no soco; segurando o botão ela continua batendo |
+| Botão esquerdo / direito | Cada botão é uma mão (esquerda / direita). A mão que segura bloco, peça ou comida usa (põe, constrói, come); a outra bate e quebra, com a arma ou ferramenta dela ou no soco; segurando o botão ela continua batendo. Mirando num bicho, qualquer mão bate, mesmo com bloco |
 | Botão da mão livre (o direito, ou o esquerdo se a direita estiver com bloco) mirando algo | Abre a bancada, abre e fecha a porteira, pega ovo do ninho, pega pedra |
 | Bater no chão | Quebra bloco a bloco (1 m): o bloco vai rachando, solta lascas e estoura quando sai. A mão vazia tira terra devagar, a pá tira terra, areia e argila num golpe, a picareta quebra pedra e carvão |
 | Segurando terra, areia, argila, pedra ou carvão | O botão dessa mão põe um bloco dele onde se mira |
 | Segurando uma peça (piso, parede, teto, telhado) | Mostra onde ela vai (verde pode, vermelho não); o botão dessa mão constrói, encaixando na grade das peças perto |
 | Segurando cerca ou porteira | Põe num bloco de ar, como um bloco; as cercas se ligam sozinhas umas às outras, às porteiras e aos blocos do lado |
 | B | Modo construção: com bloco, cerca ou porteira na mão, segure o botão esquerdo e arraste a mira para fazer um plano (piso, fileira, parede); R gira o plano; soltar põe tudo de uma vez; o botão direito cancela; B de novo sai |
+| T | Árvore de habilidades (cada nível dá 1 ponto; clique no losango para aprender) |
 | Andando contra um degrau de um bloco | Pula sozinho |
 | Bater numa construção | Desmonta e devolve o item (bancada, tocha e peças) |
 | Botão direito na bancada | Abre a criação da bancada (4 espaços), segurando o que for |
@@ -45,7 +46,7 @@ Em **Novo Mundo**, antes de **Começar**, dá para ligar o **Modo dev**:
 | F1 F2 F3 F4 | Pular para manhã, dia, entardecer e noite |
 | [ e ] | Voltar e avançar meia hora |
 | P | Parar ou soltar o relógio |
-| T (segurar) | Acelerar o tempo |
+| Y (segurar) | Acelerar o tempo |
 | F9 | Painel com o controle deslizante da hora |
 | F10 | Painel do planeta: semente, pedaços, desempenho e mapas |
 | V | Pressa: andar 25 vezes mais rápido |
@@ -59,7 +60,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.9.1)
+## Catálogo do jogo (versão 0.10.0)
 
 Gerado sozinho a partir do código a cada versão publicada.
 

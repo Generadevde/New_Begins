@@ -77,6 +77,8 @@ var _versao := {}  ## pedaço de trabalho -> quantas vezes foi encomendado (resu
 var _fila: Array[Vector3i] = []
 var _em_andamento := 0
 var _resultados: Array = []
+var _urgentes: Array = []  ## contas de pedaços com bloco mexido (protegido pela trava)
+var _resultados_urgentes: Array = []
 var _a_fazer: Array = []  ## [pedaço, edições, luzes] esperando uma linha de trabalho (protegido pela trava)
 var _trabalhadores := 0  ## linhas de trabalho rodando (protegido pela trava)
 var _trava := Mutex.new()
@@ -366,11 +368,18 @@ func _mexer_varios(ids: Array, valor: int) -> void:
 	for b: Vector3i in depois:
 		if not ja.has(b) and (_blocos.has(b) or _pedidos.has(b)):
 			_encomendar(b, true)
+	# os pedaços que encostam no bloco são refeitos fora da linha principal,
+	# na frente de tudo (sem travar o jogo); o resultado entra assim que sai
 	for b: Vector3i in ja:
 		if _blocos.has(b) or _pedidos.has(b):
 			_encomendar(b, true)
 			_fila.erase(b)
-			_aplicar(b, _calcular(b, _edicoes_para(b), _luzes_para(b)))
+			_trava.lock()
+			_urgentes.append([b, _edicoes_para(b), _luzes_para(b), int(_versao.get(b, 0))])
+			_trabalhadores += 1
+			_trava.unlock()
+			_em_andamento += 1
+			WorkerThreadPool.add_task(_trabalhar_urgente)
 	# a luz das tochas perto agora passa (ou não) por ali
 	for luz: int in _luzes:
 		for c in centros:
@@ -599,6 +608,21 @@ func tem_chao_em(p: Vector3) -> bool:
 	return _blocos.has(_dono(Vector3i(floori(p.x), floori(p.y), floori(p.z))))
 
 
+## Quanto do chão em volta já está montado, para a tela de carregamento:
+## [chão de cima prontos, total, fundo pronto, total]. O fundo só começa
+## depois de todo o chão de cima (total 0 até lá).
+func carga() -> Array:
+	var raso := 0
+	for chave: String in _voxelados:
+		if _voxelados[chave]["pronto"]:
+			raso += 1
+	var fundo := 0
+	for b: Vector3i in _fundos:
+		if _blocos.has(b) and not _pedidos.has(b):
+			fundo += 1
+	return [raso, _voxelados.size(), fundo, _fundos.size()]
+
+
 ## Pedaço já está em voxel e pronto (o chão dele é o do subsolo)?
 func voxelado(chave: String) -> bool:
 	return _voxelados.has(chave) and _voxelados[chave]["pronto"]
@@ -733,6 +757,15 @@ func _process(_delta: float) -> void:
 	_trava.unlock()
 	for _i in faltam:
 		WorkerThreadPool.add_task(_trabalhar)
+	# os urgentes (bloco mexido) entram todos, sem esperar a vez
+	_trava.lock()
+	var urgentes := _resultados_urgentes.duplicate()
+	_resultados_urgentes.clear()
+	_trava.unlock()
+	for r: Array in urgentes:
+		_em_andamento -= 1
+		if int(r[2]) == int(_versao.get(r[0], 0)):
+			_aplicar(r[0], r[1])
 	# blocos vazios (todo ar ou todo maciço) entram de graça; os com malha, poucos por quadro
 	var com_malha := 0
 	while com_malha < BLOCOS_POR_QUADRO:
@@ -774,6 +807,21 @@ func _exit_tree() -> void:
 		if rodando <= 0:
 			break
 		OS.delay_msec(10)
+
+
+## Uma conta urgente (bloco posto ou tirado): roda já, fora da fila.
+func _trabalhar_urgente() -> void:
+	_trava.lock()
+	var item: Variant = _urgentes.pop_back() if not _urgentes.is_empty() and not _saindo else null
+	_trava.unlock()
+	if item != null:
+		var dados := _calcular(item[0], item[1], item[2])
+		_trava.lock()
+		_resultados_urgentes.append([item[0], dados, item[3]])
+		_trava.unlock()
+	_trava.lock()
+	_trabalhadores -= 1
+	_trava.unlock()
 
 
 ## Uma linha de trabalho: vai pegando blocos da fila até ela acabar.

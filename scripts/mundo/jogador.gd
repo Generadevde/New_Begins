@@ -31,6 +31,25 @@ var vida := 100.0
 var vida_max := 100.0
 var folego := 100.0
 var folego_max := 100.0
+
+## Fúria (0 a FURIA_MAX): enche no meio da briga (batendo em alguém, levando
+## golpe) e, longe dela, vai baixando devagar. Vai ter serventia depois.
+const FURIA_MAX := 100.0
+const FURIA_AO_ACERTAR := 8.0
+const FURIA_AO_APANHAR := 6.0
+const FURIA_NO_CONFRONTO := 1.5  ## por segundo, enquanto a briga dura
+const CONFRONTO := 4.0  ## segundos depois do último golpe em que ainda é briga
+const FURIA_BAIXA := 4.0  ## por segundo, fora da briga
+var furia := 0.0
+var _desde_a_briga := 999.0
+
+## Nível: matar bichos e monstros dá experiência (a vida máxima deles); cada
+## nível dá 1 ponto de habilidade (árvore no T).
+var nivel := 1
+var experiencia := 0.0
+var pontos := 0
+var habilidades: Array = ["raiz"]
+signal subiu_de_nivel(nivel: int)
 var frente := Vector3.FORWARD  ## para onde o corpo está virado, rente ao chão
 var nadando := false
 var no_chao := true
@@ -184,7 +203,11 @@ func clicar(mao: String) -> void:
 	if not vivo:
 		return
 	if _de_usar(item_na_mao(mao)):
-		golpear(mao)
+		# com bloco ou outra coisa na mão, mirando num bicho, bate nele (soco)
+		if ser_na_frente():
+			golpe_da(mao).comecar("soco")
+		else:
+			golpear(mao)
 		return
 	var quem_mexe := "esquerda" if _de_usar(item_na_mao("direita")) else "direita"
 	if mao == quem_mexe and _interagir():
@@ -195,7 +218,11 @@ func clicar(mao: String) -> void:
 ## Botão seguro: a mão que bate e quebra emenda um golpe no outro (não põe
 ## bloco, não come e não mexe em nada; isso é só no clique).
 func segurar(mao: String) -> void:
-	if not vivo or _de_usar(item_na_mao(mao)):
+	if not vivo:
+		return
+	if _de_usar(item_na_mao(mao)):
+		if ser_na_frente() and not golpe_da(mao).ativo:
+			golpe_da(mao).comecar("soco")
 		return
 	var id := item_na_mao(mao)
 	var qual := golpe_da(mao)
@@ -218,6 +245,25 @@ func _algo_para_mexer() -> bool:
 		return true
 	var ninho := _ninho_na_mira()
 	return ninho != null and ninho.ovos > 0
+
+
+## Tem bicho ou monstro à frente, ao alcance de um soco (o mesmo leque do
+## golpe)?
+func ser_na_frente() -> bool:
+	var alcance := float(Golpe.GOLPES["soco"]["alcance"])
+	var cima_aqui := cima()
+	var olhar := -_camera.global_basis.z
+	var rumo := olhar - cima_aqui * olhar.dot(cima_aqui)
+	rumo = rumo.normalized() if rumo.length_squared() > 0.0001 else frente
+	for ser: Node3D in get_tree().get_nodes_in_group("atingivel"):
+		if not ser is Ser:
+			continue
+		var fora := ser.global_position - global_position
+		fora -= cima_aqui * fora.dot(cima_aqui)
+		var d := fora.length() - float(ser.get("raio_do_corpo"))
+		if d < alcance and rad_to_deg(rumo.angle_to(fora)) < Golpe.ANGULO_DO_GOLPE:
+			return true
+	return false
 
 
 ## O item é de usar (bloco, peça, comida), e não de bater?
@@ -300,11 +346,73 @@ func golpear(mao := "esquerda") -> void:
 		inventario.gastar(espaco_da(mao))
 
 
+# --- fúria, nível e habilidades ------------------------------------------
+
+func entrar_na_briga(furia_ganha: float) -> void:
+	furia = minf(furia + furia_ganha, FURIA_MAX)
+	_desde_a_briga = 0.0
+
+
+func _cuidar_da_furia(delta: float) -> void:
+	_desde_a_briga += delta
+	if _desde_a_briga < CONFRONTO:
+		furia = minf(furia + FURIA_NO_CONFRONTO * delta, FURIA_MAX)
+	else:
+		furia = maxf(furia - FURIA_BAIXA * delta, 0.0)
+
+
+## Experiência que falta juntar para passar do nível `n` para o seguinte.
+static func experiencia_do_nivel(n: int) -> float:
+	return roundf(120.0 * pow(1.35, n - 1))
+
+
+func ganhar_experiencia(quanto: float) -> void:
+	experiencia += quanto
+	while experiencia >= experiencia_do_nivel(nivel):
+		experiencia -= experiencia_do_nivel(nivel)
+		nivel += 1
+		pontos += 1
+		subiu_de_nivel.emit(nivel)
+
+
+func pode_aprender(id: String) -> bool:
+	var h: Dictionary = Habilidades.ARVORE.get(id, {})
+	return not h.is_empty() and not id in habilidades and habilidades.has(h["pai"]) and pontos >= int(h["custo"])
+
+
+func aprender(id: String) -> bool:
+	if not pode_aprender(id):
+		return false
+	pontos -= int(Habilidades.ARVORE[id]["custo"])
+	habilidades.append(id)
+	return true
+
+
+## Quanto o soco (mão livre) bate a mais pelas habilidades (1.0 = normal).
+func forca_do_soco() -> float:
+	return 1.0 + Habilidades.efeito(habilidades, "soco")
+
+
+func progresso_para_salvar() -> Dictionary:
+	return {"nivel": nivel, "experiencia": experiencia, "pontos": pontos, "habilidades": habilidades, "furia": furia}
+
+
+func carregar_progresso(d: Dictionary) -> void:
+	nivel = int(d.get("nivel", 1))
+	experiencia = float(d.get("experiencia", 0.0))
+	pontos = int(d.get("pontos", 0))
+	habilidades = Array(d.get("habilidades", ["raiz"]))
+	if not "raiz" in habilidades:
+		habilidades.append("raiz")
+	furia = float(d.get("furia", 0.0))
+
+
 ## Dano vindo de monstros, quedas etc.
 func receber_dano(dano: float, de_onde: Vector3) -> void:
 	if not vivo or protegido > 0.0:
 		return
 	vida = maxf(vida - dano, 0.0)
+	entrar_na_briga(FURIA_AO_APANHAR)
 	tremer(1.4)
 	# o golpe empurra um pouco para trás
 	var fora := global_position - de_onde
@@ -379,6 +487,7 @@ func _physics_process(delta: float) -> void:
 	protegido = maxf(protegido - delta, 0.0)
 	if planeta == null or not vivo:
 		return
+	_cuidar_da_furia(delta)
 	var cima_aqui := cima()
 	frente = (frente - cima_aqui * frente.dot(cima_aqui)).normalized()
 	var direita := frente.cross(cima_aqui)

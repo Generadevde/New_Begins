@@ -99,7 +99,8 @@ func cair(delta: float) -> void:
 func _mover(rente: Vector3, delta: float) -> void:
 	andou = true
 	var cima_aqui := cima()
-	_queda = -0.5 if is_on_floor() else _queda - Jogador.GRAVIDADE * delta
+	# no chão fica colado; no ar (ou subindo de um pulo) a gravidade puxa
+	_queda = -0.5 if is_on_floor() and _queda <= 0.0 else _queda - Jogador.GRAVIDADE * delta
 	up_direction = cima_aqui
 	velocity = rente + cima_aqui * _queda
 	move_and_slide()

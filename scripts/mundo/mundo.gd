@@ -15,6 +15,8 @@ var construcoes: Node3D  ## bancadas e o que mais o jogador construir
 var previa: Previa  ## mostra onde a construção vai ficar
 var ponto_inicial := Vector3.RIGHT  ## onde o jogador começa e renasce
 var carregando := true
+const ESPERA_MAXIMA := 120.0  ## segundos: depois disso entra mesmo sem o fundo pronto
+var _carregando_ha := 0.0
 
 
 func _ready() -> void:
@@ -77,6 +79,8 @@ func _ready() -> void:
 		jogador.vida = float(salvo["vida"])
 	if salvo.has("inventario"):
 		jogador.inventario.carregar(salvo["inventario"])
+	if salvo.has("progresso"):
+		jogador.carregar_progresso(salvo["progresso"])
 	if salvo.has("comidas"):
 		for chave: String in salvo["comidas"]:
 			planeta.comidas[chave] = true
@@ -218,13 +222,31 @@ func _por_construcao(tipo: String, lugar: Transform3D, grade := Transform3D.IDEN
 	c.preparar(tipo, lugar, grade, extra)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	planeta.foco = jogador.global_position
 	ceu.global_transform = Transform3D(Planeta.base_local(jogador.cima()), jogador.global_position + jogador.cima() * Jogador.ALTURA_DOS_OLHOS)
-	if carregando and planeta.area_pronta(jogador.global_position):
-		carregando = false
-		jogador.set_physics_process(true)
-		pronto.emit()
+	if carregando:
+		_carregando_ha += delta
+		if planeta.area_pronta(jogador.global_position) and (progresso_da_carga()[0] >= 1.0 or _carregando_ha > ESPERA_MAXIMA):
+			carregando = false
+			jogador.set_physics_process(true)
+			pronto.emit()
+
+
+## Quanto do mundo em volta já está pronto (0 a 1) e o que está sendo feito:
+## o relevo do planeta, o chão de cima em blocos e o fundo (cavernas).
+func progresso_da_carga() -> Array:
+	var c: Array = planeta.subsolo.carga()
+	var relevo := 1.0 if planeta.area_pronta(jogador.global_position) or c[1] > 0 else 0.3
+	var raso := float(c[0]) / float(c[1]) if c[1] > 0 else 0.0
+	var fundo := float(c[2]) / float(c[3]) if c[3] > 0 else 0.0
+	var parte := relevo * 0.15 + raso * 0.55 + fundo * 0.3
+	if c[1] > 0 and c[0] >= c[1] and c[3] > 0 and c[2] >= c[3]:
+		parte = 1.0
+	var etapa := "Moldando o relevo"
+	if c[1] > 0:
+		etapa = "Assentando os blocos" if raso < 1.0 else "Cavando as cavernas"
+	return [minf(parte, 1.0), etapa]
 
 
 ## O jogador morreu: tudo o que ele carregava cai onde ele estava.

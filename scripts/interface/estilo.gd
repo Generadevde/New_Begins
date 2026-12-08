@@ -23,6 +23,23 @@ const VIDA := Color("8e2420")
 const VIDA_LUZ := Color("c0443a")
 const FOLEGO := Color("3f7290")
 const FOLEGO_LUZ := Color("6aa3c2")
+const FURIA := Color("b8892c")  ## ouro da fúria
+const FURIA_LUZ := Color("f2cf6b")
+const NIVEL := Color("8f8466")  ## experiência: ouro apagado
+const NIVEL_LUZ := Color("cfc19a")
+
+
+## Losango (habilidade, nível): fundo, borda e cor de dentro.
+static func losango(c: CanvasItem, meio: Vector2, raio: float, dentro: Color, borda := BORDA, grossura := 3.0) -> void:
+	var pts := PackedVector2Array([meio + Vector2(0, -raio), meio + Vector2(raio, 0), meio + Vector2(0, raio), meio + Vector2(-raio, 0)])
+	var sombra := PackedVector2Array()
+	for p in pts:
+		sombra.append(p + Vector2(0, 3))
+	c.draw_colored_polygon(sombra, Color(0, 0, 0, 0.6))
+	c.draw_colored_polygon(pts, dentro)
+	pts.append(pts[0])
+	c.draw_polyline(pts, BORDA_ESCURA, grossura + 3.0)
+	c.draw_polyline(pts, borda, grossura)
 
 
 ## Moldura de painel: fundo escuro, borda de ferro com luz em cima e rebites nos cantos.

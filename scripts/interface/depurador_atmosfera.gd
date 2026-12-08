@@ -73,13 +73,13 @@ func preparar(o_ceu: Ceu) -> void:
 	_parar.toggled.connect(func(ligado: bool) -> void: ceu.parado = ligado)
 	coluna.add_child(_parar)
 	var ajuda := Label.new()
-	ajuda.text = "F1 a F4: períodos   [ ]: meia hora   P: parar   T: acelerar   F9: fechar"
+	ajuda.text = "F1 a F4: períodos   [ ]: meia hora   P: parar   Y: acelerar   F9: fechar"
 	ajuda.add_theme_font_size_override("font_size", 12)
 	coluna.add_child(ajuda)
 
 
 func _process(delta: float) -> void:
-	ceu.acelerado = Input.is_physical_key_pressed(KEY_T)
+	ceu.acelerado = Input.is_physical_key_pressed(KEY_Y)
 	_aviso = maxf(_aviso - delta, 0.0)
 	_texto.visible = aberto or _aviso > 0.0
 	if _texto.visible:

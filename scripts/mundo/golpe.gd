@@ -150,6 +150,21 @@ static func mesma_altura(j: Node3D, ser: Node3D) -> bool:
 	var altura := float(ser.get("altura_do_corpo")) if ser.get("altura_do_corpo") != null else 1.0
 	var tam := float(ser.get("tamanho")) if ser.get("tamanho") != null else 1.0
 	return alto < Jogador.ALTURA_DO_CORPO + 0.6 and alto > -altura * tam - 0.6
+## Dá para acertar o ser daqui? (nada sólido entre o olho e o corpo dele;
+## basta ver a cabeça ou o meio do corpo)
+func _ve(olho: Vector3, ser: Ser) -> bool:
+	var espaco := jogador.get_world_3d().direct_space_state
+	var cima := ser.cima()
+	var alto := ser.altura_do_corpo
+	for parte: float in [0.5, 0.85]:
+		var alvo := ser.global_position + cima * alto * parte
+		var pergunta := PhysicsRayQueryParameters3D.create(olho, alvo, Jogador.CAMADA_DO_MUNDO)
+		pergunta.exclude = [jogador.get_rid()]
+		if espaco.intersect_ray(pergunta).is_empty():
+			return true
+	return false
+
+
 func _acertar(dados: Dictionary) -> bool:
 	var camera := jogador.get_viewport().get_camera_3d()
 	var origem := camera.global_position
@@ -172,6 +187,9 @@ func _acertar(dados: Dictionary) -> bool:
 		fora -= cima * fora.dot(cima)
 		var d := fora.length() - float(ser.get("raio_do_corpo"))
 		if d < alcance and d < mais_perto and rad_to_deg(rumo.angle_to(fora)) < ANGULO_DO_GOLPE:
+			# parede, bloco ou construção no meio: o golpe não passa
+			if ser is Ser and not _ve(origem, ser as Ser):
+				continue
 			mais_perto = d
 			melhor = ser
 	var madeira := float(dados.get("bonus_madeira", 1.0))
@@ -252,7 +270,7 @@ func _acertar(dados: Dictionary) -> bool:
 ## O som de cada material de bloco.
 static func som_do_mat(m: int) -> String:
 	match m:
-		Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO, Subsolo.Mat.FERRO:
+		Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO, Subsolo.Mat.FERRO, Subsolo.Mat.ENXOFRE, Subsolo.Mat.SILEX:
 			return "pedra"
 		Subsolo.Mat.AREIA:
 			return "areia"
@@ -290,7 +308,7 @@ func _cavar(dados: Dictionary, ponto: Vector3, normal: Vector3) -> void:
 			return
 		if m == Subsolo.Mat.ARADO:
 			return  # já está arada: a enxada não cava
-	var grupo := "pedra" if m in [Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO, Subsolo.Mat.FERRO] else "solo"
+	var grupo := "pedra" if m in [Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO, Subsolo.Mat.FERRO, Subsolo.Mat.ENXOFRE, Subsolo.Mat.SILEX] else "solo"
 	var forca := float((dados.get("cava", {}) as Dictionary).get(grupo, 0.0))
 	var cores := Lascas.cores_do_mat(m)
 	if forca <= 0.0:

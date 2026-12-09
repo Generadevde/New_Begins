@@ -367,6 +367,47 @@ static func _plantar(gerador: GeradorDoPlaneta, a_face: int, o_ix: int, o_iy: in
 		if not plantas.has(tipo):
 			plantas[tipo] = []
 		plantas[tipo].append(Transform3D(base, ponto - o_centro))
+	# árvores de fruta (Ex 0.28.0): à parte, com outro sorteio, para não mexer
+	# no lugar das plantas de antes
+	var acaso2 := RandomNumberGenerator.new()
+	acaso2.seed = hash([gerador.semente, a_face, o_ix, o_iy, 28])
+	for _i in Flora.PONTOS_DE_FRUTA:
+		var direcao := direcao_na_face(a_face, a0 + acaso2.randf() * lado, b0 + acaso2.randf() * lado)
+		var sorte := acaso2.randf()
+		var escala := acaso2.randf_range(0.85, 1.15)
+		var relevo := gerador.relevo_e_agua(direcao)
+		if relevo.x < 0.8 or relevo.y > -INF:
+			continue
+		var bio := gerador.bioma(relevo.x, gerador.temperatura(direcao, relevo.x), gerador.umidade(direcao))
+		var chances: Dictionary = Flora.FRUTA_POR_BIOMA.get(bio, {})
+		var tipo := ""
+		for nome: String in chances:
+			sorte -= float(chances[nome])
+			if sorte < 0.0:
+				tipo = nome
+				break
+		if tipo.is_empty():
+			continue
+		var ponto := direcao * (gerador.raio + Subsolo.topo_em_blocos(relevo.x))
+		var perto := false
+		for outra in troncos:
+			if outra.distance_squared_to(ponto) < 16.0:
+				perto = true
+				break
+		for r4 in reservados:
+			if Vector3(r4.x, r4.y, r4.z).distance_squared_to(direcao * gerador.raio) < r4.w * r4.w:
+				perto = true
+		if perto:
+			continue
+		troncos.append(ponto)
+		raios.append(Flora.TIPOS[tipo]["tronco"] * escala)
+		ids.append("%s/%d" % [tipo, plantas[tipo].size() if plantas.has(tipo) else 0])
+		var lado_x := direcao.cross(Vector3.UP if absf(direcao.y) < 0.9 else Vector3.RIGHT).normalized()
+		var giro := fposmod(ponto.x * 12.9898 + ponto.z * 78.233 + ponto.y * 37.719, TAU)
+		var base := (Basis(direcao, giro) * Basis(lado_x, direcao, lado_x.cross(direcao))).scaled(Vector3.ONE * escala)
+		if not plantas.has(tipo):
+			plantas[tipo] = []
+		plantas[tipo].append(Transform3D(base, ponto - o_centro))
 	resultado["troncos"] = troncos
 	resultado["raios"] = raios
 	resultado["troncos_id"] = ids
@@ -454,7 +495,109 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 			longe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_conjuntos_longe[tipo] = longe.multimesh
 			_malha.add_child(longe)
+	_preparar_idades()
 	pronto = true
+
+
+# --- idade das árvores (Ex 0.28.0) ----------------------------------------------
+
+var _estagios := {}  ## tipo -> PackedByteArray (Flora.Estagio de cada árvore; 255 = escondida)
+var _escondidas := {}  ## "tipo/i" -> true: tirada, comida ou derrubada
+var _mudas: MultiMesh  ## as mudas de todas as árvores do pedaço (só aparece a das que estão em muda)
+var _mudas_de := {}  ## tipo -> primeiro índice dele em _mudas
+var _secas := {}  ## modelo seco -> MultiMesh
+var _secas_de := {}  ## tipo -> [modelo seco, primeiro índice]
+
+
+func _preparar_idades() -> void:
+	var total := 0
+	var por_seca := {}
+	for tipo: String in Flora.ARVORES:
+		if not _lugares.has(tipo):
+			continue
+		var n := (_lugares[tipo] as Array).size()
+		var bytes := PackedByteArray()
+		bytes.resize(n)
+		bytes.fill(Flora.Estagio.ADULTA)
+		_estagios[tipo] = bytes
+		_mudas_de[tipo] = total
+		total += n
+		var seco: String = Flora.SECA_DE[tipo]
+		_secas_de[tipo] = [seco, int(por_seca.get(seco, 0))]
+		por_seca[seco] = int(por_seca.get(seco, 0)) + n
+	if total == 0:
+		return
+	_mudas = MultiMesh.new()
+	_mudas.transform_format = MultiMesh.TRANSFORM_3D
+	_mudas.mesh = Flora.malha("muda_do_mundo")
+	_mudas.instance_count = total
+	var vazio := Transform3D(Basis().scaled(Vector3.ONE * 0.0001), Vector3.ZERO)
+	for i in total:
+		_mudas.set_instance_transform(i, vazio)
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Mudas"
+	mi.multimesh = _mudas
+	mi.visibility_range_end = Flora.DISTANCIA_DE_LONGE
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_malha.add_child(mi)
+	for seco: String in por_seca:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = Flora.malha(seco)
+		mm.instance_count = int(por_seca[seco])
+		for i in mm.instance_count:
+			mm.set_instance_transform(i, vazio)
+		_secas[seco] = mm
+		var ms := MultiMeshInstance3D.new()
+		ms.name = seco.capitalize()
+		ms.multimesh = mm
+		ms.extra_cull_margin = 8.0
+		ms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_malha.add_child(ms)
+
+
+## Põe cada árvore no estágio da idade dela no dia dado (dias desde o começo do mundo).
+func atualizar_idades(dia: float) -> void:
+	for tipo: String in _estagios:
+		var bytes: PackedByteArray = _estagios[tipo]
+		for i in bytes.size():
+			var e := Flora.estagio(Flora.idade_natural("%s/%s/%d" % [chave, tipo, i], dia))
+			if bytes[i] != e:
+				bytes[i] = e
+				_aplicar_estagio(tipo, i)
+		_estagios[tipo] = bytes
+
+
+func estagio_de(tipo: String, indice: int) -> int:
+	if not _estagios.has(tipo):
+		return Flora.Estagio.ADULTA
+	return (_estagios[tipo] as PackedByteArray)[indice]
+
+
+func _aplicar_estagio(tipo: String, i: int) -> void:
+	var e := estagio_de(tipo, i)
+	var escondida := _escondidas.has("%s/%d" % [tipo, i])
+	var lugar: Transform3D = _lugares[tipo][i]
+	var some := Transform3D(lugar.basis.scaled(Vector3.ONE * 0.0001), lugar.origin)
+	var arvore := some
+	if not escondida and e == Flora.Estagio.ADULTA:
+		arvore = lugar
+	elif not escondida and e == Flora.Estagio.JOVEM:
+		arvore = Transform3D(lugar.basis.scaled(Vector3.ONE * Flora.JOVEM), lugar.origin)
+	(_conjuntos[tipo] as MultiMesh).set_instance_transform(i, arvore)
+	if _conjuntos_longe.has(tipo):
+		(_conjuntos_longe[tipo] as MultiMesh).set_instance_transform(i, arvore)
+	if _mudas != null:
+		var muda := some
+		if not escondida and e == Flora.Estagio.MUDA:
+			muda = Transform3D(lugar.basis.orthonormalized().scaled(Vector3.ONE * 1.6), lugar.origin)
+		_mudas.set_instance_transform(int(_mudas_de[tipo]) + i, muda)
+	if _secas_de.has(tipo):
+		var sd: Array = _secas_de[tipo]
+		var seca := some
+		if not escondida and e == Flora.Estagio.SECA:
+			seca = lugar
+		(_secas[sd[0]] as MultiMesh).set_instance_transform(int(sd[1]) + i, seca)
 
 
 ## Quantas plantas daquele tipo o pedaço tem.
@@ -471,6 +614,13 @@ func lugar_da_planta(tipo: String, indice: int) -> Transform3D:
 ## Esconde (comida, pega, derrubada) ou mostra uma planta do pedaço.
 func mostrar_planta(tipo: String, indice: int, sim: bool) -> void:
 	if not _conjuntos.has(tipo):
+		return
+	if _estagios.has(tipo):
+		if sim:
+			_escondidas.erase("%s/%d" % [tipo, indice])
+		else:
+			_escondidas["%s/%d" % [tipo, indice]] = true
+		_aplicar_estagio(tipo, indice)
 		return
 	var lugar: Transform3D = _lugares[tipo][indice]
 	if not sim:

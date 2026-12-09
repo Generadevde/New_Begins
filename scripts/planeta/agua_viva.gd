@@ -20,7 +20,8 @@ const RAIO := 12  ## blocos em volta de onde acordou
 const MINIMO := 0.004  ## menos que isso, a célula seca
 const VAZAO_DO_RIO := 0.6  ## blocos de água por segundo que cada célula de rio na beira dá
 const FORCA := {Subsolo.Mat.SUPERFICIE: 1.2, Subsolo.Mat.TERRA: 1.2, Subsolo.Mat.AREIA: 0.6, Subsolo.Mat.ARGILA: 2.0,
-	Subsolo.Mat.PEDRA: 5.0, Subsolo.Mat.CARVAO: 5.0, Subsolo.Mat.FERRO: 5.0, Subsolo.Mat.ARADO: 1.0}
+	Subsolo.Mat.PEDRA: 5.0, Subsolo.Mat.CARVAO: 5.0, Subsolo.Mat.FERRO: 5.0, Subsolo.Mat.ARADO: 1.0,
+	Subsolo.Mat.ENXOFRE: 4.0, Subsolo.Mat.SILEX: 5.0}
 const METROS_POR_FORCA := 1.5  ## cada ponto de força segura tanto de água em cima
 const CAMADAS_QUE_CONTAM := 6
 const DANO_DA_ENXURRADA := 4.0  ## por segundo
@@ -206,7 +207,107 @@ func _refazer_fontes() -> void:
 
 # --- o passo da água ------------------------------------------------------------
 
+# --- chuva enchendo os buracos (Ex 0.28.0) ----------------------------------------
+
+const ENCHER_A_CADA := 3.0  ## segundos entre uma olhada e outra
+const CHUVA_ENCHE := 0.006  ## blocos de água por segundo num buraco com chuva forte (devagar; a água viva ainda ganha a chuva que cai nela)
+const SECA_POR_SEGUNDO := 0.006  ## água rasa que o sol seca por segundo
+const FUNDA_FICA := 1.5  ## com tanto de água na coluna (ou mais), vira lago e não seca
+const BURACOS_PERTO := 2  ## pedaços de trabalho (16 m) em volta do jogador olhados
+var _encher := ENCHER_A_CADA
+var _chuva_pos := {}  ## células que a chuva encheu (só essas secam)
+
+
+## Buracos cavados abertos para o céu, perto do jogador: o chão do buraco (o
+## primeiro ar em cima de um bloco maciço).
+func _buracos_perto(foco: Vector3) -> Array:
+	var lista := []
+	var b0 := Vector3i(floori(foco.x / Subsolo.TAM), floori(foco.y / Subsolo.TAM), floori(foco.z / Subsolo.TAM))
+	var edicoes: Dictionary = subsolo.get("_edicoes")
+	for dx in range(-BURACOS_PERTO, BURACOS_PERTO + 1):
+		for dy in range(-BURACOS_PERTO, BURACOS_PERTO + 1):
+			for dz in range(-BURACOS_PERTO, BURACOS_PERTO + 1):
+				var ed: Dictionary = edicoes.get(b0 + Vector3i(dx, dy, dz), {})
+				for id: Vector4i in ed:
+					if int(ed[id]) != 0 or lista.size() > 80:
+						continue
+					if subsolo.macico(id) or not subsolo.macico(subsolo.vizinho(id, Subsolo.LADOS[5])):
+						continue
+					# aberto para o céu: nada maciço em cima (até 12 blocos)
+					var aberto := true
+					var c := id
+					for k in 12:
+						c = subsolo.vizinho(c, Subsolo.LADOS[4])
+						if subsolo.macico(c):
+							aberto = false
+							break
+					if aberto:
+						lista.append(id)
+	return lista
+
+
+func _chuva_nos_buracos() -> void:
+	var planeta: Planeta = subsolo.planeta
+	if planeta == null:
+		return
+	var foco := planeta.foco
+	if chuva > 0.15:
+		var mudou := false
+		for id: Vector4i in _buracos_perto(foco):
+			var col := Vector3i(id.x, id.y, id.z)
+			if not colunas.has(col):
+				acordar(id)
+			# a água sobe pela coluna: põe na célula mais alta que já tem água ali
+			var alvo := id
+			while float(celulas.get(alvo, 0.0)) >= 0.999:
+				alvo = subsolo.vizinho(alvo, Subsolo.LADOS[4])
+			if _macico(alvo):
+				continue
+			celulas[alvo] = float(celulas.get(alvo, 0.0)) + CHUVA_ENCHE * chuva * ENCHER_A_CADA
+			_chuva_pos[alvo] = true
+			mudou = true
+		if mudou:
+			acordada = true
+			_parada = 0.0
+			_desenhar()
+		return
+	# sem chuva, de dia: a água rasa que a chuva pôs vai secando; a funda fica
+	var mundo := planeta.get_parent() as Mundo
+	if mundo == null or mundo.ceu == null or mundo.ceu.luz_do_dia() < 0.2:
+		return
+	var secou := false
+	for id: Vector4i in _chuva_pos.keys():
+		if not celulas.has(id):
+			_chuva_pos.erase(id)
+			continue
+		# quanta água tem na coluna (em volta do ponto)
+		var total := 0.0
+		var c := id
+		while celulas.has(c) and total < 5.0:
+			total += float(celulas[c])
+			c = subsolo.vizinho(c, Subsolo.LADOS[4])
+		c = subsolo.vizinho(id, Subsolo.LADOS[5])
+		while celulas.has(c) and total < 5.0:
+			total += float(celulas[c])
+			c = subsolo.vizinho(c, Subsolo.LADOS[5])
+		if total >= FUNDA_FICA:
+			continue  # muita água: virou lago
+		var a := float(celulas[id]) - SECA_POR_SEGUNDO * ENCHER_A_CADA
+		if a <= MINIMO:
+			celulas.erase(id)
+			_chuva_pos.erase(id)
+		else:
+			celulas[id] = a
+		secou = true
+	if secou:
+		_desenhar()
+
+
 func _process(delta: float) -> void:
+	_encher -= delta
+	if _encher <= 0.0:
+		_encher = ENCHER_A_CADA
+		_chuva_nos_buracos()
 	if not acordada and chuva > 0.2 and not celulas.is_empty():
 		acordada = true  # a chuva acorda a água viva: ela vai subindo
 	if not acordada:

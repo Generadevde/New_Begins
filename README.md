@@ -64,7 +64,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.27.2)
+## Catálogo do jogo (versão 0.28.0)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -255,6 +255,41 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 | Vida | 7,5 |
 | Velocidade andando | 1 m/s |
 | Vira adulto em | 7 dias |
+
+#### Troll Rejeitado (🔴 agressivo)
+
+<img src="docs/imagens/troll.png" width="160" alt="Troll Rejeitado">
+
+Baixo, largo e lento. De perto bate; de longe (até 7 blocos) arranca e atira pedras. O sol não faz nada com ele: de dia continua atrás do jogador. Abre portas e porteiras.
+
+- **Onde nasce:** De noite, como os esqueletos (às vezes no lugar de um bando), e saindo dos portais da horda.
+- **Deixa ao morrer:** 2 a 4 pedras; às vezes couro
+
+| Dado | Valor |
+| --- | --- |
+| Vida | 90 |
+| Dano do golpe | 10 |
+| Dano da pedra | 10 |
+| Velocidade | 1,5 m/s |
+| Enxerga a | 40 m |
+| Pedras até | 7 m |
+
+#### Coelhano (🟢 manso)
+
+<img src="docs/imagens/coelhano.png" width="160" alt="Coelhano">
+
+Povo meio coelho, meio gente, das vilas da mata. Fazendeiro (planta e colhe em volta do laguinho e larga a comida na praça; luta de machado), construtor (corta árvore e levanta casa nova quando nasce alguém; foge da briga) e protetor (ronda de lança). Comem, têm filhote (9 dias; outro 5 dias depois). Neutros: só brigam se alguém da vila apanhar do jogador.
+
+- **Onde nasce:** Nas vilas da floresta (70% das matas têm uma), de 4 a 12 moradores.
+- **Deixa ao morrer:** O que tiver na bolsa
+
+| Dado | Valor |
+| --- | --- |
+| Vida | 40 |
+| Dano (fazendeiro / protetor) | 5 / 8,0 |
+| Velocidade | 2,3 m/s |
+| Gestação | 9 dias |
+| Entre filhotes | 5 dias |
 
 ### Itens
 
@@ -631,13 +666,58 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 - Empilha até 40.
 - **Onde achar:** Veios de pedra com manchas de ferrugem, no fundo do chão e nas cavernas: quebre com a picareta.
 
+#### Enxofre
+
+<img src="arte/itens/enxofre.png" width="64" alt="Enxofre">
+
+- Empilha até 40.
+- **Onde achar:** Veios amarelos de 2 a 18 blocos nas montanhas e em volta da lava: quebre com a picareta.
+- **Serve para criar:** Pólvora.
+
+#### Sílex
+
+<img src="arte/itens/silex.png" width="64" alt="Sílex">
+
+- Empilha até 40.
+- **Onde achar:** Veios pequenos (2 a 6 blocos) no fundo dos rios e na areia dos desertos: quebre com a picareta.
+- **Serve para criar:** Isqueiro.
+
+#### Pólvora
+
+<img src="arte/itens/polvora.png" width="64" alt="Pólvora">
+
+- Empilha até 40; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 1 Enxofre → 2 Pólvora.
+
+#### Isqueiro
+
+<img src="arte/itens/isqueiro.png" width="64" alt="Isqueiro">
+
+- Empilha até 1.
+- **Durabilidade:** 32 golpes.
+- **Criação:** 1 Sílex + 1 Lingote de ferro → 1 Isqueiro.
+
+#### Maçã
+
+<img src="arte/itens/maca.png" width="64" alt="Maçã">
+
+- Empilha até 40; comer cura 6 de vida.
+- **Onde achar:** Cai das macieiras adultas.
+
+#### Laranja
+
+<img src="arte/itens/laranja.png" width="64" alt="Laranja">
+
+- Empilha até 40; comer cura 7 de vida.
+- **Onde achar:** Cai das laranjeiras adultas.
+
 #### Lingote de ferro
 
 <img src="arte/itens/lingote_ferro.png" width="64" alt="Lingote de ferro">
 
 - Empilha até 40.
 - **Onde achar:** Derretendo minério de ferro na fornalha (a fogueira não esquenta o bastante).
-- **Serve para criar:** Cabo de ferro, Chapa de ferro.
+- **Serve para criar:** Isqueiro, Cabo de ferro, Chapa de ferro.
 
 #### Cabo de ferro
 

@@ -12,7 +12,7 @@ const VAO := 4.0  ## entre um espaço e outro
 const MARGEM := 10.0  ## da moldura até os espaços
 const RAIO_MINIMAPA := 62.0
 const ALCANCE_MINIMAPA := 80.0  ## metros de mundo que cabem no minimapa
-const STATUS := Rect2(14, 14, 300, 62)  ## moldura da vida, do fôlego e da experiência
+const STATUS := Rect2(14, 14, 300, 74)  ## moldura da vida, do fôlego, da fome e da experiência
 const FURIA_LARGURA := 520.0  ## barra dourada da fúria, em cima no meio
 
 var jogador: Jogador
@@ -198,9 +198,14 @@ func _desenhar_status() -> void:
 	var dentro := STATUS.grow(-12)
 	Estilo.barra(self, Rect2(dentro.position, Vector2(dentro.size.x, 18)), jogador.vida / jogador.vida_max, Estilo.VIDA, Estilo.VIDA_LUZ)
 	Estilo.barra(self, Rect2(dentro.position + Vector2(0, 22), Vector2(dentro.size.x, 8)), jogador.folego / jogador.folego_max, Estilo.FOLEGO, Estilo.FOLEGO_LUZ)
+	# fome: barra cor de trigo; pisca quando vazia (a vida está caindo)
+	var cor_fome := Estilo.FOME
+	if jogador.fome <= 0.0:
+		cor_fome = Estilo.FOME.lerp(Estilo.VIDA_LUZ, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.01))
+	Estilo.barra(self, Rect2(dentro.position + Vector2(0, 34), Vector2(dentro.size.x, 8)), jogador.fome / Jogador.FOME_MAX, cor_fome, Estilo.FOME_LUZ)
 	# experiência: barrinha fina embaixo; o nível num losango ao lado
 	var parte := jogador.experiencia / Jogador.experiencia_do_nivel(jogador.nivel)
-	Estilo.barra(self, Rect2(dentro.position + Vector2(0, 33), Vector2(dentro.size.x, 5)), parte, Estilo.NIVEL, Estilo.NIVEL_LUZ)
+	Estilo.barra(self, Rect2(dentro.position + Vector2(0, 45), Vector2(dentro.size.x, 5)), parte, Estilo.NIVEL, Estilo.NIVEL_LUZ)
 	var meio := Vector2(STATUS.end.x + 26, STATUS.get_center().y)
 	var brilho := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006) if jogador.pontos > 0 else 0.0
 	Estilo.losango(self, meio, 22, Estilo.FUNDO, Estilo.BORDA.lerp(Estilo.FURIA_LUZ, brilho))

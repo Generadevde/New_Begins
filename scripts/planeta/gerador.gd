@@ -46,6 +46,10 @@ var _clareiras: FastNoiseLite  ## clareiras pequenas no meio da mata
 var _florada: FastNoiseLite  ## campos floridos
 var _marcos := {}  ## célula -> [direção, tipo, giro] ou [] (cache)
 var _trava_marcos := Mutex.new()
+var _lavas := {}  ## célula -> lugar de lava (ver lavas_perto) ou [] (cache)
+var _vilas := {}  ## célula -> vila dos coelhanos (ver vilas_perto) ou [] (cache)
+var _trava_vilas := Mutex.new()
+var _trava_lavas := Mutex.new()
 var rios: Rios
 var _lagos := {}  ## célula -> [centro, raio, nível, fundura, represa] ou [] (cache)
 var _trava_lagos := Mutex.new()
@@ -337,6 +341,127 @@ func _marco_da_celula(c: Vector3i) -> Array:
 	_marcos[c] = marco
 	_trava_marcos.unlock()
 	return marco
+
+
+# --- lava (Ex 0.28.0) -------------------------------------------------------
+
+const LAVA_ESPACO := 420.0  ## metros entre um possível lugar de lava e outro
+const LAVA_CHANCE := 45  ## % das células que têm um
+
+
+## Lugares de lava a até uns 200 m da direção: lista de
+## [direção, tipo ("vulcao", "poca", "caverna"), raio (m), fundura (m abaixo
+## do chão onde fica a superfície da lava; 0 nas de cima)].
+func lavas_perto(direcao: Vector3) -> Array:
+	var p := direcao * raio
+	var c0 := Vector3i(floori(p.x / LAVA_ESPACO - 0.5), floori(p.y / LAVA_ESPACO - 0.5), floori(p.z / LAVA_ESPACO - 0.5))
+	var lista := []
+	for dx in 2:
+		for dy in 2:
+			for dz in 2:
+				var l := _lava_da_celula(c0 + Vector3i(dx, dy, dz))
+				if not l.is_empty():
+					lista.append(l)
+	return lista
+
+
+## Tem lava a até `folga` metros da beira dela? (o enxofre nasce em volta)
+func perto_de_lava(direcao: Vector3, folga: float) -> bool:
+	for l: Array in lavas_perto(direcao):
+		if (direcao * raio).distance_to((l[0] as Vector3) * raio) < float(l[2]) + folga:
+			return true
+	return false
+
+
+func _lava_da_celula(c: Vector3i) -> Array:
+	_trava_lavas.lock()
+	var guardado: Variant = _lavas.get(c)
+	_trava_lavas.unlock()
+	if guardado != null:
+		return guardado
+	var lava: Array = []
+	var h := hash(Vector4i(c.x, c.y, c.z, semente + 53))
+	if posmod(h, 100) < LAVA_CHANCE:
+		var rnd := RandomNumberGenerator.new()
+		rnd.seed = h
+		var centro := ((Vector3(c) + Vector3(0.2, 0.2, 0.2) + Vector3(rnd.randf(), rnd.randf(), rnd.randf()) * 0.6) * LAVA_ESPACO).normalized()
+		if absf(centro.length() * raio - (Vector3(c) + Vector3(0.5, 0.5, 0.5)).length() * LAVA_ESPACO) < LAVA_ESPACO:
+			var r := relevo_e_agua(centro)
+			if r.y == -INF and r.x > ALTURA_DA_PRAIA + 2.0:
+				var bio := bioma(r.x, temperatura(centro, r.x), umidade(centro))
+				if bio == Bioma.MONTANHA or r.x > 110.0:
+					lava = [centro, "vulcao", rnd.randf_range(4.0, 7.0), 0.0]
+				elif bio == Bioma.DESERTO and rnd.randf() < 0.35:
+					lava = [centro, "poca", rnd.randf_range(2.0, 3.2), 0.0]
+				elif rnd.randf() < 0.12 and (bio == Bioma.DESERTO or bio == Bioma.SAVANA):
+					lava = [centro, "poca", rnd.randf_range(2.0, 3.0), 0.0]
+				else:
+					lava = [centro, "caverna", rnd.randf_range(4.0, 8.0), rnd.randf_range(16.0, 26.0)]
+	_trava_lavas.lock()
+	_lavas[c] = lava
+	_trava_lavas.unlock()
+	return lava
+
+
+# --- vilas dos coelhanos (Ex 0.28.0) -----------------------------------------------
+
+const VILA_ESPACO := 560.0  ## metros entre uma possível vila e outra
+const VILA_CHANCE := 70  ## % das matas (floresta) que têm vila (pedido dele)
+
+
+## Vilas a até uns 280 m da direção: [direção do centro, giro, moradores no começo (4 a 12)].
+func vilas_perto(direcao: Vector3) -> Array:
+	var p := direcao * raio
+	var c0 := Vector3i(floori(p.x / VILA_ESPACO - 0.5), floori(p.y / VILA_ESPACO - 0.5), floori(p.z / VILA_ESPACO - 0.5))
+	var lista := []
+	for dx in 2:
+		for dy in 2:
+			for dz in 2:
+				var v := _vila_da_celula(c0 + Vector3i(dx, dy, dz))
+				if not v.is_empty():
+					lista.append(v)
+	return lista
+
+
+func _vila_da_celula(c: Vector3i) -> Array:
+	_trava_vilas.lock()
+	var guardado: Variant = _vilas.get(c)
+	_trava_vilas.unlock()
+	if guardado != null:
+		return guardado
+	var vila: Array = []
+	var h := hash(Vector4i(c.x, c.y, c.z, semente + 71))
+	if posmod(h, 100) < VILA_CHANCE:
+		var rnd := RandomNumberGenerator.new()
+		rnd.seed = h
+		# procura, perto do meio da célula, um lugar de mata plano e seco
+		for tentativa in 6:
+			var centro := ((Vector3(c) + Vector3(0.3, 0.3, 0.3) + Vector3(rnd.randf(), rnd.randf(), rnd.randf()) * 0.4) * VILA_ESPACO).normalized()
+			if absf(centro.length() * raio - (Vector3(c) + Vector3(0.5, 0.5, 0.5)).length() * VILA_ESPACO) > VILA_ESPACO:
+				continue
+			var r := relevo_e_agua(centro)
+			if r.y != -INF or r.x < ALTURA_DA_PRAIA + 2.0:
+				continue
+			if bioma(r.x, temperatura(centro, r.x), umidade(centro)) != Bioma.FLORESTA:
+				continue
+			var b := Planeta.base_local(centro)
+			var menor := INF
+			var maior := -INF
+			var molhado := false
+			for k in 8:
+				var ang := k * TAU / 8.0
+				var q := relevo_e_agua((centro * raio + (b.x * cos(ang) + b.z * sin(ang)) * 16.0).normalized())
+				menor = minf(menor, q.x)
+				maior = maxf(maior, q.x)
+				molhado = molhado or q.y != -INF
+			if molhado or maior - menor > 6.0 or perto_de_lava(centro, 30.0):
+				continue
+			vila = [centro, rnd.randf() * TAU, rnd.randi_range(4, 12)]
+			break
+	_trava_vilas.lock()
+	_vilas[c] = vila
+	_trava_vilas.unlock()
+	return vila
 
 
 ## Temperatura de 0 (gelado) a 1 (muito quente): quente no equador, fria nos

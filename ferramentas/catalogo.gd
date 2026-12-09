@@ -19,7 +19,7 @@ func _ready() -> void:
 	linhas.append("")
 	linhas.append("### Bichos")
 	linhas.append("")
-	for ficha: Dictionary in [Esqueleto.ficha(), Aranha.ficha(), JavaliMacho.ficha(), Porco.ficha(), Leitao.ficha(), Boi.ficha(), Vaca.ficha(), Bezerro.ficha(), Galo.ficha(), Galinha.ficha(), Pintinho.ficha()]:
+	for ficha: Dictionary in [Esqueleto.ficha(), Aranha.ficha(), JavaliMacho.ficha(), Porco.ficha(), Leitao.ficha(), Boi.ficha(), Vaca.ficha(), Bezerro.ficha(), Galo.ficha(), Galinha.ficha(), Pintinho.ficha(), Troll.ficha(), Coelhano.ficha()]:
 		_bicho(linhas, ficha)
 	linhas.append("### Itens")
 	linhas.append("")

@@ -5,6 +5,7 @@ extends Node3D
 ## bichos da onda (de 1 a 4 por segundo) e, quando sai o último, fecha
 ## encolhendo. Não pode ser destruído e não faz som (pedido dele).
 
+const CHANCE_DE_TROLL := 0.12  ## dos que saem do portal, tantos são trolls
 const ALTURA := 5.0
 var abertura := 0.0
 var _alvo := 1.0
@@ -117,7 +118,9 @@ func _process(delta: float) -> void:
 func _soltar_um() -> void:
 	var boca := global_position + global_basis.y * ALTURA * 0.45 * scale.y + global_basis.z * 0.8 \
 		+ global_basis.x * randf_range(-0.8, 0.8) * scale.x
-	var ser := fauna.nascer(especie, boca.normalized())
+	# às vezes sai um troll no meio da horda
+	var qual: GDScript = Troll if randf() < CHANCE_DE_TROLL else especie
+	var ser := fauna.nascer(qual, boca.normalized())
 	ser.colocar_em(boca, global_basis.z)
 	ser.da_horda = true
 	ser.subir_para(nivel)

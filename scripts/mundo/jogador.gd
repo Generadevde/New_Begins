@@ -33,6 +33,13 @@ const VIDA_BASE := 100.0
 var resistencia := 0.0  ## fração do dano que a armadura segura (0,1 = 10%)
 var folego := 100.0
 var folego_max := 100.0
+## Fome (pedido dele): a barra cheia esvazia em um dia de jogo. Comida enche
+## a barra e cura. Com a barra quase cheia (FOME_FARTO) a vida volta 1 por
+## segundo; vazia, a vida cai 1 por segundo.
+const FOME_MAX := 100.0
+const FOME_FARTO := 0.8  ## parte da barra a partir da qual o corpo se regenera
+const VIDA_POR_SEGUNDO := 1.0
+var fome := FOME_MAX
 
 ## Fúria (0 a FURIA_MAX): enche no meio da briga (batendo em alguém, levando
 ## golpe) e, longe dela, vai baixando devagar. Vai ter serventia depois.
@@ -100,6 +107,8 @@ var _pouso := 0.0  ## afundada da câmera ao cair no chão
 var _ultima_queda := 0.0  ## velocidade de queda logo antes de tocar o chão
 var _cansado := false
 var _velocidade := Vector3.ZERO  ## velocidade rente ao chão
+var _arremesso := Vector3.ZERO  ## tranco de explosão (some devagar)
+var na_lava := false  ## a Lava põe: anda bem mais devagar
 var _queda := 0.0  ## velocidade para cima (positiva) ou para baixo
 var _pulou := false  ## segurando espaço: pula uma vez só
 var _tremor := 0.0
@@ -260,6 +269,8 @@ func segurar(mao: String) -> void:
 	var id := item_na_mao(mao)
 	if not id.is_empty() and Itens.dados(id).has("arco"):
 		return  # o arco puxa no clique e atira ao soltar
+	if not id.is_empty() and Itens.dados(id).get("acende", false):
+		return  # o isqueiro risca só no clique
 	var qual := golpe_da(mao)
 	if not id.is_empty() and Itens.dados(id).get("duas_maos", false):
 		qual = golpe
@@ -459,6 +470,12 @@ func golpear(mao := "esquerda") -> void:
 		arma["espaco"] = espaco_da(mao)
 		qual.comecar(id, arma)
 		return
+	if dados.get("acende", false):
+		if ser_na_frente():
+			golpe_da(mao).comecar("soco")
+		else:
+			_acender_na_mira(mao)
+		return
 	if dados.has("constroi"):
 		if construir != null and construir.call(dados["constroi"]):
 			inventario.gastar(espaco_da(mao))
@@ -475,8 +492,9 @@ func golpear(mao := "esquerda") -> void:
 			_usou_em[mao] = Time.get_ticks_msec()
 		return
 	var cura: float = dados.get("cura", 0.0)
-	if cura > 0.0 and vida < vida_max:
+	if cura > 0.0 and (vida < vida_max or fome < FOME_MAX - 1.0):
 		vida = minf(vida + cura, vida_max)
+		fome = minf(fome + sacia(id), FOME_MAX)
 		Sons.tocar("comer", global_position + cima() * 1.5, -4.0)
 		inventario.gastar(espaco_da(mao))
 		_usou_em[mao] = Time.get_ticks_msec()
@@ -685,9 +703,45 @@ func receber_dano(dano: float, de_onde: Vector3) -> void:
 func renascer(direcao: Vector3) -> void:
 	vida = vida_max
 	folego = folego_max
+	fome = FOME_MAX
 	vivo = true
 	protegido = PROTECAO_AO_RENASCER
 	colocar(direcao)
+
+
+const ALCANCE_DO_ISQUEIRO := 4.0
+
+## Isqueiro: risca e põe fogo no que estiver na mira (árvore, madeira,
+## pólvora, capim) ou no chão. Cada riscada gasta 1 de durabilidade.
+func _acender_na_mira(mao: String) -> void:
+	var fogo := Fogo.do_mundo(get_tree())
+	if fogo == null:
+		return
+	var olho := _camera.global_position
+	var olhar := -_camera.global_basis.z
+	var pergunta := PhysicsRayQueryParameters3D.create(olho, olho + olhar * ALCANCE_DO_ISQUEIRO, CAMADA_DO_MUNDO | Construcao.CAMADA_FINA)
+	pergunta.exclude = [get_rid()]
+	var achou := get_world_3d().direct_space_state.intersect_ray(pergunta)
+	var ponto := Vector3.INF
+	if not achou.is_empty():
+		ponto = (achou["position"] as Vector3) + (achou["normal"] as Vector3) * 0.15
+	else:
+		var planta := planeta.quebravel_na_mira(olho, olhar, ALCANCE_DO_ISQUEIRO)
+		if not planta.is_empty():
+			ponto = planta["ponto"]
+	if ponto == Vector3.INF:
+		return
+	Sons.tocar("fogo_acender", ponto, -4.0, 0.2)
+	Lascas.soltar(get_parent(), ponto, ponto.normalized(), [Color("ffd060"), Color("ff8a20")], 6, 1.8, 0.03)
+	fogo.acender(ponto, 0.6)
+	inventario.desgastar(espaco_da(mao))
+
+
+## Joga o jogador longe (explosão): sobe e é lançado para o lado.
+func arremessar(v: Vector3) -> void:
+	var c := cima()
+	_queda = maxf(_queda, v.dot(c))
+	_arremesso += v - c * v.dot(c)
 
 
 ## Sacode a câmera de leve (impacto de golpe). 1 = tranco normal.
@@ -790,7 +844,7 @@ func _chao_sob_os_pes() -> String:
 			return "terra"
 		Subsolo.Mat.AREIA:
 			return "areia"
-		Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO, Subsolo.Mat.FERRO:
+		Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO, Subsolo.Mat.FERRO, Subsolo.Mat.ENXOFRE, Subsolo.Mat.SILEX:
 			return "pedra"
 	var clima := get_tree().get_first_node_in_group("clima") as Clima
 	if clima != null and clima.neve_no_chao > 0.4 and clima.neve_aqui:
@@ -813,6 +867,24 @@ func rumo() -> float:
 	return atan2(frente.dot(base.x), frente.dot(-base.z))
 
 
+func _cuidar_da_fome(delta: float) -> void:
+	fome = maxf(fome - FOME_MAX / Ceu.DURACAO_DO_DIA * delta, 0.0)
+	if fome >= FOME_MAX * FOME_FARTO:
+		vida = minf(vida + VIDA_POR_SEGUNDO * delta, vida_max)
+	elif fome <= 0.0:
+		vida = maxf(vida - VIDA_POR_SEGUNDO * delta, 0.0)
+		if vida <= 0.0:
+			vivo = false
+			Sons.tocar("morte")
+			morreu.emit()
+
+
+## Quanto a comida enche da barra de fome.
+static func sacia(id: String) -> float:
+	var d := Itens.dados(id)
+	return float(d.get("sacia", float(d.get("cura", 0.0)) * 1.5))
+
+
 ## Altitude dos pés do jogador em relação ao mar.
 func altitude() -> float:
 	return global_position.length() - planeta.raio
@@ -824,6 +896,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_cuidar_da_furia(delta)
 	_cuidar_das_recargas(delta)
+	_cuidar_da_fome(delta)
 	_conta_da_agua -= delta
 	if _conta_da_agua <= 0.0:
 		_conta_da_agua = 0.15
@@ -849,6 +922,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		folego = minf(folego + 14.0 * delta, folego_max)
 	var rapidez := (VEL_NADAR if nadando else (VEL_CORRER if correndo else VEL_ANDAR)) * pressa * (1.0 + Habilidades.efeito(habilidades, "velocidade"))
+	if na_lava:
+		rapidez *= 0.4
 	_velocidade = _velocidade - cima_aqui * _velocidade.dot(cima_aqui)
 	_velocidade = _velocidade.move_toward(direcao * rapidez, 40.0 * pressa * delta)
 	if _investida > 0.0:
@@ -902,7 +977,8 @@ func _physics_process(delta: float) -> void:
 
 	up_direction = cima_aqui
 	_ultima_queda = _queda if not no_chao else 0.0
-	velocity = _velocidade + cima_aqui * _queda + empurrao / maxf(delta, 0.001) * 0.5
+	_arremesso = _arremesso.move_toward(Vector3.ZERO, (14.0 if is_on_floor() else 3.0) * delta)
+	velocity = _velocidade + _arremesso + cima_aqui * _queda + empurrao / maxf(delta, 0.001) * 0.5
 	move_and_slide()
 	if not nadando and Degrau.da_para_pular(self, _velocidade, delta):
 		_queda = PULO  # auto-pulo: degrau de um bloco

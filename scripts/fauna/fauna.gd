@@ -35,6 +35,7 @@ const BIOMAS_DE_PORCO := [GeradorDoPlaneta.Bioma.CAMPO, GeradorDoPlaneta.Bioma.F
 const ESQUELETOS_DISTANCIA := Vector2(25.0, 40.0)
 const BANDO_DE_ESQUELETOS := Vector2i(2, 4)
 const CHANCE_DE_ARANHA := 0.3  ## das vezes que nascem agressivos, uma aranha sozinha
+const CHANCE_DE_TROLL := 0.2  ## das vezes que nascem agressivos na superfície, um troll sozinho
 const INTERVALO_DE_ESQUELETOS := Vector2(25.0, 45.0)  ## segundos entre um bando e outro
 const DISTANCIA_DE_SUMIR := 140.0  ## longe assim, o bicho sai (o manso fica guardado)
 const DISTANCIA_DE_VOLTAR := 100.0  ## o guardado volta quando o jogador chega a essa distância
@@ -179,7 +180,7 @@ func _medir_o_computador() -> void:
 		# passou muito da lotação: os mais longe vão embora (mansos ficam guardados)
 		var sobra := seres.size() - int(lotacao * 1.25)
 		if sobra > 0:
-			var por_distancia := seres.filter(func(x: Ser) -> bool: return not x.da_horda)
+			var por_distancia := seres.filter(func(x: Ser) -> bool: return not x.da_horda and not x.da_vila)
 			por_distancia.sort_custom(func(a: Ser, b: Ser) -> bool:
 				return a.global_position.distance_squared_to(jogador.global_position) > b.global_position.distance_squared_to(jogador.global_position))
 			for k in mini(sobra, por_distancia.size()):
@@ -312,6 +313,9 @@ func _nascer_esqueletos() -> void:
 	var nivel := _perigo_em(centro)
 	if aranha:
 		nascer(Aranha, centro).subir_para(nivel)
+		return
+	if randf() < CHANCE_DE_TROLL:
+		nascer(Troll, centro).subir_para(nivel)
 		return
 	for i in randi_range(BANDO_DE_ESQUELETOS.x, BANDO_DE_ESQUELETOS.y) + nivel / 4:
 		var base := Planeta.base_local(centro)
@@ -454,7 +458,7 @@ func dispersar_horda(fica: float) -> void:
 
 func _tirar_os_longe() -> void:
 	for ser in seres.duplicate():
-		if ser.global_position.distance_to(jogador.global_position) > DISTANCIA_DE_SUMIR and not ser.da_horda:
+		if ser.global_position.distance_to(jogador.global_position) > DISTANCIA_DE_SUMIR and not ser.da_horda and not ser.da_vila:
 			_mandar_embora(ser)
 
 
@@ -520,7 +524,7 @@ func carregar_ninhos(lista: Array) -> void:
 func para_salvar() -> Array:
 	var lista := _guardados.duplicate()
 	for ser in seres:
-		if ser.vivo and not ser.agressivo:
+		if ser.vivo and not ser.agressivo and not ser.da_vila:
 			lista.append(ser.para_guardar())
 	return lista
 

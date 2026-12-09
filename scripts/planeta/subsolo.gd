@@ -55,18 +55,20 @@ const CANTOS_DA_FACE := [
 const UV_DA_FACE := [Vector2i(1, 2), Vector2i(1, 2), Vector2i(0, 2), Vector2i(0, 2), Vector2i(0, 1), Vector2i(0, 1)]
 
 ## Materiais de dentro do chão (cor e o item que sai ao cavar).
-enum Mat { SUPERFICIE, TERRA, AREIA, ARGILA, PEDRA, CARVAO, FERRO, ARADO }
+enum Mat { SUPERFICIE, TERRA, AREIA, ARGILA, PEDRA, CARVAO, FERRO, ARADO, ENXOFRE, SILEX }
 const CORES_MAT := {
 	Mat.TERRA: Color("6b533e"), Mat.AREIA: Color("b3a27a"), Mat.ARGILA: Color("9a6a52"),
 	Mat.PEDRA: Color("6c6d71"), Mat.CARVAO: Color("2a2a2e"), Mat.FERRO: Color("8a5e46"), Mat.ARADO: Color("4a3324"),
+	Mat.ENXOFRE: Color("c9b236"), Mat.SILEX: Color("34313a"),
 }
 const ITEM_DO_MAT := {
 	Mat.SUPERFICIE: "terra", Mat.TERRA: "terra", Mat.AREIA: "areia", Mat.ARGILA: "argila",
 	Mat.PEDRA: "pedra", Mat.CARVAO: "carvao", Mat.FERRO: "minerio_ferro", Mat.ARADO: "terra",
+	Mat.ENXOFRE: "enxofre", Mat.SILEX: "silex",
 }
 
 ## O material do bloco que cada item põe (Itens: "bloco").
-const MAT_DO_ITEM := {"terra": Mat.TERRA, "areia": Mat.AREIA, "argila": Mat.ARGILA, "pedra": Mat.PEDRA, "carvao": Mat.CARVAO, "minerio_ferro": Mat.FERRO}
+const MAT_DO_ITEM := {"terra": Mat.TERRA, "areia": Mat.AREIA, "argila": Mat.ARGILA, "pedra": Mat.PEDRA, "carvao": Mat.CARVAO, "minerio_ferro": Mat.FERRO, "enxofre": Mat.ENXOFRE, "silex": Mat.SILEX}
 
 var planeta: Planeta
 var agua_viva: AguaViva  ## a água que acordou e escorre
@@ -107,6 +109,10 @@ var _veios: FastNoiseLite
 var _argila: FastNoiseLite
 const LIMIAR_DO_FERRO := 0.8  ## veios de uns 4 a 60 blocos (medido: mediana 8)
 var _ferro: FastNoiseLite  ## veios de ferro: bolotas de 4 a 60 blocos, só no fundo
+const LIMIAR_DO_ENXOFRE := 0.82  ## veios de uns 2 a 18 blocos (medido: 10% até 2, mediana 5, 90% até 14)
+var _enxofre: FastNoiseLite  ## nas montanhas e em volta da lava
+const LIMIAR_DO_SILEX := 0.8  ## veios de uns 2 a 6 blocos (medido: mediana 2, 90% até 6)
+var _silex: FastNoiseLite  ## no fundo dos rios e na areia do deserto
 
 
 func preparar(o_planeta: Planeta) -> void:
@@ -127,6 +133,8 @@ func preparar(o_planeta: Planeta) -> void:
 	_veios = _ruido(s, 25, 0.11)
 	_argila = _ruido(s, 26, 0.05)
 	_ferro = _ruido(s, 27, 0.13)
+	_enxofre = _ruido(s, 28, 0.14)
+	_silex = _ruido(s, 29, 0.2)
 
 
 # --- a grade de blocos -------------------------------------------------------
@@ -1517,12 +1525,20 @@ func _material(p: Vector3, direcao: Vector3, alt: float, bioma: int, de_cima: bo
 	var arenoso := bioma in [GeradorDoPlaneta.Bioma.PRAIA, GeradorDoPlaneta.Bioma.DESERTO]
 	if fundo < 1.3 and de_cima:
 		return Mat.SUPERFICIE
+	# sílex: pedrinhas escuras no fundo dos rios (embaixo da água) e no deserto
+	if fundo < 4.5 and _silex.get_noise_3dv(p) > LIMIAR_DO_SILEX:
+		if bioma == GeradorDoPlaneta.Bioma.DESERTO or gerador.agua_em(direcao) > alt:
+			return Mat.SILEX
 	if fundo < 3.5:
 		if arenoso:
 			return Mat.AREIA
 		if _argila.get_noise_3dv(p) > 0.45:
 			return Mat.ARGILA
 		return Mat.TERRA
+	# enxofre: amarelo, nas montanhas e em volta da lava
+	if fundo > 1.0 and _enxofre.get_noise_3dv(p) > LIMIAR_DO_ENXOFRE:
+		if bioma == GeradorDoPlaneta.Bioma.MONTANHA or alt > 80.0 or gerador.perto_de_lava(direcao, 14.0):
+			return Mat.ENXOFRE
 	if _veios.get_noise_3dv(p) > 0.58:
 		return Mat.CARVAO
 	if fundo > 5.0 and _ferro.get_noise_3dv(p) > LIMIAR_DO_FERRO:

@@ -21,7 +21,47 @@ const TIPOS := {
 	"arvore_ancia": {"modelo": "res://modelos/flora/arvore_ancia.glb", "altura": 30.0, "balanco": 0.5, "tronco": 0.0},
 	"arco_de_pedra": {"modelo": "res://modelos/flora/arco_de_pedra.glb", "altura": 11.0, "balanco": 0.0, "tronco": 0.0},
 	"mirante": {"modelo": "res://modelos/flora/mirante.glb", "altura": 1.0, "balanco": 0.0, "tronco": 0.0},
+	# Ex 0.28.0: árvores de fruta e as secas (e a muda, para as árvores novas do mundo)
+	"macieira": {"modelo": "res://modelos/flora/macieira.glb", "altura": 7.5, "balanco": 0.25, "tronco": 0.45},
+	"laranjeira": {"modelo": "res://modelos/flora/laranjeira.glb", "altura": 7.0, "balanco": 0.25, "tronco": 0.4},
+	"arvore_seca": {"modelo": "res://modelos/flora/arvore_seca.glb", "altura": 9.0, "balanco": 0.05, "tronco": 0.6},
+	"pinheiro_seco": {"modelo": "res://modelos/flora/pinheiro_seco.glb", "altura": 13.0, "balanco": 0.05, "tronco": 0.45},
+	"muda_do_mundo": {"modelo": "res://modelos/flora/muda.glb", "altura": 0.6, "balanco": 0.1, "tronco": 0.0},
 }
+
+## Ciclo das árvores (Ex 0.28.0, pedido dele): muda 3 dias, jovem 6, adulta
+## 21; depois seca e fica seca até ser cortada ou queimada. As do mundo
+## começam com idades sorteadas (até IDADE_INICIAL dias), então a mata não
+## seca toda junta. A adulta solta mudas em volta (Planeta), que fecham o ciclo.
+const ARVORES := ["carvalho", "pinheiro", "arvore_outono", "macieira", "laranjeira"]
+const CICLO := [3.0, 6.0, 21.0]  ## dias de muda, de jovem e de adulta
+const IDADE_INICIAL := 30.0
+const JOVEM := 0.5  ## tamanho da árvore jovem perto da adulta
+enum Estagio { MUDA, JOVEM, ADULTA, SECA }
+const SECA_DE := {"pinheiro": "pinheiro_seco", "carvalho": "arvore_seca", "arvore_outono": "arvore_seca", "macieira": "arvore_seca", "laranjeira": "arvore_seca"}
+const FRUTA := {"macieira": "maca", "laranjeira": "laranja"}
+## Árvores de fruta: nascem à parte (não mexem no sorteio das outras)
+const PONTOS_DE_FRUTA := 14
+const FRUTA_POR_BIOMA := {
+	GeradorDoPlaneta.Bioma.FLORESTA: {"macieira": 0.18, "laranjeira": 0.14},
+	GeradorDoPlaneta.Bioma.CAMPO: {"macieira": 0.05, "laranjeira": 0.04},
+	GeradorDoPlaneta.Bioma.SAVANA: {"laranjeira": 0.05},
+}
+
+
+static func estagio(idade: float) -> Estagio:
+	if idade < CICLO[0]:
+		return Estagio.MUDA
+	if idade < CICLO[0] + CICLO[1]:
+		return Estagio.JOVEM
+	if idade < CICLO[0] + CICLO[1] + CICLO[2]:
+		return Estagio.ADULTA
+	return Estagio.SECA
+
+
+## Idade (dias) de uma árvore do mundo no dia dado: sorteada pela chave.
+static func idade_natural(chave: String, dia: float) -> float:
+	return dia + fposmod(float(hash(chave)) * 0.000137, 1.0) * IDADE_INICIAL
 
 ## Plantas com corpo de colisão de verdade (a malha inteira).
 const SOLIDOS := ["arvore_ancia", "arco_de_pedra", "mirante", "tronco_caido"]

@@ -749,14 +749,234 @@ def esqueleto_armadura():
 
 
 
+# ---------------------------------------------------------------- humanoides (troll, coelhanos)
+# Mesmas partes e pontos de giro do esqueleto (o jogo usa as poses dele).
+def _esqueleto_base(C, quadril, peito, pescoco, ombros):
+    C.parte("quadril", quadril)
+    C.parte("tronco", quadril + Vector((0, 0, 0.08)), "quadril")
+    C.parte("cabeca", pescoco, "tronco")
+    for l, lado in ((-1, "e"), (1, "d")):
+        C.parte("braco_" + lado, ombros[l], "tronco")
+        C.parte("antebraco_" + lado, ombros[l] + Vector((0.05 * l, 0.0, -0.36)), "braco_" + lado)
+        C.parte("coxa_" + lado, quadril + Vector((0.1 * l, 0, -0.04)), "quadril")
+        C.parte("canela_" + lado, quadril + Vector((0.11 * l, -0.03, -0.51)), "coxa_" + lado)
+
+
+def _membro(C, parte, a, b, r, mat, sem, lados=6):
+    a, b = Vector(a), Vector(b)
+    C.por(parte, m.objeto(parte, s.tubo([a, a.lerp(b, 0.5), b], [r[0], r[1], r[2]], lados, 0.08, sem), mat))
+
+
+def troll():
+    """Troll Rejeitado: baixo e largo, corcunda, braços compridos, pele
+    cinza-esverdeada cheia de verrugas, tanga de pele e uma orelha rasgada."""
+    m.limpar()
+    pele = s.mat("pele", "#5d6b4c", 0.95)
+    pele2 = s.mat("pele2", "#4c5a3e", 0.95)
+    verruga = s.mat("verruga", "#7a7a52", 0.95)
+    unha = s.mat("unha", "#2e2a22")
+    olho = s.brilho("olho", "#ffb030", 4.0)
+    boca = s.mat("boca", "#2a1612")
+    dente = s.mat("dente", "#c9bf94")
+    tanga = s.mat("tanga", "#4a3626", 0.98)
+    corda = s.mat("corda", "#8a7656")
+    C = Corpo()
+    quadril = Vector((0, 0.05, 1.0))
+    peito = Vector((0, -0.12, 1.45))
+    pescoco = Vector((0, -0.3, 1.6))
+    ombros = {l: peito + Vector((0.32 * l, 0.0, 0.08)) for l in (-1, 1)}
+    _esqueleto_base(C, quadril, peito, pescoco, ombros)
+    rnd = random.Random(900)
+    # barriga e costas largas, corcunda
+    C.por("quadril", m.objeto("bacia", s.facetado(s.pedra(0.24, quadril + Vector((0, 0, 0.05)), (1.35, 1.05, 0.9), 901, 0.15)), pele2))
+    C.por("tronco", m.objeto("barriga", s.facetado(s.pedra(0.3, quadril + Vector((0, -0.08, 0.28)), (1.25, 1.1, 1.0), 902, 0.12)), pele))
+    C.por("tronco", m.objeto("peito", s.facetado(s.pedra(0.32, peito + Vector((0, 0.02, 0.0)), (1.45, 1.0, 0.85), 903, 0.12)), pele))
+    C.por("tronco", m.objeto("corcunda", s.facetado(s.pedra(0.26, peito + Vector((0, 0.22, 0.12)), (1.2, 0.9, 0.8), 904, 0.2)), pele2))
+    for i in range(9):
+        c = peito + Vector((rnd.uniform(-0.35, 0.35), rnd.uniform(0.0, 0.32), rnd.uniform(-0.25, 0.2)))
+        C.por("tronco", m.objeto("verruga", s.facetado(s.pedra(0.035, c, (1, 1, 1), 905 + i, 0.2)), verruga))
+    # tanga de pele com corda
+    C.por("quadril", m.objeto("corda", s.tubo([quadril + Vector((-0.3, 0, 0.0)), quadril + Vector((0, -0.27, 0.0)), quadril + Vector((0.3, 0, 0.0))], [0.025] * 3, 5, 0.05, 915), corda))
+    for i in range(6):
+        a = -math.pi / 2 + (i - 2.5) * 0.5
+        b0 = quadril + Vector((math.cos(a) * 0.28, math.sin(a) * 0.24, -0.02))
+        b1 = b0 + Vector((math.cos(a) * 0.05, math.sin(a) * 0.05, -rnd.uniform(0.25, 0.4)))
+        bm = bmesh.new()
+        lx = Vector((-math.sin(a), math.cos(a), 0)) * 0.08
+        bm.faces.new([bm.verts.new(b0 - lx), bm.verts.new(b0 + lx), bm.verts.new(b1 + lx * 0.7), bm.verts.new(b1 - lx * 0.9)])
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.012)
+        C.por("quadril", m.objeto("tanga", s.facetado(bm), tanga))
+    # cabeça baixa e grande, na frente do peito
+    cab = pescoco + Vector((0, -0.12, 0.1))
+    C.por("cabeca", m.objeto("cabeca", s.facetado(s.pedra(0.2, cab, (1.1, 1.05, 0.95), 920, 0.15)), pele))
+    C.por("cabeca", m.objeto("queixo", s.facetado(s.pedra(0.15, cab + Vector((0, -0.08, -0.12)), (1.3, 1.0, 0.7), 921, 0.15)), pele2))
+    C.por("cabeca", m.objeto("testa", s.facetado(s.pedra(0.12, cab + Vector((0, -0.12, 0.07)), (1.5, 0.6, 0.5), 922, 0.15)), pele2))
+    C.por("cabeca", m.objeto("nariz", s.facetado(s.pedra(0.06, cab + Vector((0, -0.21, 0.0)), (1.0, 1.2, 1.3), 923, 0.2)), verruga))
+    C.por("cabeca", m.objeto("boca", m.bm_caixa((0.16, 0.03, 0.03), cab + Vector((0, -0.19, -0.1))), boca))
+    for x in (-0.06, 0.06):
+        C.por("cabeca", m.objeto("presa", s.facetado(s.pedra(0.022, cab + Vector((x, -0.2, -0.07)), (0.8, 0.8, 1.8), 924, 0.1)), dente))
+        C.por("cabeca", m.objeto("olho", s.pedra(0.022, cab + Vector((x * 1.1, -0.2, 0.04)), (1, 0.6, 0.8), 925, 0.0), olho))
+    # orelhas: uma rasgada
+    for l in (-1, 1):
+        o = cab + Vector((0.2 * l, 0.02, 0.04))
+        comp = 0.16 if l > 0 else 0.09
+        bm = s.pedra(0.07, o + Vector((comp * 0.6 * l, 0.03, 0.02)), (1.8 if l > 0 else 1.1, 0.4, 0.9), 926 + l, 0.15)
+        C.por("cabeca", m.objeto("orelha", s.facetado(bm), pele2))
+    # braços compridos e grossos, mãos grandes
+    for l, lado in ((-1, "e"), (1, "d")):
+        o = ombros[l]
+        cot = o + Vector((0.05 * l, 0.0, -0.36))
+        mao = cot + Vector((0.02 * l, -0.03, -0.42))
+        C.por("braco_" + lado, m.objeto("ombro", s.facetado(s.pedra(0.13, o, (1, 1, 1), 930 + l, 0.15)), pele))
+        _membro(C, "braco_" + lado, o, cot, (0.12, 0.1, 0.09), pele, 932 + l)
+        _membro(C, "antebraco_" + lado, cot, mao, (0.1, 0.11, 0.08), pele2, 934 + l)
+        C.por("antebraco_" + lado, m.objeto("mao", s.facetado(s.pedra(0.09, mao + Vector((0, -0.02, -0.05)), (1.1, 0.9, 1.2), 936 + l, 0.2)), pele))
+        for d in range(3):
+            dp = mao + Vector(((d - 1) * 0.035, -0.07, -0.1))
+            C.por("antebraco_" + lado, m.objeto("unha", s.facetado(s.pedra(0.018, dp, (0.8, 0.8, 1.4), 938 + d, 0.1)), unha))
+        q = quadril + Vector((0.1 * l, 0, -0.04))
+        joelho = quadril + Vector((0.11 * l, -0.03, -0.51))
+        pe = joelho + Vector((0.01 * l, 0.03, -0.46))
+        _membro(C, "coxa_" + lado, q + Vector((0.05 * l, 0, 0)), joelho, (0.15, 0.14, 0.11), pele2, 940 + l)
+        _membro(C, "canela_" + lado, joelho, pe, (0.11, 0.1, 0.09), pele, 942 + l)
+        C.por("canela_" + lado, m.objeto("pe", s.facetado(s.pedra(0.09, pe + Vector((0, -0.07, -0.02)), (1.2, 1.7, 0.5), 944 + l, 0.15)), pele2))
+    C.montar("quadril", 1.3 / 1.85)
+    exportar("troll")
+
+
+def coelhano(sexo, oficio):
+    """Coelhano: meio coelho, meio gente. Pelo marrom, barriga clara, orelhas
+    compridas. O macho é mais forte; a fêmea tem mais busto e quadril. A
+    roupa mostra o ofício: fazendeiro (macacão e chapéu de palha), construtor
+    (avental de couro e lenço), protetor (colete de couro e capa)."""
+    m.limpar()
+    macho = sexo == "macho"
+    pelo = s.mat("pelo", "#8a6a4e", 0.98)
+    pelo2 = s.mat("pelo2", "#7a5c42", 0.98)
+    claro = s.mat("claro", "#d8c4a4", 0.98)
+    rosa = s.mat("rosa", "#c88a86", 0.9)
+    olho = s.mat("olho", "#141012", 0.3)
+    brilho_olho = s.brilho("brilho_olho", "#ffffff", 1.5)
+    nariz = s.mat("nariz", "#a85a5a", 0.6)
+    roupa = {"fazendeiro": ("#4a5c72", "#3c4c60"), "construtor": ("#5e4130", "#4f3627"), "protetor": ("#3c4a32", "#2e3a26")}[oficio]
+    r1 = s.mat("roupa", roupa[0], 0.97)
+    r2 = s.mat("roupa2", roupa[1], 0.97)
+    couro = s.mat("couro", "#5e4130", 0.9)
+    palha = s.mat("palha", "#c9a95a", 0.95)
+    lenco = s.mat("lenco", "#8e2420", 0.95)
+    metal = s.mat("metal", "#6a6d72", 0.5, 0.5)
+    C = Corpo()
+    quadril = Vector((0, 0.03, 1.0))
+    peito = Vector((0, -0.04, 1.5))
+    pescoco = Vector((0, -0.08, 1.7))
+    largo = 1.12 if macho else 0.92
+    ombros = {l: peito + Vector((0.21 * l * largo, -0.01, 0.12)) for l in (-1, 1)}
+    _esqueleto_base(C, quadril, peito, pescoco, ombros)
+    # quadril (a fêmea mais larga, com nádegas)
+    lq = 1.0 if macho else 1.22
+    C.por("quadril", m.objeto("bacia", s.facetado(s.pedra(0.17, quadril + Vector((0, 0, 0.04)), (1.15 * lq, 0.95, 0.8), 501, 0.12)), r1 if oficio == "fazendeiro" else r2))
+    if not macho:
+        for l in (-1, 1):
+            C.por("quadril", m.objeto("nadega", s.facetado(s.pedra(0.11, quadril + Vector((0.08 * l, 0.12, 0.0)), (1.0, 0.9, 1.0), 502 + l, 0.1)), r2))
+    C.por("quadril", m.objeto("rabo", s.facetado(s.pedra(0.07, quadril + Vector((0, 0.2, 0.08)), (1, 1, 1), 505, 0.25)), claro))
+    # tronco
+    cintura = 0.85 if macho else 0.72
+    C.por("tronco", m.objeto("cintura", s.facetado(s.pedra(0.15, quadril + Vector((0, -0.02, 0.24)), (1.15 * cintura, 0.85, 1.0), 506, 0.1)), r1))
+    C.por("tronco", m.objeto("peito", s.facetado(s.pedra(0.19, peito + Vector((0, 0.0, -0.04)), (1.3 * largo, 0.85, 0.95), 507, 0.1)), r1))
+    if macho:
+        C.por("tronco", m.objeto("peitoral", s.facetado(s.pedra(0.15, peito + Vector((0, -0.07, 0.0)), (1.5, 0.6, 0.7), 508, 0.1)), r1))
+    else:
+        for l in (-1, 1):
+            C.por("tronco", m.objeto("busto", s.facetado(s.pedra(0.085, peito + Vector((0.075 * l, -0.12, -0.04)), (1.0, 0.95, 0.95), 509 + l, 0.08)), r1))
+    C.por("tronco", m.objeto("pescoco", s.tubo([peito + Vector((0, 0, 0.1)), pescoco + Vector((0, 0, 0.05))], [0.07, 0.06], 6, 0.05, 512), pelo))
+    # roupa por ofício
+    if oficio == "fazendeiro":
+        for l in (-1, 1):
+            C.por("tronco", m.objeto("alca", s.tubo([quadril + Vector((0.08 * l, -0.16, 0.3)), peito + Vector((0.12 * l, -0.12, 0.08)), ombros[l] + Vector((-0.04 * l, 0.06, 0.0))], [0.02] * 3, 4, 0, 513), r2))
+        C.por("tronco", m.objeto("bolso", m.bm_caixa((0.12, 0.02, 0.1), quadril + Vector((0, -0.18, 0.32))), r2))
+    elif oficio == "construtor":
+        bm = m.bm_caixa((0.32 * lq, 0.03, 0.5), quadril + Vector((0, -0.2, 0.12)))
+        C.por("tronco", m.objeto("avental", bm, couro))
+        C.por("quadril", m.objeto("cinto", s.tubo([quadril + Vector((-0.2 * lq, 0, 0.05)), quadril + Vector((0, -0.19, 0.05)), quadril + Vector((0.2 * lq, 0, 0.05))], [0.025] * 3, 5, 0, 514), couro))
+        C.por("quadril", m.objeto("martelo", m.bm_caixa((0.03, 0.03, 0.16), quadril + Vector((0.2 * lq, -0.08, -0.03))), metal))
+    else:
+        C.por("tronco", m.objeto("colete", s.facetado(s.pedra(0.2, peito + Vector((0, 0.0, -0.06)), (1.4 * largo, 0.95, 1.05), 515, 0.12)), couro))
+        capa = []
+        for i in range(9):
+            a = math.pi * (0.1 + 0.8 * i / 8)
+            x, y = -math.cos(a), math.sin(a)
+            topo = peito + Vector((x * 0.24 * largo, y * 0.18 + 0.05, 0.14))
+            capa.append((topo, topo + Vector((x * 0.1, y * 0.1 + 0.06, -0.9))))
+        bm = bmesh.new()
+        vs = [(bm.verts.new(t), bm.verts.new(b)) for t, b in capa]
+        for i in range(8):
+            bm.faces.new((vs[i][0], vs[i + 1][0], vs[i + 1][1], vs[i][1]))
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.015)
+        C.por("tronco", m.objeto("capa", s.facetado(bm), r2))
+        C.por("tronco", m.objeto("ombreira", s.facetado(s.pedra(0.08, ombros[1] + Vector((0.02, 0.0, 0.05)), (1.0, 1.1, 0.55), 516, 0.15)), metal))
+    # cabeça de coelho
+    cab = pescoco + Vector((0, -0.02, 0.17))
+    C.por("cabeca", m.objeto("cabeca", s.facetado(s.pedra(0.13, cab, (0.95, 1.05, 1.0), 520, 0.08)), pelo))
+    C.por("cabeca", m.objeto("focinho", s.facetado(s.pedra(0.075, cab + Vector((0, -0.11, -0.05)), (1.15, 0.9, 0.8), 521, 0.08)), claro))
+    C.por("cabeca", m.objeto("nariz", s.pedra(0.022, cab + Vector((0, -0.18, -0.02)), (1.2, 0.8, 0.8), 522, 0.0), nariz))
+    for x in (-0.06, 0.06):
+        C.por("cabeca", m.objeto("olho", s.pedra(0.028, cab + Vector((x, -0.1, 0.04)), (0.8, 0.6, 1.0), 523, 0.0), olho))
+        C.por("cabeca", m.objeto("brilho", s.pedra(0.008, cab + Vector((x * 1.05, -0.125, 0.055)), (1, 1, 1), 524, 0.0), brilho_olho))
+        C.por("cabeca", m.objeto("bochecha", s.facetado(s.pedra(0.05, cab + Vector((x * 1.2, -0.07, -0.05)), (1, 0.9, 0.8), 525, 0.1)), claro))
+    # orelhas compridas, uma um pouco caída
+    for l in (-1, 1):
+        base = cab + Vector((0.05 * l, 0.02, 0.1))
+        tomb = 0.0 if l < 0 else 0.35
+        ponta = base + Vector((0.07 * l + 0.1 * l * tomb, 0.04 + 0.1 * tomb, 0.36 - 0.12 * tomb))
+        meio = base.lerp(ponta, 0.5)
+        C.por("cabeca", m.objeto("orelha", s.tubo([base, meio, ponta], [0.035, 0.05, 0.012], 6, 0.05, 526 + l), pelo2))
+        C.por("cabeca", m.objeto("orelha_dentro", s.tubo([base + Vector((0, -0.02, 0.03)), meio + Vector((0, -0.03, 0)), ponta + Vector((0, -0.01, -0.04))], [0.015, 0.03, 0.006], 5, 0.05, 528 + l), rosa))
+    if oficio == "fazendeiro":
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=0.26, radius2=0.25, depth=0.015)
+        m.bm_transformar(bm, Matrix.Translation(cab + Vector((0, 0.0, 0.1))))
+        C.por("cabeca", m.objeto("aba", s.facetado(bm), palha))
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=0.13, radius2=0.1, depth=0.08)
+        m.bm_transformar(bm, Matrix.Translation(cab + Vector((0, 0.01, 0.14))))
+        C.por("cabeca", m.objeto("copa", s.facetado(bm), palha))
+    elif oficio == "construtor":
+        C.por("cabeca", m.objeto("lenco", s.tubo([cab + Vector((-0.13, 0.02, 0.05)), cab + Vector((0, -0.12, 0.08)), cab + Vector((0.13, 0.02, 0.05)), cab + Vector((0, 0.13, 0.04))], [0.03] * 4, 5, 0.05, 530), lenco))
+    # braços e pernas (pelo), mãos e pés de coelho
+    braco = 1.15 if macho else 0.88
+    for l, lado in ((-1, "e"), (1, "d")):
+        o = ombros[l]
+        cot = o + Vector((0.05 * l, 0.0, -0.36))
+        mao = cot + Vector((0.01 * l, -0.02, -0.32))
+        manga = r1 if oficio != "fazendeiro" else pelo
+        _membro(C, "braco_" + lado, o, cot, (0.06 * braco, 0.055 * braco, 0.045 * braco), manga, 540 + l)
+        _membro(C, "antebraco_" + lado, cot, mao, (0.045 * braco, 0.045 * braco, 0.035 * braco), pelo, 542 + l)
+        C.por("antebraco_" + lado, m.objeto("mao", s.facetado(s.pedra(0.045, mao + Vector((0, -0.01, -0.04)), (0.9, 0.8, 1.2), 544 + l, 0.1)), claro))
+        q = quadril + Vector((0.1 * l * lq, 0, -0.04))
+        joelho = quadril + Vector((0.11 * l, -0.03, -0.51))
+        pe = joelho + Vector((0.01 * l, 0.03, -0.46))
+        perna = r1 if oficio == "fazendeiro" else (r2 if oficio == "protetor" else pelo)
+        _membro(C, "coxa_" + lado, q, joelho, (0.09 * lq, 0.08, 0.06), perna, 546 + l)
+        _membro(C, "canela_" + lado, joelho, pe, (0.06, 0.055, 0.045), pelo, 548 + l)
+        C.por("canela_" + lado, m.objeto("pe", s.facetado(s.pedra(0.06, pe + Vector((0, -0.09, -0.02)), (0.9, 2.1, 0.5), 550 + l, 0.1)), claro))
+    C.montar("quadril", 1.6 / 2.15)
+    exportar("coelhano_%s_%s" % (sexo, oficio))
+
+
 if __name__ == "__main__":
+    if "troll" in sys.argv[2:]:
+        troll()
+    if "coelhanos" in sys.argv[2:]:
+        for _sx in ("macho", "femea"):
+            for _of in ("fazendeiro", "construtor", "protetor"):
+                coelhano(_sx, _of)
     if "armadura" in sys.argv[2:]:
         esqueleto_armadura()
     if "aranha" in sys.argv[2:]:
         aranha()
     if "casulo" in sys.argv[2:]:
         casulo()
-    quais = [q for q in sys.argv[2:] if q not in ("aranha", "casulo", "armadura")] if sys.argv[2:] else ["esqueleto", "porco", "javali", "leitao", "vaca", "boi", "bezerro", "galinha", "galo", "pintinho"]
+    quais = [q for q in sys.argv[2:] if q not in ("aranha", "casulo", "armadura", "troll", "coelhanos")] if sys.argv[2:] else ["esqueleto", "porco", "javali", "leitao", "vaca", "boi", "bezerro", "galinha", "galo", "pintinho"]
     if "esqueleto" in quais:
         esqueleto()
     for variante in ("porco", "javali", "leitao"):

@@ -79,6 +79,9 @@ const TIPOS := {
 	# virar árvore em uns 3 dias; sem água por um dia e meio, seca
 	"muda": {"modelo": "res://modelos/flora/muda.glb", "grupo": "muda", "item": "muda", "vida": 3.0, "fina": true,
 		"precisa_terra": true, "caixa": [Vector3(0.3, 0.6, 0.3), Vector3(0, 0.3, 0)]},
+	# pólvora (Ex 0.28.0): montinho no chão; pega fogo, e muita junta explode (ver Fogo)
+	"polvora": {"modelo": "res://modelos/pecas/polvora_chao.glb", "grupo": "polvora", "item": "polvora", "vida": 1.0, "fina": true,
+		"caixa": [Vector3(0.5, 0.12, 0.5), Vector3(0, 0.06, 0)]},
 	# fogueira: solta no chão, ilumina e assa por um dia e uma noite; depois desmancha
 	"fogueira": {"modelo": "res://modelos/pecas/fogueira.glb", "grupo": "fogueira", "item": "", "vida": 10.0,
 		"luz": {"raio": 18.0, "forca": 1.0}, "chama": 0.5, "caixa": [Vector3(0.9, 0.3, 0.9), Vector3(0, 0.15, 0)],
@@ -202,7 +205,13 @@ func preparar(o_tipo: String, lugar: Transform3D, a_grade := Transform3D.IDENTIT
 		_mostrar_cultura.call_deferred()
 	if tipo == "muda":
 		var mu: Array = extra.get("muda", [0.0, 1.0, false])
-		crescimento = float(mu[0])
+		if mu.size() >= 5:
+			idade = float(mu[0])
+			especie = String(mu[3])
+		else:
+			# muda de antes do ciclo (0 a 1 em 3 dias): árvore feita vira adulta
+			idade = 9.5 if float(mu[0]) >= 1.0 else float(mu[0]) * Flora.CICLO[0]
+		especie = String(extra.get("especie", especie))
 		agua = float(mu[1])
 		seca = bool(mu[2])
 		_mostrar_muda.call_deferred()
@@ -283,13 +292,22 @@ var _tempo_na_chuva := 0.0
 var _som_do_fogo: AudioStreamPlayer3D
 
 ## --- muda ---
-const HORAS_PARA_CRESCER := 72.0  ## horas do jogo com água até virar árvore
-const HORAS_SEM_AGUA := 36.0  ## horas sem água até secar
-var crescimento := 0.0  ## 0 muda, 1 árvore
+## A muda plantada (ou solta por uma árvore adulta) segue o ciclo das árvores
+## (Flora.CICLO): muda 3 dias (precisa de água: sem água por um dia e meio,
+## seca e morre), jovem 6, adulta 21, depois seca e fica seca. A adulta de
+## fruta solta fruta; toda adulta às vezes solta uma muda em volta.
+const HORAS_SEM_AGUA := 36.0  ## horas sem água até a muda secar
+var crescimento := 0.0  ## lavoura: 0 broto, 1 madura
+var idade := 0.0  ## árvore plantada: dias de vida
+var especie := "carvalho"  ## que árvore a muda vira
 var agua := 1.0  ## 1 = acabou de chover/está do lado da água; 0 = seca
-var seca := false
+var seca := false  ## a muda morreu sem água
 var _conferir_muda := 0.0
 var _estagio := -1
+
+
+func _estagio_da_arvore() -> int:
+	return Flora.estagio(idade)
 
 
 ## A muda: bebe a chuva e a água perto, cresce, ou seca.
@@ -299,6 +317,12 @@ func _crescer(delta: float) -> void:
 		return
 	_conferir_muda = 2.0
 	var horas := 2.0 * 24.0 / Ceu.DURACAO_DO_DIA  # horas do jogo que passaram
+	if _estagio_da_arvore() != Flora.Estagio.MUDA:
+		idade += horas / 24.0
+		if _estagio_da_arvore() == Flora.Estagio.ADULTA:
+			_dar_frutos(horas)
+		_mostrar_muda()
+		return
 	var clima := get_tree().get_first_node_in_group("clima") as Clima
 	var molhou := clima != null and clima.chovendo_em(global_position + global_basis.y * 0.5) > 0.1
 	if not molhou:
@@ -314,10 +338,27 @@ func _crescer(delta: float) -> void:
 	else:
 		agua = maxf(agua - horas / HORAS_SEM_AGUA, 0.0)
 	if agua > 0.0:
-		crescimento = minf(crescimento + horas / HORAS_PARA_CRESCER, 1.0)
+		idade += horas / 24.0
 	else:
 		seca = true
 	_mostrar_muda()
+
+
+var _ate_a_fruta := 24.0
+
+## Árvore adulta: a de fruta solta uma fruta por dia; toda adulta às vezes
+## solta uma muda em volta (o Planeta acha o lugar).
+func _dar_frutos(horas: float) -> void:
+	var planeta := get_tree().get_first_node_in_group("planeta") as Planeta
+	if planeta == null:
+		return
+	if Flora.FRUTA.has(especie):
+		_ate_a_fruta -= horas
+		if _ate_a_fruta <= 0.0:
+			_ate_a_fruta = 24.0 / Planeta.FRUTAS_POR_DIA
+			planeta.soltar_fruta(especie, global_position)
+	if randf() < Planeta.MUDAS_POR_DIA * horas / 24.0:
+		planeta.soltar_muda(especie, global_position)
 
 
 # --- lavoura ---
@@ -436,28 +477,40 @@ func _mostrar_cultura() -> void:
 		_visual.rotation.x = 0.22 if murcha else 0.0
 
 
-## O visual da muda pelo tamanho: muda, muda grande, arvorezinha, árvore.
+## O visual pela idade: muda (crescendo), árvore jovem (crescendo), adulta,
+## seca. A muda que morreu sem água fica murcha.
 func _mostrar_muda() -> void:
-	var estagio := 4 if seca else (0 if crescimento < 0.2 else (1 if crescimento < 0.45 else (2 if crescimento < 1.0 else 3)))
+	var e := _estagio_da_arvore()
+	var estagio := 4 if seca else e
+	var modelo: String = Flora.TIPOS.get(especie, Flora.TIPOS["carvalho"])["modelo"]
+	match estagio:
+		Flora.Estagio.MUDA:
+			if _estagio != estagio:
+				_trocar_visual("res://modelos/flora/muda.glb")
+			_visual.scale = Vector3.ONE * lerpf(1.0, 2.2, clampf(idade / Flora.CICLO[0], 0.0, 1.0))
+		Flora.Estagio.JOVEM:
+			if _estagio != estagio:
+				_trocar_visual(modelo)
+			_visual.scale = Vector3.ONE * lerpf(0.25, 0.6, clampf((idade - Flora.CICLO[0]) / Flora.CICLO[1], 0.0, 1.0))
+		Flora.Estagio.ADULTA:
+			if _estagio != estagio:
+				_trocar_visual(modelo)
+			_visual.scale = Vector3.ONE * 0.85
+		Flora.Estagio.SECA:
+			if _estagio != estagio:
+				_trocar_visual(Flora.TIPOS[Flora.SECA_DE.get(especie, "arvore_seca")]["modelo"])
+			_visual.scale = Vector3.ONE * 0.85
+		4:
+			if _estagio != estagio:
+				_trocar_visual("res://modelos/flora/muda_seca.glb")
 	if estagio == _estagio:
-		if estagio == 2 and _visual != null:
-			_visual.scale = Vector3.ONE * lerpf(0.25, 0.7, (crescimento - 0.45) / 0.55)
 		return
 	_estagio = estagio
-	match estagio:
-		0, 1:
-			_trocar_visual("res://modelos/flora/muda.glb")
-			_visual.scale = Vector3.ONE * (1.0 if estagio == 0 else 2.2)
-		2, 3:
-			_trocar_visual("res://modelos/flora/carvalho.glb")
-			_visual.scale = Vector3.ONE * (0.8 if estagio == 3 else lerpf(0.25, 0.7, (crescimento - 0.45) / 0.55))
-		4:
-			_trocar_visual("res://modelos/flora/muda_seca.glb")
 	for no in _visual.find_children("*", "GeometryInstance3D", true, false):
 		(no as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	# árvore crescida tem tronco de verdade (esbarra) e aguenta mais golpe
-	if estagio == 3:
-		vida = maxf(vida, 60.0)
+	if estagio in [Flora.Estagio.JOVEM, Flora.Estagio.ADULTA, Flora.Estagio.SECA]:
+		vida = maxf(vida, 30.0 if estagio == Flora.Estagio.JOVEM else 60.0)
 		var corpo := get_node_or_null("Corpo") as StaticBody3D
 		if corpo != null:
 			corpo.collision_layer = Jogador.CAMADA_DO_MUNDO
@@ -801,14 +854,20 @@ func receber_golpe(dano: float, devolve := true) -> void:
 		queue_free()
 		return
 	if tipo == "muda":
-		# árvore plantada dá madeira (e às vezes muda); muda seca não dá nada
-		if fauna != null and not seca:
-			if crescimento >= 1.0:
-				fauna.soltar_item("madeira", global_position + global_basis.y * 1.0, randi_range(3, 5))
-				if randf() < 0.6:
-					fauna.soltar_item("muda", global_position + global_basis.y * 1.0, 1)
-			else:
-				fauna.soltar_item("muda", global_position + global_basis.y * 0.4, 1)
+		# árvore plantada dá madeira (e às vezes muda); muda seca não dá nada;
+		# queimada (devolve = false) não dá nada
+		if fauna != null and not seca and devolve:
+			match _estagio_da_arvore():
+				Flora.Estagio.ADULTA:
+					fauna.soltar_item("madeira", global_position + global_basis.y * 1.0, randi_range(3, 5))
+					if randf() < 0.6:
+						fauna.soltar_item("muda", global_position + global_basis.y * 1.0, 1)
+				Flora.Estagio.JOVEM:
+					fauna.soltar_item("madeira", global_position + global_basis.y * 1.0, randi_range(1, 2))
+				Flora.Estagio.SECA:
+					fauna.soltar_item("madeira", global_position + global_basis.y * 1.0, randi_range(2, 4))
+				_:
+					fauna.soltar_item("muda", global_position + global_basis.y * 0.4, 1)
 		queue_free()
 		return
 	if devolve and not item.is_empty() and fauna != null:
@@ -860,7 +919,7 @@ func para_salvar() -> Dictionary:
 	if apagada:
 		d["apagada"] = true
 	if tipo == "muda":
-		d["muda"] = [crescimento, agua, seca]
+		d["muda"] = [idade, agua, seca, especie, 2]
 	if TIPOS[tipo].has("cultura"):
 		d["cultura"] = [crescimento, agua, _ate_o_fruto]
 	return d

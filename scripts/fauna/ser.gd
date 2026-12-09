@@ -42,6 +42,7 @@ var _queda := 0.0
 const FORCA_POR_NIVEL := 0.1
 var level := 0
 var da_horda := false  ## veio na noite vermelha: caça o jogador e quebra o que tiver na frente
+var da_vila := false  ## morador de uma vila (as Vilas cuidam dele: a Fauna não guarda nem manda embora)
 var _parado_ha := 0.0
 var _melhor_falta := INF
 const DISTANCIA_DE_CAVAR := 18.0  ## a horda só quebra o caminho perto do alvo
@@ -220,6 +221,7 @@ const ARMA_NA_MAO := {
 	"machado_de_pedra": {"giro": Vector3(0, 0, 0), "escala": 0.85, "desvio": Vector3(0, 0.0, 0.0)},
 	"pa": {"giro": Vector3(0, 0, 0), "escala": 0.8},
 	"arco": {"giro": Vector3(-80, 0, 0), "escala": 0.95},
+	"lanca": {"giro": Vector3(0, 0, 0), "escala": 0.8},
 }
 
 
@@ -293,7 +295,7 @@ func forcar_passagem(alvo_pos: Vector3, delta: float) -> bool:
 		var id := sub.id_de(global_position + cima_aqui * altura + rumo * (raio_do_corpo + 0.6))
 		if sub.macico(id):
 			var m := sub.material_do_bloco(id)
-			var duro := 5.0 if m in [Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO, Subsolo.Mat.FERRO] else 2.0
+			var duro := 5.0 if m in [Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO, Subsolo.Mat.FERRO, Subsolo.Mat.ENXOFRE, Subsolo.Mat.SILEX] else 2.0
 			var feito := float(_trabalho_nos_blocos.get(id, 0.0)) + dano_de(1.0) / duro
 			Lascas.soltar(get_parent(), sub.centro(id), -rumo, Lascas.cores_do_mat(m), 4, 2.0, 0.06)
 			if feito >= 3.0:

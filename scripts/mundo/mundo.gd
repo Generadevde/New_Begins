@@ -12,6 +12,9 @@ var fauna: Fauna
 var perigo: Perigo  ## dificuldade por região e noite vermelha
 var clima: Clima  ## o tempo de cada lugar (chuva, neve, vento, raios)
 var iluminacao: Iluminacao
+var fogo: Fogo  ## o fogo que pega no mundo (isqueiro, lava, pólvora)
+var lava: Lava
+var vilas: Vilas  ## as vilas dos coelhanos
 var modo_construcao: ModoConstrucao  ## tecla B: obras grandes arrastando
 var construcoes: Node3D  ## bancadas e o que mais o jogador construir
 var previa: Previa  ## mostra onde a construção vai ficar
@@ -99,6 +102,22 @@ func _ready() -> void:
 	nevoa.planeta = planeta
 	nevoa.jogador = jogador
 	add_child(nevoa)
+	fogo = Fogo.new()
+	fogo.name = "Fogo"
+	add_child(fogo)
+	fogo.preparar(planeta, fauna, jogador)
+	vilas = Vilas.new()
+	vilas.name = "Vilas"
+	add_child(vilas)
+	vilas.preparar(self)
+	if salvo.has("vilas"):
+		vilas.carregar(salvo["vilas"])
+	lava = Lava.new()
+	lava.name = "Lava"
+	add_child(lava)
+	lava.preparar(planeta, fauna, jogador)
+	if salvo.has("lava"):
+		lava.carregar(salvo["lava"])
 	jogador.fauna = fauna
 	jogador.construir = _construir
 	jogador.por_bloco = _por_bloco
@@ -109,6 +128,7 @@ func _ready() -> void:
 		jogador.inventario.carregar(salvo["inventario"])
 	if salvo.has("vida"):
 		jogador.vida = minf(float(salvo["vida"]), jogador.vida_max)
+		jogador.fome = float(salvo.get("fome", Jogador.FOME_MAX))
 	if salvo.has("progresso"):
 		jogador.carregar_progresso(salvo["progresso"])
 	if salvo.has("comidas"):
@@ -260,7 +280,9 @@ func _por_construcao(tipo: String, lugar: Transform3D, grade := Transform3D.IDEN
 	var c := Construcao.new()
 	c.name = "Construcao"
 	c.fauna = fauna
-	if tipo == "fogueira" or tipo == "tocha" or tipo == "fornalha":
+	if extra.get("do_mundo", false):
+		pass  # a árvore soltou uma muda: sem som
+	elif tipo == "fogueira" or tipo == "tocha" or tipo == "fornalha":
 		Sons.tocar("fogo_acender", lugar.origin, -3.0)
 	else:
 		Sons.tocar("colocar_pedra" if tipo in ["muro", "parede"] else ("colocar_terra" if tipo == "muda" or Construcao.TIPOS[tipo].has("cultura") or Construcao.TIPOS[tipo].has("fruto") else "colocar_madeira"), lugar.origin, -2.0)
@@ -270,6 +292,7 @@ func _por_construcao(tipo: String, lugar: Transform3D, grade := Transform3D.IDEN
 
 func _process(delta: float) -> void:
 	planeta.foco = jogador.global_position
+	planeta.dia_do_mundo = ceu.dias + ceu.hora / 24.0
 	ceu.global_transform = Transform3D(Planeta.base_local(jogador.cima()), jogador.global_position + jogador.cima() * Jogador.ALTURA_DOS_OLHOS)
 	if carregando:
 		_carregando_ha += delta

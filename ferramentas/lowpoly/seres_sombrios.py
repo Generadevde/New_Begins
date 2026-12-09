@@ -204,14 +204,7 @@ def esqueleto():
             dp = mao + Vector(((d - 1.5) * 0.015, -0.02, -0.02))
             C.por("antebraco_" + lado, m.objeto("dedo", s.tubo([dp, dp + Vector((0, -0.03, -0.06)), dp + Vector((0, -0.05, -0.1))],
                                                                 [0.008, 0.006, 0.003], 3, 0, 160 + d), osso))
-        if l > 0:
-            # espada na mão direita, apontando para a frente e para baixo
-            gume = [(-0.035, 0.0), (0.035, 0.0), (0.04, 0.2), (0.028, 0.26), (0.038, 0.32), (0.034, 0.55), (0.024, 0.6),
-                    (0.03, 0.66), (0.0, 0.78), (-0.032, 0.62), (-0.036, 0.4), (-0.026, 0.36), (-0.038, 0.3)]
-            bm = m.bm_perfil(gume, 0.014)
-            m.bm_transformar(bm, Matrix.Translation(mao + Vector((0, -0.04, -0.03))) @ Matrix.Rotation(1.37, 4, "X") @ Matrix.Rotation(math.pi / 2, 4, "Z"))
-            C.por("antebraco_d", m.objeto("lamina", s.facetado(bm), ferro))
-            C.por("antebraco_d", m.objeto("guarda", m.bm_caixa((0.03, 0.035, 0.16), mao + Vector((0, -0.04, -0.03))), ferrugem))
+        # (a arma agora é separada: o jogo põe na mão, ou deixa de mãos vazias)
         q = quadril + Vector((0.1 * l, 0, -0.04))
         joelho = quadril + Vector((0.11 * l, -0.03, -0.51))
         pe = joelho + Vector((0.01 * l, 0.03, -0.46))

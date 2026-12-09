@@ -2,7 +2,7 @@ class_name Esqueleto
 extends Ser
 ## Esqueleto: nasce no escuro (de noite, ou na mata fechada) em bandos de 2 a
 ## 4. Persegue o jogador quando ele chega a menos de 20 m; sem jogador por
-## perto, caça porcos. Bate com a espada. Na luz, a ossada desmorona e afunda
+## perto, caça porcos. Bate com a mão, ou com a arma que nasceu segurando. Na luz, a ossada desmorona e afunda
 ## e fica só o crânio no chão, com metade da vida, sem fazer nada (dá para
 ## quebrar). No escuro de novo, ele se levanta com a vida cheia (ver Fauna).
 
@@ -218,6 +218,16 @@ static func ficha() -> Dictionary:
 			["Alcance do golpe", "%s m" % ALCANCE_DO_GOLPE], ["Descanso entre golpes", "%s s" % DESCANSO]],
 		"deixa": "Nada",
 	}
+
+
+## O esqueleto pode nascer com uma faca, um machado, uma pá ou uma espada.
+func armas() -> Array:
+	return ["faca", "machado_de_pedra", "pa", "espada"]
+
+
+## A arma vai na mão direita (no fim do antebraço), apontando para a frente.
+func onde_vai_a_arma() -> Array:
+	return ["antebraco_d", Transform3D(Basis.from_euler(Vector3(deg_to_rad(78.0), 0.0, 0.0)), Vector3(0.01, -0.35, 0.06))]
 
 
 func sons() -> Dictionary:

@@ -483,7 +483,7 @@ func _investir(delta: float) -> void:
 ## Um golpe do jogador num bicho: dano, fúria e, se matou, experiência.
 func bater_em(ser: Ser, dano: float) -> void:
 	var estava_vivo := ser.vivo
-	ser.receber_golpe(dano, global_position)
+	ser.receber_golpe(dano * (1.0 + Habilidades.efeito(habilidades, "dano")), global_position)
 	entrar_na_briga(FURIA_AO_ACERTAR)
 	if estava_vivo and not ser.vivo:
 		ganhar_experiencia(ser.vida_max)
@@ -700,7 +700,7 @@ func _physics_process(delta: float) -> void:
 		_cansado = folego <= 0.0
 	else:
 		folego = minf(folego + 14.0 * delta, folego_max)
-	var rapidez := (VEL_NADAR if nadando else (VEL_CORRER if correndo else VEL_ANDAR)) * pressa
+	var rapidez := (VEL_NADAR if nadando else (VEL_CORRER if correndo else VEL_ANDAR)) * pressa * (1.0 + Habilidades.efeito(habilidades, "velocidade"))
 	_velocidade = _velocidade - cima_aqui * _velocidade.dot(cima_aqui)
 	_velocidade = _velocidade.move_toward(direcao * rapidez, 40.0 * pressa * delta)
 	if _investida > 0.0:

@@ -18,6 +18,12 @@ var aparencia: Dictionary
 var animacao := ""
 var ser: Node3D
 var clarao := 0.0  ## vermelho do golpe, some sozinho
+var tinta := Color(0, 0, 0, 0):  ## cor da variante (alfa 0 = normal)
+	set(c):
+		tinta = c
+		for material in _materiais:
+			material.set_shader_parameter("tinta", Vector3(c.r, c.g, c.b))
+			material.set_shader_parameter("tinta_forca", 0.0 if c.a <= 0.0 else 0.55)
 var giro := 0.0  ## tombo de lado (radianos), para o bicho morto
 var opacidade := 1.0
 
@@ -60,6 +66,11 @@ func _guardar(no: Node, corpo: ShaderMaterial, brilho: ShaderMaterial) -> void:
 		_descanso[String(no.name)] = (no as Node3D).transform
 	for filho in no.get_children():
 		_guardar(filho, corpo, brilho)
+
+
+## Uma parte do corpo pelo nome (null se não tem).
+func parte(nome: String) -> Node3D:
+	return _partes.get(nome)
 
 
 ## Esconde todas as partes menos uma (o crânio do esqueleto no chão). As

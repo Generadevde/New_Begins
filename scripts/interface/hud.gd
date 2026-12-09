@@ -115,6 +115,7 @@ func _draw() -> void:
 	_desenhar_status()
 	_desenhar_furia()
 	_desenhar_perigo()
+	_desenhar_chefe()
 	var versao := Atualizador.versao_com_pilar()
 	Estilo.texto(self, Vector2(size.x - Estilo.largura(versao, 13) - 8, size.y - 8), versao, 13, Estilo.TEXTO_APAGADO)
 	if barra_visivel:
@@ -216,6 +217,38 @@ func _desenhar_furia() -> void:
 		Estilo.texto(self, Vector2((size.x - Estilo.largura(t, 30)) / 2.0, 72), t, 30, Color(Estilo.FURIA_LUZ, a))
 		var d := "T: árvore de habilidades"
 		Estilo.texto(self, Vector2((size.x - Estilo.largura(d, 16)) / 2.0, 96), d, 16, Color(Estilo.TEXTO, a))
+
+
+## O chefe mais perto (a menos de 45 m): nome e a barra de vida dele,
+## embaixo da fúria.
+func _desenhar_chefe() -> void:
+	var mundo := jogador.get_parent() as Mundo
+	if mundo == null or mundo.fauna == null:
+		return
+	var melhor: Ser = null
+	var perto := 45.0
+	for ser in mundo.fauna.seres:
+		if ser.chefe and ser.vivo:
+			var d := ser.global_position.distance_to(jogador.global_position)
+			if d < perto:
+				perto = d
+				melhor = ser
+	if melhor == null:
+		return
+	var nomes := {"Esqueleto": "Esqueleto", "Aranha": "Aranha gigante", "JavaliMacho": "Javali"}
+	var especie := str((melhor.get_script() as Script).get_global_name())
+	var nome := "%s chefe" % nomes.get(especie, especie)
+	if not melhor.variante.is_empty():
+		var qual := {"velocidade": "veloz", "forca": "forte", "vida": "robusto", "resistencia": "blindado"}
+		nome += " %s (×%.1f)" % [qual[melhor.variante], melhor.multiplicador]
+	nome += "  ·  nível %d" % melhor.level
+	var largura := FURIA_LARGURA * 1.3
+	var r := Rect2(Vector2((size.x - largura) / 2.0, 70), Vector2(largura, 10))
+	var cor := Ser.COR_DO_ATRIBUTO.get(melhor.variante, Color(0.75, 0.15, 0.12)) as Color
+	Estilo.texto(self, Vector2((size.x - Estilo.largura(nome, 18)) / 2.0, 46), nome, 18, cor.lerp(Color.WHITE, 0.3))
+	draw_rect(r.grow(3), Estilo.BORDA_ESCURA)
+	draw_rect(r.grow(2), Estilo.BORDA, false, 2.0)
+	Estilo.barra(self, r, melhor.vida / maxf(melhor.vida_max, 0.001), cor.darkened(0.35), cor)
 
 
 func _desenhar_minimapa() -> void:

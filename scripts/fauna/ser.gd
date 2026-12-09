@@ -48,17 +48,137 @@ const DISTANCIA_DE_CAVAR := 18.0  ## a horda só quebra o caminho perto do alvo
 var _batendo_em := 0.0
 
 
-## Sobe o bicho para o nível dado (chamado logo depois de nascer).
-func subir_para(n: int) -> void:
+## --- chefes, variantes e armas ---------------------------------------------------
+## Chefe: bicho agressivo que nasce 2 a 3 vezes maior, com 2 a 5 vezes a vida
+## (por cima do nível). Chance de 1% + 0,25% por nível de perigo do lugar.
+## Variante: qualquer bicho (chefe também), 5%: um atributo (velocidade,
+## força, vida ou resistência) multiplicado por 0,5 a 10, e a cor muda para
+## dizer qual. Arma: espécies que podem segurar arma (por enquanto o
+## esqueleto) nascem às vezes com uma; ao morrer, há uma chance (sorteada de
+## 0 a 25% quando ele nasce) de a arma cair.
+const CHANCE_DE_CHEFE := 0.01
+const CHEFE_POR_NIVEL := 0.0025
+const CHANCE_DE_VARIANTE := 0.05
+const ATRIBUTOS := ["velocidade", "forca", "vida", "resistencia"]
+const COR_DO_ATRIBUTO := {
+	"velocidade": Color(0.95, 0.82, 0.25),  # amarelo
+	"forca": Color(0.9, 0.22, 0.15),  # vermelho
+	"vida": Color(0.35, 0.85, 0.35),  # verde
+	"resistencia": Color(0.35, 0.55, 0.95),  # azul
+}
+var chefe := false
+var tamanho := 1.0
+var variante := ""  ## atributo mexido ("" = normal)
+var multiplicador := 1.0
+var mult_velocidade := 1.0
+var mult_forca := 1.0
+var resistencia := 1.0  ## o dano que leva é dividido por isso
+var arma := ""
+var chance_de_soltar_arma := 0.0
+var _modelo_da_arma: Node3D
+
+
+## Sobe o bicho para o nível dado (chamado logo depois de nascer). Com
+## `sortear`, aqui também se decide se é chefe, variante e se tem arma.
+func subir_para(n: int, sortear := true) -> void:
 	level = maxi(n, 0)
 	var k := 1.0 + FORCA_POR_NIVEL * level
 	vida_max *= k
 	vida = vida_max
+	if not sortear:
+		return
+	if agressivo and randf() < CHANCE_DE_CHEFE + CHEFE_POR_NIVEL * level:
+		tornar_chefe()
+	if randf() < CHANCE_DE_VARIANTE:
+		tornar_variante()
+	var possiveis := armas()
+	if not possiveis.is_empty() and randf() < chance_de_arma():
+		segurar_arma(possiveis.pick_random())
 
 
-## Dano de um ataque, já com o nível.
+func tornar_chefe(o_tamanho := -1.0, vezes_vida := -1.0) -> void:
+	chefe = true
+	tamanho = o_tamanho if o_tamanho > 0.0 else randf_range(2.0, 3.0)
+	vida_max *= vezes_vida if vezes_vida > 0.0 else randf_range(2.0, 5.0)
+	vida = vida_max
+	raio_do_corpo *= tamanho
+	altura_do_corpo *= tamanho
+	if visual != null:
+		visual.scale = Vector3.ONE * tamanho
+	var corpo := get_node_or_null("Corpo") as CollisionShape3D
+	if corpo != null:  # o corpo já foi montado: monta de novo do tamanho novo
+		corpo.queue_free()
+		_montar_corpo.call_deferred()
+
+
+func tornar_variante(atributo := "", mult := -1.0) -> void:
+	variante = atributo if not atributo.is_empty() else ATRIBUTOS.pick_random()
+	multiplicador = mult if mult > 0.0 else randf_range(0.5, 10.0)
+	match variante:
+		"velocidade":
+			mult_velocidade = multiplicador
+		"forca":
+			mult_forca = multiplicador
+		"vida":
+			vida_max *= multiplicador
+			vida = vida_max
+		"resistencia":
+			resistencia = multiplicador
+	if visual != null:
+		visual.tinta = COR_DO_ATRIBUTO[variante]
+
+
+## Para as espécies: as armas que podem segurar ([] = nenhuma) e a chance.
+func armas() -> Array:
+	return []
+
+
+func chance_de_arma() -> float:
+	return 0.35
+
+
+## Para as espécies: onde a arma fica (nome da parte do corpo e o lugar nela).
+func onde_vai_a_arma() -> Array:
+	return []
+
+
+func segurar_arma(id: String, chance := -1.0) -> void:
+	arma = id
+	chance_de_soltar_arma = chance if chance >= 0.0 else randf_range(0.0, 0.25)
+	var onde := onde_vai_a_arma()
+	if onde.is_empty() or visual == null:
+		return
+	var parte: Node3D = visual.parte(onde[0])
+	var dados: Dictionary = Itens.DADOS.get(id, {})
+	if parte == null or not dados.has("modelo"):
+		return
+	_modelo_da_arma = Modelo.cena(dados["modelo"])
+	_modelo_da_arma.name = "Arma"
+	var lugar: Transform3D = onde[1]
+	var giro: Dictionary = ARMA_NA_MAO.get(id, {})
+	_modelo_da_arma.transform = lugar * Transform3D(Basis.from_euler(giro.get("giro", Vector3.ZERO) * PI / 180.0).scaled(Vector3.ONE * float(giro.get("escala", 1.0))), giro.get("desvio", Vector3.ZERO))
+	parte.add_child(_modelo_da_arma)
+
+
+## Como cada arma fica na mão do bicho (graus, escala, desvio), por cima do lugar da mão.
+const ARMA_NA_MAO := {
+	"faca": {"giro": Vector3(0, 0, 0), "escala": 1.0},
+	"espada": {"giro": Vector3(0, 0, 0), "escala": 1.0},
+	"machado_de_pedra": {"giro": Vector3(0, 0, 0), "escala": 0.85, "desvio": Vector3(0, 0.0, 0.0)},
+	"pa": {"giro": Vector3(0, 0, 0), "escala": 0.8},
+}
+
+
+## O quanto a arma soma no ataque do bicho (o dano dela pela metade, por cima do golpe dele).
+func _dano_da_arma() -> float:
+	if arma.is_empty():
+		return 0.0
+	return float((Itens.DADOS.get(arma, {}) as Dictionary).get("arma", {}).get("dano", 0.0)) * 0.5
+
+
+## Dano de um ataque, já com o nível, a força (variante) e a arma.
 func dano_de(base: float) -> float:
-	return base * (1.0 + FORCA_POR_NIVEL * level)
+	return (base + _dano_da_arma()) * (1.0 + FORCA_POR_NIVEL * level) * mult_forca
 
 
 ## Bicho da horda que não sai do lugar perseguindo: bate no que estiver na
@@ -227,6 +347,7 @@ func andar_na_direcao(direcao: Vector3, velocidade: float, delta: float) -> bool
 		cair(delta)
 		return true
 	virar_para_direcao(direcao, delta)
+	velocidade *= mult_velocidade
 	var adiante := (global_position + frente * maxf(velocidade * delta, 0.3)).normalized()
 	var relevo := planeta.gerador.relevo_e_agua(adiante)
 	if relevo.y > relevo.x + 0.4 and global_position.length() > planeta.raio + relevo.x - 2.0:
@@ -356,12 +477,16 @@ func ponto_ao_redor(angulo: float, metros: float) -> Vector3:
 func receber_golpe(dano: float, de_onde: Vector3) -> void:
 	if not vivo:
 		return
-	vida -= dano
+	vida -= dano / resistencia
 	visual.clarao = 1.0
 	som("morte" if vida <= 0.0 and sons().has("morte") else "dor", 0.0)
 	if vida <= 0.0:
 		vida = 0.0
 		vivo = false
+		if not arma.is_empty() and randf() < chance_de_soltar_arma and fauna != null:
+			fauna.soltar_item(arma, global_position + cima() * 0.8 * tamanho, 1)
+		if _modelo_da_arma != null:
+			_modelo_da_arma.visible = false
 		remove_from_group("atingivel")
 		_ao_morrer(de_onde)
 		morreu.emit(self)
@@ -418,11 +543,27 @@ func _ao_morrer(_de_onde: Vector3) -> void:
 ## salvamento), para voltar igual. As espécies acrescentam o delas.
 func para_guardar() -> Dictionary:
 	var p := global_position
-	return {"especie": (get_script() as Script).resource_path, "pos": [p.x, p.y, p.z], "frente": [frente.x, frente.y, frente.z], "vida": vida}
+	var d := {"especie": (get_script() as Script).resource_path, "pos": [p.x, p.y, p.z], "frente": [frente.x, frente.y, frente.z], "vida": vida, "level": level}
+	if chefe:
+		d["chefe"] = [tamanho, vida_max]
+	if not variante.is_empty():
+		d["variante"] = [variante, multiplicador]
+	if not arma.is_empty():
+		d["arma"] = [arma, chance_de_soltar_arma]
+	return d
 
 
 ## Volta com o que foi guardado (a posição a Fauna já pôs).
 func restaurar(d: Dictionary) -> void:
+	if d.has("level"):
+		subir_para(int(d["level"]), false)
+	if d.has("variante"):
+		tornar_variante(str(d["variante"][0]), float(d["variante"][1]))
+	if d.has("chefe"):
+		var antes := vida_max
+		tornar_chefe(float(d["chefe"][0]), float(d["chefe"][1]) / maxf(antes, 0.001))
+	if d.has("arma"):
+		segurar_arma(str(d["arma"][0]), float(d["arma"][1]))
 	vida = minf(float(d.get("vida", vida)), vida_max)
 	var f: Array = d.get("frente", [])
 	if f.size() == 3:

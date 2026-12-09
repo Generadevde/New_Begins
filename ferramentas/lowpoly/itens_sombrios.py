@@ -124,6 +124,28 @@ def faca():
     junta_e_cozinha("faca", p)
 
 
+def espada():
+    """Espada enferrujada (a do esqueleto): cabo na origem, lâmina para cima."""
+    m.limpar()
+    ferro = s.mat("ferro", "#77736c", 0.6, 0.25)
+    ferrugem = s.mat("ferrugem", "#5e3a26", 0.9)
+    couro = s.mat("couro", "#2e2620")
+    p = []
+    p.append(m.objeto("cabo", s.tubo([(0, 0, -0.1), (0, 0, 0.0), (0, 0, 0.08)], [0.018, 0.02, 0.019], 6, 0.08, 31), couro))
+    p.append(m.objeto("pomo", s.facetado(s.pedra(0.028, (0, 0, -0.115), (1, 1, 0.8), 32, 0.15)), ferrugem))
+    p.append(m.objeto("guarda", m.bm_caixa((0.16, 0.035, 0.03), (0, 0, 0.095)), ferrugem))
+    gume = [(-0.035, 0.0), (0.035, 0.0), (0.04, 0.2), (0.028, 0.26), (0.038, 0.32), (0.034, 0.55), (0.024, 0.6),
+            (0.03, 0.66), (0.0, 0.78), (-0.032, 0.62), (-0.036, 0.4), (-0.026, 0.36), (-0.038, 0.3)]
+    bm = m.bm_perfil(gume, 0.014)
+    m.bm_transformar(bm, Matrix.Translation((0, 0, 0.1)))
+    p.append(m.objeto("lamina", s.facetado(bm), ferro))
+    rnd = random.Random(33)
+    for i in range(4):
+        z = rnd.uniform(0.2, 0.7)
+        p.append(m.objeto("mancha", m.bm_caixa((0.05, 0.03, rnd.uniform(0.03, 0.07)), (rnd.uniform(-0.01, 0.01), 0, 0.1 + z)), ferrugem))
+    junta_e_cozinha("espada", p)
+
+
 def machado():
     ob = s.machado()  # o machado aprovado (cabo de 0 a 0,98 m)
     # pega: a mão direita fica perto do fim do cabo; o gume vira para a frente
@@ -618,7 +640,7 @@ def ovo_cozido():
 
 
 PECAS = {"bracos": lambda: (braco(1), braco(-1)), "faca": faca, "machado": machado, "lanca": lanca, "linguica": linguica,
-         "madeira": tora, "pedra": pedra_item, "madeira_refinada": tabua, "cabo": cabo, "resina": resina, "bancada": bancada, "tocha": tocha, "tocha_apagada": tocha_apagada,
+         "madeira": tora, "pedra": pedra_item, "madeira_refinada": tabua, "cabo": cabo, "resina": resina, "bancada": bancada, "tocha": tocha, "espada": espada, "tocha_apagada": tocha_apagada,
          "terra": terra, "areia": areia, "argila": argila, "carvao": carvao, "pa": pa, "picareta": picareta, "presa": presa,
           "carne_bovina": carne_bovina, "carne_frango": carne_frango, "ovo": ovo, "ninho": ninho,
          "faca_presa": faca_presa, "teia": teia, "carne_bovina_assada": carne_bovina_assada, "carne_frango_assada": carne_frango_assada,

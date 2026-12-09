@@ -14,6 +14,15 @@ const ARVORE := {
 		"soco": 0.10},
 	"investida_fatal": {"nome": "Investida fatal", "texto": "Ativa: avança uns 4,5 m; o primeiro que bater leva o dobro do dano da mão e é empurrado 2 a 3 blocos.",
 		"custo": 1, "pai": "punho_firme", "onde": Vector2(0, 2), "ativa": true, "recarga": 45.0},
+	"golpe_pesado": {"nome": "Golpe pesado", "texto": "Passiva: +5% de dano em tudo o que você bate (bichos e monstros).",
+		"custo": 1, "pai": "punho_firme", "onde": Vector2(-1, 2), "dano": 0.05},
+	# velocidade: o galho do lado da força
+	"passo_ligeiro": {"nome": "Passo ligeiro", "texto": "+5% de velocidade (andando, correndo e nadando).",
+		"custo": 1, "pai": "raiz", "onde": Vector2(1.5, 1), "velocidade": 0.05},
+	"passo_veloz": {"nome": "Passo veloz", "texto": "+10% de velocidade (soma com o Passo ligeiro).",
+		"custo": 1, "pai": "passo_ligeiro", "onde": Vector2(1.5, 2), "velocidade": 0.10},
+	"pes_de_vento": {"nome": "Pés de vento", "texto": "+15% de velocidade (com as duas de antes: 30% ao todo).",
+		"custo": 1, "pai": "passo_veloz", "onde": Vector2(1.5, 3), "velocidade": 0.15},
 }
 
 
@@ -39,6 +48,22 @@ static func desenhar_icone(c: CanvasItem, id: String, meio: Vector2, escala: flo
 			for k in 4:
 				var x := (-8 + k * 4 + 2) * escala
 				c.draw_line(meio + Vector2(x, -6 * escala), meio + Vector2(x, -1 * escala), fundo, maxf(escala, 1.0))
+		"golpe_pesado":
+			# punho com três riscos de impacto
+			c.draw_rect(Rect2(meio + Vector2(-6, -3) * escala, Vector2(12, 10) * escala), cor)
+			for k in 3:
+				var a := -2.2 + k * 0.6
+				var de := meio + Vector2(cos(a), sin(a)) * 10.0 * escala
+				c.draw_line(de, de + Vector2(cos(a), sin(a)) * 5.0 * escala, cor, 2.0 * escala)
+		"passo_ligeiro", "passo_veloz", "pes_de_vento":
+			# pegada com riscos de vento (1, 2 ou 3 riscos)
+			var riscos := {"passo_ligeiro": 1, "passo_veloz": 2, "pes_de_vento": 3}[id] as int
+			var sola := PackedVector2Array([meio + Vector2(2, -9) * escala, meio + Vector2(7, -5) * escala, meio + Vector2(6, 8) * escala,
+				meio + Vector2(1, 9) * escala, meio + Vector2(-1, 0) * escala])
+			c.draw_colored_polygon(sola, cor)
+			for k in riscos:
+				var y := (-6 + k * 6) * escala
+				c.draw_line(meio + Vector2(-12 * escala, y), meio + Vector2(-4 * escala, y), cor, 2.0 * escala)
 		"investida_fatal":
 			# seta com rastro: o avanço
 			for k in 3:

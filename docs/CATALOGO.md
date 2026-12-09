@@ -1,6 +1,6 @@
 # New Begins: bichos e itens
 
-## Catálogo do jogo (versão 0.20.0)
+## Catálogo do jogo (versão 0.21.0)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -458,6 +458,14 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 40.
 - **Onde achar:** Cai da aranha gigante quando ela morre (0 a 4).
+
+#### Espada enferrujada
+
+<img src="../arte/itens/espada.png" width="64" alt="Espada enferrujada">
+
+- Empilha até 1.
+- **Arma:** dano 14, um golpe a cada 1 s, alcance 2,6 m, corta em diagonal.
+- **Onde achar:** Às vezes cai do esqueleto que nasce com ela.
 
 #### Faca de presa
 

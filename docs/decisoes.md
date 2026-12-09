@@ -402,3 +402,20 @@ Pedido dele: natureza e clima, ações do jogador, bichos, interface e fogo; mú
 - Músicas (9): amanhecer, campos, mata profunda, noite estrelada, neve, horizonte, caverna (calmas, 2,5–3,5 min); combate e noite vermelha (em laço). As calmas tocam de vez em quando (2,5 a 6 min de silêncio entre elas), escolhidas pelo momento (manhã, mata, noite, neve, caverna, alto), sem repetir as duas últimas. Na luta entra a de combate (sai 14 s depois do último golpe); na noite vermelha, a dela. No menu toca "horizonte".
 - Opções: volume de Música, Efeitos, Ambiente e Interface (fica salvo).
 - Escolhas minhas: os instrumentos e o clima de cada faixa, os tempos de silêncio, quais sons cada bicho faz, os volumes de cada coisa.
+
+## Combate: chefes, variantes, armas nos bichos e habilidades novas (Cb 0.21.0, 9/dez/2026)
+
+Regras dele:
+- Chefe: todo bicho agressivo pode nascer chefe. Chance de 1% + 0,25% por nível de perigo da região. 2 a 3 vezes maior e 2 a 5 vezes a vida (por cima do nível, que já aumenta).
+- Variante: qualquer bicho (chefe também), 5%. Um atributo (velocidade, força, vida ou resistência) multiplicado por um sorteio igual de 0,5 a 10. Cor diferente. Elementais ficam para depois.
+- Armas: categoria que qualquer bicho pode ter; por agora só o esqueleto: faca, machado, pá ou espada. Ao morrer, chance de 0 a 25% de soltar a arma.
+- Habilidades: galho novo de velocidade ao lado da força (Passo ligeiro +5%, Passo veloz +10%, Pés de vento +15%, somando até 30%); Golpe pesado (+5% de dano, passiva), filho do Punho firme, do lado da Investida.
+
+Escolhas minhas:
+- Cor da variante pelo atributo: amarelo velocidade, vermelho força, verde vida, azul resistência. Resistência divide o dano que o bicho leva.
+- Esqueleto nasce armado 35% das vezes; a chance de soltar a arma (0 a 25%) é sorteada quando ele nasce. A arma soma metade do dano dela no golpe do esqueleto. O esqueleto sem arma bate com a mão (o modelo não tem mais a espada fixa).
+- Espada enferrujada virou item (dano 14), só cai do esqueleto.
+- O chefe tem o dano normal da espécie (só tamanho e vida mudam), e dá mais experiência porque a experiência segue a vida.
+- Barra do chefe no topo da tela quando ele está a menos de 45 m (nome, variante e nível).
+- O +5% de dano vale para o dano em bichos e monstros.
+- Bichos mansos guardados (que somem de perto) voltam com o nível, a variante e a arma.

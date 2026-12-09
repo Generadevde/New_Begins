@@ -478,6 +478,30 @@ def mirante():
     return m.juntar("mirante", partes)
 
 
+# ---------------------------------------------------------------- muda (árvore pequena plantada) e muda seca
+def muda(seca=False):
+    m.limpar()
+    caule = s.mat("caule", "#6b5a3e" if seca else "#4f4030")
+    terra = s.mat("terra", "#4a3a2c")
+    folhas = [s.mat("f%d" % i, c, 0.95) for i, c in enumerate(["#7a6440", "#8a7048", "#5e4c34"] if seca else ["#3d5a2e", "#4a6b35", "#34502a"])]
+    partes = []
+    partes.append(m.objeto("monte", s.facetado(s.pedra(0.2, (0, 0, -0.04), (1.3, 1.3, 0.35), 900, 0.15)), terra))
+    pts = s.caminho((0, 0, 0), (0.05, 0.02, 1), 0.55, 4, 0.12 if not seca else 0.3, 901)
+    partes.append(m.objeto("caule", s.tubo(pts, [0.025, 0.02, 0.016, 0.012, 0.008], 5, 0.1, 902), caule))
+    rnd = random.Random(903)
+    for i in range(6 if not seca else 3):
+        k = rnd.randint(1, len(pts) - 1)
+        a = i * 6.28 / 6 + rnd.uniform(-0.3, 0.3)
+        c = pts[k] + Vector((math.cos(a) * 0.09, math.sin(a) * 0.09, 0.02))
+        bm = s.pedra(0.07 if not seca else 0.05, c, (1.4, 0.7, 0.25) if not seca else (1.2, 0.6, 0.2), 910 + i, 0.15)
+        m.bm_transformar(bm, Matrix.Translation(-c))
+        m.bm_transformar(bm, Matrix.Rotation(a, 4, "Z"))
+        m.bm_transformar(bm, Matrix.Rotation(-0.5 if seca else 0.35, 4, "Y"))
+        m.bm_transformar(bm, Matrix.Translation(c))
+        partes.append(m.objeto("folha", s.facetado(bm), folhas[i % 3]))
+    return m.juntar("muda_seca" if seca else "muda", partes)
+
+
 PECAS = {
     # nome: (função, altura em metros, fica no chão)
     "carvalho": (carvalho, 11.0),
@@ -494,6 +518,8 @@ PECAS = {
     "arvore_ancia": (arvore_ancia, 30.0),
     "arco_de_pedra": (arco_de_pedra, None),
     "mirante": (mirante, None),
+    "muda": (muda, None),
+    "muda_seca": (lambda: muda(True), None),
 }
 
 if __name__ == "__main__":

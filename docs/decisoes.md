@@ -381,3 +381,14 @@ Pedido dele: chuva, tempestades, vento e fenômenos; clima por lugar; raio machu
 - Chuva no fogo: a tocha fincada no tempo apaga (ponta preta); acende de novo com o botão de usar. A fogueira no tempo gasta até 12 vezes mais rápido e apaga de vez. A tocha na mão apaga na chuva e volta a acender debaixo de teto. A fornalha não apaga.
 - Água viva: a chuva enche a água que está ao céu, devolve o nível dos lagos baixados e o rio vem com mais água.
 - Escolhas minhas: tamanho e velocidade das frentes; neve abaixo da temperatura 0,33; raio a cada 3–14 s na tempestade, a 30–170 m; dano do raio 15–45; tocha apaga com ~4 s de chuva; a tocha na mão volta sozinha debaixo de teto; a fogueira não volta.
+
+## Clima, parte 2: fenômenos (Ex 0.19.0, 8/dez/2026)
+
+- Arco-íris: depois de chuva forte, quando ela para e o sol aparece (nem alto nem baixo demais), do lado oposto ao sol; com o segundo arco, mais fraco. Some em umas horas.
+- Neblina de manhã nos vales: a neblina rasteira do amanhecer junta mais grossa onde é mais baixo que o jogador e vem mais forte depois de chuva.
+- Estrelas cadentes: de noite, céu limpo, de vez em quando uma risca o céu.
+- Furacão (tornado): nasce raro na tempestade forte (8% por hora de jogo), longe, e anda pelo mundo uns minutos. Funil de nuvem girando e serpenteando, poeira no pé, detritos voando. Até ~14 m: árvores tombam, construções arrebentam, bichos se machucam; até ~32 m: o jogador é puxado, gira e é jogado para o alto (e se machuca perto do centro). O vento dele se sente a 220 m. Itens no chão voam.
+- Tsunami: raro (2,5% por dia) e só com mar a menos de 600 m: a terra treme (a tela balança), depois vem do mar uma muralha de água de ~11 m com crista de espuma; ela entra na terra até ~10 m de altura e perde força. Na frente dela: o jogador é arrastado e se machuca, construções baixas arrebentam, itens são levados.
+- Mudas: ao cortar árvore, às vezes sai uma muda. Planta-se na terra (grama ou terra). Ela cresce com água — chuva em cima ou rio/lago a 3 m — e em uns 3 dias vira árvore (que dá 3–5 madeiras e às vezes muda). Sem água por um dia e meio, seca.
+- Modo dev (F9): botões de tempo — Natural, Chuva, Tempestade, Neve, Furacão, Tsunami, Arco-íris.
+- Escolhas minhas: as chances do furacão e do tsunami, os tamanhos, os danos, os 3 dias da muda e o dia e meio para secar; a muda vira um carvalho.

@@ -67,6 +67,15 @@ func preparar(o_ceu: Ceu) -> void:
 		botao.focus_mode = Control.FOCUS_NONE
 		botao.pressed.connect(_pular.bind(periodo[1]))
 		linha.add_child(botao)
+	# o tempo (clima): forçar aqui, chamar furacão e tsunami
+	var tempo := HBoxContainer.new()
+	coluna.add_child(tempo)
+	for coisa in [["Natural", -1.0], ["Chuva", 0.6], ["Tempestade", 1.0], ["Neve", 0.7], ["Furacão", -2.0], ["Tsunami", -3.0], ["Arco-íris", -4.0]]:
+		var b := Button.new()
+		b.text = coisa[0]
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_tempo.bind(coisa[0], coisa[1]))
+		tempo.add_child(b)
 	_parar = CheckButton.new()
 	_parar.text = "Relógio parado"
 	_parar.focus_mode = Control.FOCUS_NONE
@@ -105,6 +114,26 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 	elif tecla == KEY_F9:
 		aberto = not aberto
 		_painel.visible = aberto
+
+
+func _tempo(nome: String, valor: float) -> void:
+	var clima := ceu.clima
+	if clima == null:
+		return
+	match nome:
+		"Furacão":
+			clima.chamar_furacao()
+		"Tsunami":
+			if clima.chamar_tsunami() == null:
+				_texto.text = "Sem mar perto para o tsunami"
+				_aviso = 2.5
+		"Arco-íris":
+			clima.forcar(-1.0)
+			clima.set("_choveu", 1.0)
+		"Neve":
+			clima.forcar(valor, true)
+		_:
+			clima.forcar(valor)
 
 
 func _pular(hora: float) -> void:

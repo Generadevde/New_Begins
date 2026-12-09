@@ -50,7 +50,9 @@ static func _textura() -> ImageTexture:
 func _process(delta: float) -> void:
 	if ceu == null or jogador == null:
 		return
-	_forca = move_toward(_forca, ceu.neblina_da_manha * (1.0 - ceu.coberto), delta * 0.2)
+	# depois da chuva a neblina da manhã vem mais forte
+	var umida := 1.0 + (ceu.clima.molhado * 0.8 if ceu.clima != null else 0.0)
+	_forca = move_toward(_forca, minf(ceu.neblina_da_manha * umida, 1.5) * (1.0 - ceu.coberto), delta * 0.2)
 	var ligado := _forca > 0.01
 	var centro := jogador.global_position
 	var cima := centro.normalized()
@@ -66,7 +68,10 @@ func _process(delta: float) -> void:
 		if not s.has_meta("posta") or fora.length() > RAIO:
 			_por(s, centro, base, s.has_meta("posta"))
 		var longe := (s.global_position - centro).length()
-		cor.a = _forca * 0.32 * smoothstep(RAIO, RAIO * 0.6, longe) * smoothstep(2.0, 9.0, longe)
+		# nos vales (mais baixo que o jogador) ela junta mais grossa; no alto quase some
+		var desnivel := float(s.get_meta("alt", 0.0)) - (centro.length() - planeta.raio)
+		var vale := clampf(1.0 - desnivel / 12.0, 0.35, 1.8)
+		cor.a = minf(_forca * 0.32 * vale, 0.7) * smoothstep(RAIO, RAIO * 0.6, longe) * smoothstep(2.0, 9.0, longe)
 		s.modulate = cor
 
 
@@ -79,5 +84,6 @@ func _por(s: Sprite3D, centro: Vector3, base: Basis, na_borda: bool) -> void:
 	var d := ponto.normalized()
 	var alt := Subsolo.topo_em_blocos(maxf(planeta.gerador.altitude(d), 0.0))
 	var tamanho := randf_range(TAMANHO.x, TAMANHO.y)
+	s.set_meta("alt", alt)
 	s.pixel_size = tamanho / 64.0
 	s.global_transform = Transform3D(base, d * (planeta.raio + alt + tamanho * 0.12))

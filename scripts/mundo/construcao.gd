@@ -52,6 +52,10 @@ const TIPOS := {
 	# fornalha: um bloco de pedra que assa (25% mais rápido) queimando combustível
 	"fornalha": {"modelo": "res://modelos/pecas/fornalha.glb", "grupo": "peca_bloco", "item": "fornalha", "vida": 150.0, "encaixe": "bloco",
 		"fogo": "res://modelos/pecas/fornalha_fogo.glb", "assa": {"velocidade": 1.0 / 0.75, "combustivel": true}},
+	# muda: plantada na terra; com água (chuva ou rio/lago perto) cresce até
+	# virar árvore em uns 3 dias; sem água por um dia e meio, seca
+	"muda": {"modelo": "res://modelos/flora/muda.glb", "grupo": "muda", "item": "muda", "vida": 3.0, "fina": true,
+		"precisa_terra": true, "caixa": [Vector3(0.3, 0.6, 0.3), Vector3(0, 0.3, 0)]},
 	# fogueira: solta no chão, ilumina e assa por um dia e uma noite; depois desmancha
 	"fogueira": {"modelo": "res://modelos/pecas/fogueira.glb", "grupo": "fogueira", "item": "", "vida": 10.0,
 		"luz": {"raio": 18.0, "forca": 1.0}, "chama": 0.5, "caixa": [Vector3(0.9, 0.3, 0.9), Vector3(0, 0.15, 0)],
@@ -163,6 +167,12 @@ func preparar(o_tipo: String, lugar: Transform3D, a_grade := Transform3D.IDENTIT
 	global_transform = lugar
 	if tipo == "tocha" and bool(extra.get("apagada", false)):
 		apagar.call_deferred()
+	if tipo == "muda":
+		var mu: Array = extra.get("muda", [0.0, 1.0, false])
+		crescimento = float(mu[0])
+		agua = float(mu[1])
+		seca = bool(mu[2])
+		_mostrar_muda.call_deferred()
 
 
 ## A tocha apaga (chuva): sem luz, sem faísca, a ponta preta.
@@ -231,6 +241,77 @@ func _chuva_no_fogo(delta: float) -> void:
 
 
 var _tempo_na_chuva := 0.0
+
+## --- muda ---
+const HORAS_PARA_CRESCER := 72.0  ## horas do jogo com água até virar árvore
+const HORAS_SEM_AGUA := 36.0  ## horas sem água até secar
+var crescimento := 0.0  ## 0 muda, 1 árvore
+var agua := 1.0  ## 1 = acabou de chover/está do lado da água; 0 = seca
+var seca := false
+var _conferir_muda := 0.0
+var _estagio := -1
+
+
+## A muda: bebe a chuva e a água perto, cresce, ou seca.
+func _crescer(delta: float) -> void:
+	_conferir_muda -= delta
+	if _conferir_muda > 0.0 or seca:
+		return
+	_conferir_muda = 2.0
+	var horas := 2.0 * 24.0 / Ceu.DURACAO_DO_DIA  # horas do jogo que passaram
+	var clima := get_tree().get_first_node_in_group("clima") as Clima
+	var molhou := clima != null and clima.chovendo_em(global_position + global_basis.y * 0.5) > 0.1
+	if not molhou:
+		var planeta := get_tree().get_first_node_in_group("planeta") as Planeta
+		if planeta != null:
+			for k in 4:
+				var lado := global_basis.x.rotated(global_basis.y, k * PI / 2.0) * 3.0
+				if planeta.agua_em(global_position + lado - global_basis.y * 0.3) > -INF:
+					molhou = true
+					break
+	if molhou:
+		agua = 1.0
+	else:
+		agua = maxf(agua - horas / HORAS_SEM_AGUA, 0.0)
+	if agua > 0.0:
+		crescimento = minf(crescimento + horas / HORAS_PARA_CRESCER, 1.0)
+	else:
+		seca = true
+	_mostrar_muda()
+
+
+## O visual da muda pelo tamanho: muda, muda grande, arvorezinha, árvore.
+func _mostrar_muda() -> void:
+	var estagio := 4 if seca else (0 if crescimento < 0.2 else (1 if crescimento < 0.45 else (2 if crescimento < 1.0 else 3)))
+	if estagio == _estagio:
+		if estagio == 2 and _visual != null:
+			_visual.scale = Vector3.ONE * lerpf(0.25, 0.7, (crescimento - 0.45) / 0.55)
+		return
+	_estagio = estagio
+	match estagio:
+		0, 1:
+			_trocar_visual("res://modelos/flora/muda.glb")
+			_visual.scale = Vector3.ONE * (1.0 if estagio == 0 else 2.2)
+		2, 3:
+			_trocar_visual("res://modelos/flora/carvalho.glb")
+			_visual.scale = Vector3.ONE * (0.8 if estagio == 3 else lerpf(0.25, 0.7, (crescimento - 0.45) / 0.55))
+		4:
+			_trocar_visual("res://modelos/flora/muda_seca.glb")
+	for no in _visual.find_children("*", "GeometryInstance3D", true, false):
+		(no as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# árvore crescida tem tronco de verdade (esbarra) e aguenta mais golpe
+	if estagio == 3:
+		vida = maxf(vida, 60.0)
+		var corpo := get_node_or_null("Corpo") as StaticBody3D
+		if corpo != null:
+			corpo.collision_layer = Jogador.CAMADA_DO_MUNDO
+			for f in corpo.get_children():
+				if f is CollisionShape3D:
+					var cil := CylinderShape3D.new()
+					cil.radius = 0.4
+					cil.height = 4.0
+					(f as CollisionShape3D).shape = cil
+					(f as CollisionShape3D).position = Vector3(0, 2.0, 0)
 
 
 static func tocha_apagada_na_mira(no: Node3D, origem: Vector3, frente: Vector3) -> Construcao:
@@ -360,8 +441,10 @@ func _preparar_fogo(dados: Dictionary, extra: Dictionary) -> void:
 func _process(_delta: float) -> void:
 	if tipo == "tocha" or tipo == "fogueira":
 		_chuva_no_fogo(_delta)
+	if tipo == "muda":
+		_crescer(_delta)
 	if assador == null:
-		if tipo != "tocha":
+		if tipo != "tocha" and tipo != "muda":
 			set_process(false)
 		return
 	var aceso := assador.aceso()
@@ -537,6 +620,17 @@ func receber_golpe(dano: float, devolve := true) -> void:
 	if vida > 0.0:
 		return
 	var item: String = TIPOS[tipo].get("item", "")
+	if tipo == "muda":
+		# árvore plantada dá madeira (e às vezes muda); muda seca não dá nada
+		if fauna != null and not seca:
+			if crescimento >= 1.0:
+				fauna.soltar_item("madeira", global_position + global_basis.y * 1.0, randi_range(3, 5))
+				if randf() < 0.6:
+					fauna.soltar_item("muda", global_position + global_basis.y * 1.0, 1)
+			else:
+				fauna.soltar_item("muda", global_position + global_basis.y * 0.4, 1)
+		queue_free()
+		return
 	if devolve and not item.is_empty() and fauna != null:
 		fauna.soltar_item(item, global_position + global_basis.y * 0.6, 1)
 	if assador != null and fauna != null:
@@ -562,6 +656,8 @@ func para_salvar() -> Dictionary:
 		d["usos"] = _usos
 	if apagada:
 		d["apagada"] = true
+	if tipo == "muda":
+		d["muda"] = [crescimento, agua, seca]
 	return d
 
 
@@ -607,7 +703,14 @@ static func lugar(o_tipo: String, arvore: SceneTree, ponto: Vector3, normal: Vec
 		# solto no chão, de frente para quem constrói
 		var de_frente := -rente
 		var t := Transform3D(Basis(cima.cross(de_frente).normalized(), cima, de_frente), ponto)
-		return {"lugar": t, "grade": Transform3D.IDENTITY, "valido": normal.dot(cima) > 0.5}
+		var valido := normal.dot(cima) > 0.5
+		if valido and dados.get("precisa_terra", false):
+			# muda: só pega na terra (grama ou terra)
+			var sub := arvore.get_first_node_in_group("subsolo") as Subsolo
+			if sub != null:
+				var m := sub.material_do_bloco(sub.id_de(ponto - cima * 0.3))
+				valido = m == Subsolo.Mat.SUPERFICIE or m == Subsolo.Mat.TERRA
+		return {"lugar": t, "grade": Transform3D.IDENTITY, "valido": valido}
 	var ref := _peca_perto(arvore, ponto, 7.0)
 	var grade_da_vez: Transform3D
 	if ref != null:

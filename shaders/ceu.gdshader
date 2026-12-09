@@ -16,6 +16,16 @@ uniform vec3 cor_da_neblina : source_color = vec3(0.8);
 uniform float vermelha = 0.0;  // noite vermelha: a lua cor de sangue
 uniform float fechado = 0.0;  // céu fechado de chuva: some o sol, a lua e as estrelas
 uniform float relampago = 0.0;  // o clarão do raio
+uniform float arco_iris = 0.0;  // depois da chuva, com o sol baixo atrás de quem olha
+uniform vec3 meteoro_de = vec3(0.0, 1.0, 0.0);  // estrela cadente: de onde
+uniform vec3 meteoro_ate = vec3(0.0, 1.0, 0.0);  // para onde
+uniform float meteoro_t = -1.0;  // 0 a 1 enquanto cai; < 0 nenhuma
+
+// As cores do arco-íris, de fora (vermelho) para dentro (violeta).
+vec3 espectro(float t) {
+	vec3 c = clamp(abs(mod(t * 0.8 * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+	return c;
+}
 
 const float RAIO_SOL = 0.055;
 const float RAIO_LUA = 0.07;
@@ -95,5 +105,33 @@ void sky() {
 		cor += mix(vec3(0.6, 0.65, 0.8), vec3(1.0, 0.15, 0.08) * 2.2, vermelha) * exp(-a_lua * 8.0) * 0.16 * acima * (1.0 - smoothstep(-0.1, 0.1, alt_sol));
 	}
 	cor += vec3(0.55, 0.6, 0.75) * relampago * (0.5 + 0.5 * max(h, 0.0));
+	if (h > 0.0) {
+		// arco-íris: um anel de 42 graus em volta do ponto oposto ao sol (e o
+		// segundo, mais fraco e com as cores trocadas, a 51 graus)
+		if (arco_iris > 0.001) {
+			float a = acos(clamp(dot(olhar, -sol), -1.0, 1.0));
+			float t1 = (0.733 + 0.03 - a) / 0.06;
+			float t2 = (a - (0.89 - 0.04)) / 0.08;
+			float pe = smoothstep(0.0, 0.12, h);
+			if (t1 > 0.0 && t1 < 1.0) {
+				cor += espectro(t1) * arco_iris * 0.22 * sin(t1 * 3.14159) * pe;
+			}
+			if (t2 > 0.0 && t2 < 1.0) {
+				cor += espectro(t2) * arco_iris * 0.08 * sin(t2 * 3.14159) * pe;
+			}
+			// dentro do arco o céu é um pouco mais claro
+			cor += vec3(0.04) * arco_iris * smoothstep(0.75, 0.55, a) * pe;
+		}
+		// estrela cadente: uma cabeça clara e um rastro que some
+		if (meteoro_t >= 0.0) {
+			vec3 d = meteoro_ate - meteoro_de;
+			float s = clamp(dot(olhar - meteoro_de, d) / dot(d, d), 0.0, 1.0);
+			float dist = length(olhar - (meteoro_de + d * s));
+			float rastro = 1.0 - clamp((meteoro_t - s) / 0.35, 0.0, 1.0);
+			float vale = step(s, meteoro_t) * rastro * rastro;
+			float some = 1.0 - smoothstep(0.75, 1.0, meteoro_t);
+			cor += vec3(0.85, 0.9, 1.0) * exp(-dist * dist / 0.00003) * vale * some * 1.6 * (1.0 - fechado);
+		}
+	}
 	COLOR = cor;
 }

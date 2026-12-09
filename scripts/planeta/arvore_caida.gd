@@ -145,6 +145,9 @@ func receber_golpe(dano: float, _de_onde: Vector3) -> void:
 	if vida <= 0.0:
 		while _madeira_solta < _madeira_total:
 			_soltar_madeira()
+		# às vezes sai uma muda para plantar
+		if randf() < 0.4 and planeta.fauna != null:
+			planeta.fauna.soltar_item("muda", _base + _cima * 1.0, 1)
 		queue_free()
 
 

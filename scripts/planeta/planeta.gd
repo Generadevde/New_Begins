@@ -56,6 +56,7 @@ var _finos := {}  ## pedaços do nível mais fino carregados, pela chave
 
 
 func preparar(semente: int) -> void:
+	add_to_group("planeta")
 	gerador = GeradorDoPlaneta.new(semente)
 	_criar_material()
 	_criar_mar()

@@ -37,6 +37,8 @@ var molhado := 0.0  ## o chão em volta (seca devagar)
 var neve_no_chao := 0.0
 var cheia := 0.0  ## metros que rios e lagos subiram
 var clarao := 0.0  ## o relâmpago (some rápido)
+var arco_iris := 0.0  ## depois da chuva, com sol
+var _choveu := 0.0  ## choveu forte há pouco (vai esquecendo em umas horas)
 
 var _frentes: FastNoiseLite
 var _miudo: FastNoiseLite
@@ -58,6 +60,11 @@ var _neve_forcada := false
 var _forcado := -1.0  ## modo dev/teste: força a chuva aqui (0 a 1); -1 = natural
 
 signal raio_caiu(ponto: Vector3)
+
+const CHANCE_DE_FURACAO := 0.08  ## por hora do jogo, na tempestade forte
+const CHANCE_DE_TSUNAMI := 0.025  ## por dia, perto do mar
+var _hora_conferida := -1
+var _dia_conferido := -1
 
 
 func _ready() -> void:
@@ -174,6 +181,15 @@ func _process(delta: float) -> void:
 	direcao_do_vento = (base.x * cos(giro) + base.z * sin(giro)).normalized()
 	var rajada := 0.5 + 0.5 * _rajada.get_noise_1d(_tempo_real * 0.35)
 	var alvo_vento := (0.55 + 0.5 * nuvens_aqui + 1.5 * tempestade_aqui) * (0.75 + 0.5 * rajada)
+	# perto do furacão o vento é de arrancar (e sopra em volta dele)
+	for f in get_tree().get_nodes_in_group("furacao"):
+		var fu := f as Furacao
+		var v := fu.vento_em(jogador.global_position)
+		if v > 0.0:
+			alvo_vento = maxf(alvo_vento, 1.2 + 2.3 * v)
+			var fora := jogador.global_position - fu.global_position
+			var gira := aqui.cross(fora.normalized())
+			direcao_do_vento = direcao_do_vento.lerp(gira, v).normalized()
 	vento_aqui = move_toward(vento_aqui, alvo_vento, delta * 0.5)
 	var vento_visto := vento_aqui * (1.0 - ceu.vermelha)  # a noite vermelha para o vento
 	# o chão molha rápido e seca devagar; a neve acumula e derrete no calor
@@ -186,6 +202,14 @@ func _process(delta: float) -> void:
 		neve_no_chao = move_toward(neve_no_chao, 0.0, delta * 0.004 * (1.0 + ceu.luz_do_dia()))
 	cheia = move_toward(cheia, chuva_aqui * 0.45, delta * (0.004 if chuva_aqui * 0.45 > cheia else 0.0015))
 	clarao = move_toward(clarao, 0.0, delta * 3.5)
+	# arco-íris: depois de chuva forte, quando ela para e o sol aparece
+	if chuva_aqui > 0.35 and not neve_aqui:
+		_choveu = 1.0
+	else:
+		_choveu = move_toward(_choveu, 0.0, delta * 24.0 / Ceu.DURACAO_DO_DIA / 2.5)
+	var sol_alt := ceu.direcao_do_sol().dot(aqui)
+	var pode := _choveu > 0.0 and chuva_aqui < 0.12 and nuvens_aqui < 0.85 and sol_alt > 0.05 and sol_alt < 0.65 and not sob_teto
+	arco_iris = move_toward(arco_iris, _choveu if pode else 0.0, delta * 0.12)
 	RenderingServer.global_shader_parameter_set("forca_do_vento", vento_visto)
 	RenderingServer.global_shader_parameter_set("direcao_do_vento", direcao_do_vento)
 	RenderingServer.global_shader_parameter_set("molhado", molhado)
@@ -198,11 +222,47 @@ func _process(delta: float) -> void:
 		var cam := get_viewport().get_camera_3d()
 		if cam != null:
 			sob_teto = not no_tempo(cam.global_position) or ceu.coberto > 0.5
+	_eventos()
 	_mexer_caixa(delta, vento_visto)
 	_raios(delta)
 	_empurrar(delta, vento_visto)
 	if planeta != null and planeta.subsolo != null and planeta.subsolo.agua_viva != null:
 		planeta.subsolo.agua_viva.chuva = chuva_aqui if not neve_aqui else 0.0
+
+
+# --- furacão e tsunami --------------------------------------------------------------
+
+## Raros: o furacão nasce na tempestade forte; o tsunami, perto do mar.
+func _eventos() -> void:
+	var hora := int(horas())
+	if hora != _hora_conferida:
+		_hora_conferida = hora
+		if tempestade_aqui > 0.6 and not neve_aqui and get_tree().get_nodes_in_group("furacao").is_empty() and randf() < CHANCE_DE_FURACAO:
+			chamar_furacao()
+	if ceu.dias != _dia_conferido:
+		var era := _dia_conferido
+		_dia_conferido = ceu.dias
+		if era >= 0 and get_tree().get_nodes_in_group("tsunami").is_empty() and randf() < CHANCE_DE_TSUNAMI:
+			chamar_tsunami()
+
+
+## Um furacão nasce longe e vem andando, passando perto do jogador.
+func chamar_furacao() -> Furacao:
+	var cima := jogador.cima()
+	var base := Planeta.base_local(cima)
+	var ang := randf() * TAU
+	var lado := base.x * cos(ang) + base.z * sin(ang)
+	var onde := jogador.global_position + lado * randf_range(260.0, 360.0)
+	var alvo := jogador.global_position + base.x.rotated(cima, randf() * TAU) * randf_range(0.0, 60.0)
+	var f := Furacao.new()
+	f.name = "Furacao"
+	get_parent().add_child(f)
+	f.preparar(planeta, jogador, self, onde, (alvo - onde).normalized())
+	return f
+
+
+func chamar_tsunami() -> Tsunami:
+	return Tsunami.comecar(get_parent(), planeta, jogador)
 
 
 # --- os pingos, os flocos e as folhas ---------------------------------------------

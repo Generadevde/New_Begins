@@ -64,7 +64,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.18.0)
+## Catálogo do jogo (versão 0.19.0)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -317,6 +317,13 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 - Empilha até 20.
 - **Criação:** 1 Madeira refinada → 4 Cabo de madeira.
 - **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Teto de madeira, Fogueira, Cerca de madeira, Porteira de madeira, Machado de pedra, Lança.
+
+#### Muda de árvore
+
+<img src="arte/itens/muda.png" width="64" alt="Muda de árvore">
+
+- Empilha até 10; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Onde achar:** Às vezes, ao cortar uma árvore. Plante na terra: cresce com chuva ou perto de água; sem água, seca.
 
 #### Resina vegetal
 

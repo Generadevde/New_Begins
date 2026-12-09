@@ -53,6 +53,8 @@ const DADOS := {
 		"modelo": "res://modelos/itens/madeira_refinada.glb", "na_mao": {"giro": Vector3(-20, 0, 0)}},
 	"cabo": {"nome": "Cabo de madeira", "icone": "res://arte/itens/cabo.png", "pilha": 20,
 		"modelo": "res://modelos/itens/cabo.glb", "na_mao": {"giro": Vector3(-30, 0, 0)}},
+	"muda": {"nome": "Muda de árvore", "icone": "res://arte/itens/muda.png", "de_onde": "Às vezes, ao cortar uma árvore. Plante na terra: cresce com chuva ou perto de água; sem água, seca.",
+		"pilha": 10, "constroi": "muda", "modelo": "res://modelos/flora/muda.glb", "na_mao": {"giro": Vector3(0, 0, 0), "escala": 0.6}},
 	"resina": {"nome": "Resina vegetal", "icone": "res://arte/itens/resina.png", "de_onde": "Quebrando os arbustos (2 a 4 por arbusto).", "pilha": 20, "queima": 30.0,
 		"modelo": "res://modelos/itens/resina.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.045, 0.01)}},
 	"faca": {"nome": "Faca simples", "icone": "res://arte/itens/faca.png", "pilha": 1,

@@ -39,6 +39,8 @@ var _nuvens: Array[MeshInstance3D] = []
 var _cortinas: Array[MeshInstance3D] = []
 var _escala_das_nuvens: Array[float] = []
 var _material_cortina: ShaderMaterial
+var _meteoro_t := -1.0
+var _proximo_meteoro := 20.0 if not OS.has_environment("NB_METEORO") else 3.0
 
 var _ambiente: Environment
 var _material_ceu: ShaderMaterial
@@ -105,7 +107,9 @@ func _process(delta: float) -> void:
 	vermelha = move_toward(vermelha, 1.0 if noite_vermelha else 0.0, delta * 0.08)
 	var vento := clima.vento_aqui if clima != null else 1.0
 	_roda_de_nuvens.rotate_y(delta * 0.004 * (20.0 if acelerado else 1.0) * (1.0 - vermelha) * (0.6 + vento))
+	_estrelas_cadentes(delta)
 	if clima != null:
+		_material_ceu.set_shader_parameter("arco_iris", clima.arco_iris)
 		# o relâmpago acende o céu e as nuvens na hora (não espera o _atualizar)
 		_material_ceu.set_shader_parameter("relampago", clima.clarao)
 		_material_nuvem.set_shader_parameter("clarao", clima.clarao)
@@ -231,6 +235,38 @@ func _atualizar() -> void:
 	_material_cortina.set_shader_parameter("luz", clampf(luz_do_dia() + 0.1, 0.1, 1.0))
 	_material_cortina.set_shader_parameter("cor", cinza.lerp(Color(0.45, 0.5, 0.58), 0.5))
 	_tempo_das_nuvens()
+
+
+## De noite, com céu limpo, de vez em quando uma estrela cadente risca o céu.
+func _estrelas_cadentes(delta: float) -> void:
+	if _meteoro_t >= 0.0:
+		_meteoro_t += delta / 0.9
+		if _meteoro_t > 1.0:
+			_meteoro_t = -1.0
+		_material_ceu.set_shader_parameter("meteoro_t", _meteoro_t)
+		return
+	if atual.estrelas < 0.3 or (clima != null and clima.nuvens_aqui > 0.8):
+		return
+	_proximo_meteoro -= delta
+	if _proximo_meteoro > 0.0:
+		return
+	_proximo_meteoro = randf_range(12.0, 45.0) if not OS.has_environment("NB_METEORO") else 2.0
+	# nasce alto no céu e cai inclinada
+	var giro := randf() * TAU
+	var de := Vector3(cos(giro) * 0.6, randf_range(0.55, 0.85), sin(giro) * 0.6).normalized()
+	var rumo := Vector3(-sin(giro), -randf_range(0.25, 0.6), cos(giro)) * (1.0 if randf() < 0.5 else -1.0)
+	var ate := (de + rumo.normalized() * randf_range(0.18, 0.35)).normalized()
+	var de_mundo := (global_basis * de).normalized()
+	var ate_mundo := (global_basis * ate).normalized()
+	if OS.has_environment("NB_METEORO") and get_viewport().get_camera_3d() != null:
+		var olho := -get_viewport().get_camera_3d().global_basis.z
+		de_mundo = (olho + get_viewport().get_camera_3d().global_basis.x * 0.15 + get_viewport().get_camera_3d().global_basis.y * 0.1).normalized()
+		ate_mundo = (olho - get_viewport().get_camera_3d().global_basis.x * 0.15 - get_viewport().get_camera_3d().global_basis.y * 0.05).normalized()
+	_material_ceu.set_shader_parameter("meteoro_de", de_mundo)
+	_material_ceu.set_shader_parameter("meteoro_ate", ate_mundo)
+	_meteoro_t = 0.0
+	if OS.has_environment("NB_METEORO"):
+		print("METEORO NASCEU")
 
 
 ## Cada nuvem toma o tempo do lugar embaixo dela: some no céu limpo, cresce e

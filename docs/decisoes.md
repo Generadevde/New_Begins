@@ -590,3 +590,7 @@ Escolhas minhas:
 - Arte: modelos novos de enxofre, sílex, pólvora (saquinho e montinho no chão), isqueiro, maçã, laranja, macieira, laranjeira, árvore seca, pinheiro seco, troll e os 6 coelhanos (macho e fêmea de cada ofício).
 
 Correção dele (junto): o golpe do jogador não atravessa mais parede, bloco nem construção (precisa enxergar o meio do corpo ou a cabeça do bicho).
+
+### Correção dele (Ex 0.28.1)
+
+- Com chuva a água viva ficava mexendo e abrindo buracos, o jogo travava em cima de represa e a vila dos coelhanos alagava. Causa: a chuva acordava toda a água viva e jogava água em cima dela sem parar (transbordava). Agora a chuva só enche o que foi cavado e aberto para o céu, até a boca do buraco (nunca transborda), devagar: ~0,006 bloco por segundo por célula com chuva forte. Os lagos que baixaram enchem de volta até o nível de antes (não passam). O laguinho da vila fica cheio, sem alagar.

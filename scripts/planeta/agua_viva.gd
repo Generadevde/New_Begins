@@ -213,7 +213,7 @@ const ENCHER_A_CADA := 3.0  ## segundos entre uma olhada e outra
 const CHUVA_ENCHE := 0.006  ## blocos de água por segundo num buraco com chuva forte (devagar; a água viva ainda ganha a chuva que cai nela)
 const SECA_POR_SEGUNDO := 0.006  ## água rasa que o sol seca por segundo
 const FUNDA_FICA := 1.5  ## com tanto de água na coluna (ou mais), vira lago e não seca
-const BURACOS_PERTO := 2  ## pedaços de trabalho (16 m) em volta do jogador olhados
+const BURACOS_PERTO := 1  ## pedaços de trabalho (16 m) em volta do jogador olhados
 var _encher := ENCHER_A_CADA
 var _chuva_pos := {}  ## células que a chuva encheu (só essas secam)
 
@@ -229,7 +229,9 @@ func _buracos_perto(foco: Vector3) -> Array:
 			for dz in range(-BURACOS_PERTO, BURACOS_PERTO + 1):
 				var ed: Dictionary = edicoes.get(b0 + Vector3i(dx, dy, dz), {})
 				for id: Vector4i in ed:
-					if int(ed[id]) != 0 or lista.size() > 80:
+					if lista.size() >= 40:
+						return lista
+					if int(ed[id]) != 0:
 						continue
 					if subsolo.macico(id) or not subsolo.macico(subsolo.vizinho(id, Subsolo.LADOS[5])):
 						continue
@@ -252,6 +254,10 @@ func _chuva_nos_buracos() -> void:
 		return
 	var foco := planeta.foco
 	if chuva > 0.15:
+		# os lagos que baixaram enchem de volta, devagar (até o nível de antes)
+		for chave: Vector3i in lagos.keys():
+			var teto := float(_nivel_original.get(chave, lagos[chave]))
+			lagos[chave] = minf(float(lagos[chave]) + chuva * 0.012 * ENCHER_A_CADA, teto)
 		var mudou := false
 		for id: Vector4i in _buracos_perto(foco):
 			var col := Vector3i(id.x, id.y, id.z)
@@ -263,7 +269,12 @@ func _chuva_nos_buracos() -> void:
 				alvo = subsolo.vizinho(alvo, Subsolo.LADOS[4])
 			if _macico(alvo):
 				continue
-			celulas[alvo] = float(celulas.get(alvo, 0.0)) + CHUVA_ENCHE * chuva * ENCHER_A_CADA
+			# só dentro do que foi cavado: o buraco enche até a boca e não transborda
+			if int((subsolo.call("_edicoes_do_bloco", alvo) as Dictionary).get(alvo, -1)) != 0:
+				continue
+			if float(celulas.get(alvo, 0.0)) >= 0.98:
+				continue
+			celulas[alvo] = minf(float(celulas.get(alvo, 0.0)) + CHUVA_ENCHE * chuva * ENCHER_A_CADA, 1.0)
 			_chuva_pos[alvo] = true
 			mudou = true
 		if mudou:
@@ -308,8 +319,6 @@ func _process(delta: float) -> void:
 	if _encher <= 0.0:
 		_encher = ENCHER_A_CADA
 		_chuva_nos_buracos()
-	if not acordada and chuva > 0.2 and not celulas.is_empty():
-		acordada = true  # a chuva acorda a água viva: ela vai subindo
 	if not acordada:
 		return
 	_tempo += delta
@@ -390,16 +399,9 @@ func _passo() -> float:
 			novo.erase(id)
 		else:
 			novo[id] = a
-	# a chuva cai na água que está ao céu e enche os lagos baixados de volta
-	if chuva > 0.05:
-		for id: Vector4i in novo.keys():
-			var cima := subsolo.vizinho(id, Vector4i(0, 0, 0, 1))
-			if not novo.has(cima) and not _macico(cima):
-				novo[id] = float(novo[id]) + chuva * 0.02 * PASSO
-				movido += chuva * 0.02 * PASSO
-		for chave: Vector3i in lagos.keys():
-			var teto := float(_nivel_original.get(chave, lagos[chave])) + 0.3
-			lagos[chave] = minf(float(lagos[chave]) + chuva * 0.012 * PASSO, teto)
+	# (a chuva não enche mais toda a água viva: ela enche só os buracos, em
+	# _chuva_nos_buracos, e nunca acima do chão em volta; antes ela fazia o
+	# laguinho da vila e as represas transbordarem e pesava o jogo)
 	# a beira dá água: o mar sem fim, o rio com a vazão dele, o lago perdendo nível
 	for v: Vector4i in fontes:
 		var f: Array = fontes[v]

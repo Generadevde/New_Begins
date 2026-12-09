@@ -15,6 +15,7 @@ var _arvore: ArvoreDeHabilidades  ## tecla T
 var _carregamento: TelaDeCarregamento
 var _criacao: PainelCriacao  ## criação ligando materiais (C; e a bancada)
 var _livro: PainelLivro  ## livro guia de receitas (livrinho no canto da criação)
+var _pausa: PainelPausa  ## a tela do Esc (o jogo para)
 var _assar: PainelAssar  ## fogueira e fornalha
 var _depurador: DepuradorDeAtmosfera
 var _depurador_do_planeta: DepuradorDoPlaneta
@@ -79,6 +80,27 @@ func _ready() -> void:
 	_arvore.name = "ArvoreDeHabilidades"
 	add_child(_arvore)
 	add_child(_livro)  # por cima da criação
+	_pausa = PainelPausa.new()
+	_pausa.name = "Pausa"
+	add_child(_pausa)
+	_pausa.continuar.connect(_continuar)
+	_pausa.salvar.connect(func() -> void:
+		if not _mundo.carregando:
+			Salvamento.salvar(_mundo)
+			_pausa.avisar("Mundo salvo"))
+	_pausa.carregar.connect(func(nome: String) -> void:
+		if not _mundo.carregando:
+			Salvamento.salvar(_mundo)
+		Sessao.mundo = nome
+		Sessao.carregar = true
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://cenas/jogo.tscn"))
+	_pausa.sair.connect(func() -> void:
+		if not _mundo.carregando:
+			Salvamento.salvar(_mundo)
+		get_tree().paused = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_tree().change_scene_to_file("res://cenas/menu.tscn"))
 	_arvore.preparar(_mundo.jogador)
 	# as ferramentas de depuração só existem no modo dev, escolhido no menu
 	if Sessao.modo_dev:
@@ -236,15 +258,23 @@ func _input(evento: InputEvent) -> void:
 		# roda: mão esquerda; Ctrl + roda: mão direita
 		var mao := "direita" if evento.ctrl_pressed else "esquerda"
 		_mundo.jogador.escolher_espaco(mao, posmod(_mundo.jogador.espaco_da(mao) + passo, Inventario.NA_BARRA))
-	elif evento.is_action_pressed("ui_cancel"):
-		if not _mundo.carregando:
-			Salvamento.salvar(_mundo)
+	elif evento.is_action_pressed("ui_cancel") and not _painel_aberto():
+		# Esc: a tela de pausa (salvar, carregar, opções, sair)
+		_pausa.mundo_atual = Sessao.mundo
+		_pausa.abrir()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		get_tree().change_scene_to_file("res://cenas/menu.tscn")
+		get_tree().paused = true
+		get_viewport().set_input_as_handled()
+
+
+func _continuar() -> void:
+	_pausa.fechar()
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _painel_aberto() -> bool:
-	return (_livro != null and _livro.aberto) or _inventario.aberto or _arvore.aberto or _criacao.aberto or _assar.aberto or (_depurador != null and _depurador.aberto) or (_depurador_do_planeta != null and _depurador_do_planeta.aberto)
+	return (_pausa != null and _pausa.aberto) or (_livro != null and _livro.aberto) or _inventario.aberto or _arvore.aberto or _criacao.aberto or _assar.aberto or (_depurador != null and _depurador.aberto) or (_depurador_do_planeta != null and _depurador_do_planeta.aberto)
 
 
 ## Item jogado para fora do inventário: cai no chão um pouco à frente.

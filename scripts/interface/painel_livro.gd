@@ -12,8 +12,8 @@ extends Control
 
 signal fechou
 
-const LINHAS_POR_PAGINA := 6
-const ICONE := 40.0
+const LINHAS_POR_PAGINA := 5
+const ICONE := 58.0
 const COURO := Color("4a2c1c")
 const COURO_ESCURO := Color("2a170e")
 const COURO_LUZ := Color("6b4228")
@@ -116,7 +116,7 @@ static func _categoria_de(r: Dictionary) -> String:
 # --- medidas -----------------------------------------------------------------
 
 func _livro() -> Rect2:
-	var tam := Vector2(minf(size.x - 80.0, 1060.0), minf(size.y - 110.0, 640.0))
+	var tam := Vector2(minf(size.x - 40.0, 1240.0), minf(size.y - 84.0, 760.0))
 	return Rect2((size - tam) / 2.0 + Vector2(0, 26), tam)
 
 
@@ -323,7 +323,7 @@ func _desenhar_receita(e: Dictionary, pos: Vector2, largura_max: float, opac: fl
 	var sob := ""
 	var x := pos.x
 	var entra: Dictionary = e["entra"]
-	var passo := minf(ICONE + 34.0, (largura_max - ICONE * 2.0 - 70.0) / maxf(entra.size(), 1))
+	var passo := minf(ICONE + 30.0, (largura_max - ICONE * 2.0 - 70.0) / maxf(entra.size(), 1))
 	for id: String in entra:
 		var r := Rect2(Vector2(x, pos.y), Vector2(ICONE, ICONE))
 		if _icone(id, int(entra[id]), r, opac):
@@ -341,8 +341,8 @@ func _desenhar_receita(e: Dictionary, pos: Vector2, largura_max: float, opac: fl
 		sob = Itens.dados(sai["id"]).get("nome", sai["id"])
 	# nome e onde
 	var nome: String = Itens.dados(sai["id"]).get("nome", sai["id"])
-	_escrever(Vector2(pos.x, pos.y + ICONE + 17), nome, 14, Color(TINTA, opac))
-	_escrever(Vector2(pos.x + Estilo.largura(nome, 14) + 10, pos.y + ICONE + 17), "· " + String(e["onde"]), 12, Color(TINTA_APAGADA, opac))
+	_escrever(Vector2(pos.x, pos.y + ICONE + 21), nome, 17, Color(TINTA, opac))
+	_escrever(Vector2(pos.x + Estilo.largura(nome, 17) + 10, pos.y + ICONE + 21), "· " + String(e["onde"]), 14, Color(TINTA_APAGADA, opac))
 	return sob
 
 
@@ -353,7 +353,7 @@ func _icone(id: String, n: int, r: Rect2, opac: float) -> bool:
 		draw_texture_rect(Itens.icone(id), r.grow(-3), false, Color(1, 1, 1, opac))
 	if n > 1:
 		var s := "x%d" % n
-		_escrever(Vector2(r.end.x - Estilo.largura(s, 14) + 6, r.end.y + 2), s, 14, Color(TINTA, opac))
+		_escrever(Vector2(r.end.x - Estilo.largura(s, 17) + 8, r.end.y + 3), s, 17, Color(TINTA, opac))
 	return r.has_point(_mouse)
 
 

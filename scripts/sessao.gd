@@ -11,6 +11,9 @@ static var semente := 0
 ## Verdadeiro quando o jogador escolheu Carregar Mundo.
 static var carregar := false
 
+## O nome do mundo de agora (o arquivo dele em Salvamento).
+static var mundo := "Mundo 1"
+
 
 ## Transforma o que foi digitado em semente: número vale como está; texto vira
 ## um número; vazio sorteia.

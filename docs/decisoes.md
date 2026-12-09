@@ -462,3 +462,19 @@ Escolhas minhas:
 - Versão de Construção (Co), por causa do livro.
 - Categorias do livro e o que vai em cada uma; 6 receitas por página.
 - O alcance do E e a força da luz das estrelas.
+
+## Inventário novo, pausa, vários mundos e bloco só no B (Co 0.24.0, 9/dez/2026)
+
+Pedidos dele:
+- Livro de receitas maior, com ícones maiores.
+- A criação antiga (os espaços no TAB) saiu; a criação é só a da tecla C e da bancada.
+- Inventário reorganizado: o equipamento como um boneco (cabeça, tronco, pernas e pés no meio; mãos de um lado, acessórios do outro) e, ao lado, a ficha (vida, resistência, nível, bônus das habilidades e o que cada peça vestida dá). Passando o mouse num item aparece o nome (e a durabilidade).
+- Esc abre a pausa (o jogo para): Continuar, Salvar, Carregar, Opções (tela cheia e volumes) e Sair para o menu (salva antes).
+- Vários mundos salvos: cada mundo tem nome e um arquivo. No menu, Novo Mundo pede o nome (e a semente); Carregar Mundo lista os mundos. Na pausa, Carregar lista todos e o x do lado apaga (clicando duas vezes). O mundo salvo das versões antigas virou o "Mundo 1".
+- Bloco na mão: fora do modo construção (B) os cliques sempre quebram; o bloco só se põe no modo B (escolha dele entre as opções que dei).
+- Estilo do jogo: ele ainda está decidindo. Fiz 3 telas de exemplo da página inicial (sombrio entalhado, pergaminho, limpo moderno) para ele escolher; a página inicial do jogo continua a mesma até lá.
+
+Escolhas minhas:
+- O jogo para (pausa de verdade) com o Esc aberto; a música continua.
+- Na pausa aparecem até 7 mundos; no menu, os 5 jogados por último.
+- As dicas da tela de carregamento falam do E, do Esc e do modo B.

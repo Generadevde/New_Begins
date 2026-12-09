@@ -1,9 +1,11 @@
 class_name PainelInventario
 extends Control
-## O inventário que abre no TAB, no jeito do Minecraft, no meio da tela: em
-## cima o equipamento (cabeça, tronco, pernas, pés, mãos e dois acessórios) e a
-## criação; no meio a bolsa (20 espaços); embaixo a barra de itens, que sobe
-## junto com o painel.
+## O inventário que abre no TAB, no meio da tela: em cima o equipamento,
+## como um boneco (cabeça, tronco, pernas e pés no meio; mãos de um lado e os
+## acessórios do outro) e, ao lado, a ficha do jogador (vida, resistência,
+## nível e o que cada coisa vestida dá); no meio a bolsa (20 espaços);
+## embaixo a barra de itens, que sobe junto com o painel. A criação fica só
+## na tecla C (e na bancada), com o livro de receitas.
 ##
 ##   clique         pega a pilha inteira (fica presa no mouse); outro clique
 ##                  larga ali (junta pilhas iguais, troca com item diferente)
@@ -12,15 +14,6 @@ extends Control
 ##   Shift+clique   (ou duplo clique) manda direto: barra <-> bolsa, veste o
 ##                  que é de vestir, tira o que está vestido
 ##   clicar fora    com uma pilha presa, joga ela no chão
-##
-## Criação: põe os itens nos espaços de criação, em qualquer ordem e
-## quantidade. No TAB são 3 espaços. Na bancada de trabalho (chegar perto e
-## clicar nela com o botão direito, mesmo segurando um item) são 4, em 2 x 2,
-## e saem as receitas de bancada. Se bater
-## com uma receita (Receitas), o resultado aparece. Clicar no resultado ou no
-## botão Criar cria uma vez; Shift+clique no resultado cria o máximo que der.
-## Se os itens servirem para mais de uma receita, as setinhas em cima do
-## resultado escolhem qual. Fechar o painel devolve o que estiver na criação.
 
 signal soltar_no_chao(id: String, quantidade: int, uso: int)
 
@@ -30,16 +23,16 @@ const PASSO := Hud.ESPACO + Hud.VAO
 const BOLSA_COLUNAS := 10
 const BORDA := 14.0
 const ROTULO := 22.0
-const ALTO_DE_CIMA := TAM * 3.0 + Hud.VAO * 2.0
+const ALTO_DE_CIMA := TAM * 4.0 + Hud.VAO * 3.0
 ## lugar de equipamento -> (coluna, linha) e desenho que marca o lugar vazio
 const EQUIP := {
-	"cabeca": [0, 0, "equip_cabeca"],
-	"tronco": [0, 1, "equip_tronco"],
-	"pernas": [0, 2, "equip_pernas"],
-	"pes": [1, 2, "equip_pes"],
-	"maos": [1, 1, "equip_maos"],
-	"acessorio_1": [1, 0, "equip_anel"],
-	"acessorio_2": [2, 0, "equip_brinco"],
+	"cabeca": [1, 0, "equip_cabeca"],
+	"tronco": [1, 1, "equip_tronco"],
+	"pernas": [1, 2, "equip_pernas"],
+	"pes": [1, 3, "equip_pes"],
+	"maos": [0, 1, "equip_maos"],
+	"acessorio_1": [2, 1, "equip_anel"],
+	"acessorio_2": [2, 2, "equip_brinco"],
 }
 
 var aberto := false
@@ -123,53 +116,12 @@ func _topo_da_bolsa() -> Vector2:
 	return _topo_de_cima() + Vector2(0, ALTO_DE_CIMA + BORDA + ROTULO)
 
 
-## Aberto pela bancada: a criação tem 4 espaços e as receitas de bancada.
-func _na_bancada_de_trabalho() -> bool:
-	return na_bancada
-
-
-func _espacos_de_criacao() -> Array:
-	return Inventario.BANCADA if _na_bancada_de_trabalho() else Inventario.BANCADA.slice(0, 3)
-
-
-## Grade da criação: 3 espaços em fila, ou 2 x 2 na bancada.
-func _grade() -> Vector2i:
-	return Vector2i(2, 2) if na_bancada else Vector2i(3, 1)
-
-
-func _canto_da_criacao() -> Vector2:
-	var g := _grade()
-	return _topo_de_cima() + Vector2(PASSO * 4.0, (ALTO_DE_CIMA - (TAM * g.y + Hud.VAO * (g.y - 1))) / 2.0)
-
-
-func _retangulo_do_resultado() -> Rect2:
-	var grade := _canto_da_criacao()
-	var g := _grade()
-	var meio := (TAM * g.y + Hud.VAO * (g.y - 1)) / 2.0
-	return Rect2(grade + Vector2(PASSO * g.x + 64.0, meio - TAM / 2.0), Vector2(TAM, TAM))
-
-
-func _retangulo_do_botao() -> Rect2:
-	var r := _retangulo_do_resultado()
-	return Rect2(Vector2(r.get_center().x - 55.0, r.end.y + 12.0), Vector2(110, 32))
-
-
-func _setinhas() -> Array[Rect2]:
-	var r := _retangulo_do_resultado()
-	var y := r.position.y - 30.0
-	return [Rect2(Vector2(r.position.x - 4, y), Vector2(22, 24)), Rect2(Vector2(r.end.x - 18, y), Vector2(22, 24))]
-
-
 func _retangulo(lugar: Variant) -> Rect2:
 	if lugar is int:
 		if lugar < Inventario.NA_BARRA:
 			return hud.retangulo_do_espaco(lugar)
 		var k: int = lugar - Inventario.NA_BARRA
 		return Rect2(_topo_da_bolsa() + Vector2(k % BOLSA_COLUNAS, k / BOLSA_COLUNAS) * PASSO, Vector2(TAM, TAM))
-	if String(lugar).begins_with("bancada_"):
-		var k := Inventario.BANCADA.find(lugar)
-		var g := _grade()
-		return Rect2(_canto_da_criacao() + Vector2(k % g.x, k / g.x) * PASSO, Vector2(TAM, TAM))
 	var e: Array = EQUIP[lugar]
 	return Rect2(_topo_de_cima() + Vector2(e[0], e[1]) * PASSO, Vector2(TAM, TAM))
 
@@ -181,61 +133,11 @@ func _lugar_em(ponto: Vector2) -> Variant:
 	for lugar: String in EQUIP:
 		if _retangulo(lugar).has_point(ponto):
 			return lugar
-	for lugar: String in _espacos_de_criacao():
-		if _retangulo(lugar).has_point(ponto):
-			return lugar
 	return null
 
 
 func _dentro(ponto: Vector2) -> bool:
 	return _painel().grow(4).has_point(ponto) or hud._moldura_da_barra().grow(4).has_point(ponto)
-
-
-# --- criação --------------------------------------------------------------
-
-## O que está nos espaços de criação, somado por item.
-func _na_bancada() -> Dictionary:
-	var soma := {}
-	for lugar: String in Inventario.BANCADA:
-		var e: Variant = inventario.em(lugar)
-		if e != null:
-			soma[e["id"]] = int(soma.get(e["id"], 0)) + int(e["quantidade"])
-	return soma
-
-
-func _receitas() -> Array[Dictionary]:
-	return Receitas.todas(_na_bancada(), _na_bancada_de_trabalho())
-
-
-func _receita() -> Dictionary:
-	var lista := _receitas()
-	if lista.is_empty():
-		return {}
-	return lista[posmod(_escolha, lista.size())]
-
-
-## Gasta o que a receita pede e põe o resultado na bolsa (ou no chão, se não
-## couber).
-func criar() -> bool:
-	var receita := _receita()
-	if receita.is_empty():
-		return false
-	Sons.tocar("criar_item")
-	var entra: Dictionary = receita["entra"]
-	for id: String in entra:
-		var falta: int = entra[id]
-		for lugar: String in Inventario.BANCADA:
-			var e: Variant = inventario.em(lugar)
-			if falta <= 0 or e == null or e["id"] != id:
-				continue
-			var tira := mini(falta, int(e["quantidade"]))
-			falta -= tira
-			inventario.por(lugar, null if tira >= int(e["quantidade"]) else {"id": id, "quantidade": int(e["quantidade"]) - tira})
-	var sai: Dictionary = receita["sai"]
-	var sobra := inventario.adicionar(sai["id"], int(sai.get("quantidade", 1)))
-	if sobra > 0:
-		soltar_no_chao.emit(sai["id"], sobra, 0)
-	return true
 
 
 # --- mouse ----------------------------------------------------------------
@@ -261,22 +163,6 @@ func _gui_input(evento: InputEvent) -> void:
 		_apertou_em = null
 		return
 	_apertou_em = lugar
-	# criação: resultado, botão e setinhas
-	if not direito and _segurando == null:
-		if _retangulo_do_resultado().has_point(ponto) or _retangulo_do_botao().has_point(ponto):
-			if botao.shift_pressed and _retangulo_do_resultado().has_point(ponto):
-				for _i in 64:
-					if not criar():
-						break
-			else:
-				criar()
-			return
-		if _receitas().size() > 1:
-			var setas := _setinhas()
-			for k in 2:
-				if setas[k].has_point(ponto):
-					_escolha += -1 if k == 0 else 1
-					return
 	if lugar == null:
 		# clicou fora com uma pilha presa: vai para o chão
 		if _segurando != null and not _dentro(ponto):
@@ -418,13 +304,14 @@ func _draw() -> void:
 	Estilo.moldura(self, p)
 	var cima := _topo_de_cima()
 	Estilo.texto(self, cima + Vector2(0, -7), "Equipamento", 16)
-	Estilo.texto(self, Vector2(_canto_da_criacao().x, cima.y - 7), "Criação na bancada" if na_bancada else "Criação", 16)
+	Estilo.texto(self, Vector2(_canto_da_ficha().x, cima.y - 7), "Ficha", 16)
 	Estilo.texto(self, _topo_da_bolsa() + Vector2(0, -7), "Bolsa", 16)
 	# linha que separa a parte de cima da bolsa
 	var y := _topo_da_bolsa().y - ROTULO - BORDA / 2.0
 	draw_line(Vector2(p.position.x + 10, y), Vector2(p.end.x - 10, y), Estilo.BORDA_ESCURA, 2.0)
 	draw_line(Vector2(p.position.x + 10, y + 2), Vector2(p.end.x - 10, y + 2), Estilo.BORDA, 1.0)
 
+	_desenhar_boneco()
 	for lugar: String in EQUIP:
 		var r := _retangulo(lugar)
 		Estilo.espaco(self, r, _mesmo_lugar(sob, lugar))
@@ -435,45 +322,84 @@ func _draw() -> void:
 		var r := _retangulo(i)
 		Estilo.espaco(self, r, _mesmo_lugar(sob, i))
 		Estilo.pilha(self, inventario.em(i), r)
-	_desenhar_criacao(sob, mouse)
+	_desenhar_ficha()
 	hud.desenhar_barra(self, sob if sob is int and sob < Inventario.NA_BARRA else -1)
 	if _segurando != null:
 		Estilo.pilha(self, _segurando, Rect2(mouse - Vector2(TAM, TAM) / 2.0, Vector2(TAM, TAM)))
+	elif sob != null and inventario.em(sob) != null:
+		_desenhar_nome(inventario.em(sob), mouse)
 
 
-## Grade de criação, seta, resultado, setinhas de escolha e botão Criar.
-func _desenhar_criacao(sob: Variant, mouse: Vector2) -> void:
-	for lugar: String in _espacos_de_criacao():
-		var r := _retangulo(lugar)
-		Estilo.espaco(self, r, _mesmo_lugar(sob, lugar))
-		Estilo.pilha(self, inventario.em(lugar), r)
-	var resultado := _retangulo_do_resultado()
-	var meio_y := resultado.get_center().y
-	var seta_x := resultado.position.x - 52.0
-	var ouro := Estilo.DESTAQUE
-	draw_rect(Rect2(Vector2(seta_x, meio_y - 4), Vector2(26, 8)), Estilo.BORDA_CLARA)
-	draw_colored_polygon(PackedVector2Array([Vector2(seta_x + 24, meio_y - 12), Vector2(seta_x + 38, meio_y), Vector2(seta_x + 24, meio_y + 12)]), Estilo.BORDA_CLARA)
-	var receita := _receita()
-	Estilo.espaco(self, resultado, not receita.is_empty() and resultado.has_point(mouse))
-	draw_rect(resultado.grow(3), Estilo.BORDA, false, 2.0)
-	if not receita.is_empty():
-		var sai: Dictionary = receita["sai"]
-		Estilo.pilha(self, {"id": sai["id"], "quantidade": int(sai.get("quantidade", 1))}, resultado)
-	var lista := _receitas()
-	if lista.size() > 1:
-		var setas := _setinhas()
-		for k in 2:
-			var a := setas[k]
-			var m := a.get_center()
-			var d := -1.0 if k == 0 else 1.0
-			var cor := ouro if a.has_point(mouse) else Estilo.BORDA_CLARA
-			draw_colored_polygon(PackedVector2Array([m + Vector2(-6 * d, -9), m + Vector2(-6 * d, 9), m + Vector2(7 * d, 0)]), cor)
-		var conta := "%d/%d" % [posmod(_escolha, lista.size()) + 1, lista.size()]
-		Estilo.texto(self, Vector2(resultado.get_center().x - Estilo.largura(conta, 14) / 2.0, setas[0].get_center().y + 5), conta, 14, Estilo.TEXTO_APAGADO)
-	var botao := _retangulo_do_botao()
-	var pode := not receita.is_empty()
-	Estilo.moldura(self, botao, 1.0)
-	if pode and botao.has_point(mouse):
-		draw_rect(botao.grow(-3), Color(Estilo.DESTAQUE, 0.18))
-	var texto := "Criar"
-	Estilo.texto(self, botao.position + Vector2((botao.size.x - Estilo.largura(texto, 18)) / 2.0, 23), texto, 18, Estilo.TEXTO if pode else Estilo.TEXTO_APAGADO)
+## O nome do item sob o mouse (e a durabilidade, se gasta).
+func _desenhar_nome(e: Dictionary, mouse: Vector2) -> void:
+	var texto: String = Itens.dados(e["id"]).get("nome", e["id"])
+	var dura := Itens.dura(e["id"])
+	if dura > 0:
+		texto += "  (%d/%d)" % [dura - int(e.get("uso", 0)), dura]
+	var w := Estilo.largura(texto, 15) + 18.0
+	var r := Rect2(mouse + Vector2(16, 14), Vector2(w, 28))
+	Estilo.moldura(self, r, 0.95)
+	Estilo.texto(self, r.position + Vector2(9, 20), texto, 15)
+
+
+func _canto_da_ficha() -> Vector2:
+	return _topo_de_cima() + Vector2(PASSO * 3.0 + 40.0, 0)
+
+
+## Ao lado do boneco: vida, resistência, nível e o que está vestido.
+func _desenhar_ficha() -> void:
+	var c := _canto_da_ficha()
+	var largura := _painel().end.x - Hud.MARGEM - c.x
+	var caixa := Rect2(c, Vector2(largura, ALTO_DE_CIMA))
+	draw_rect(caixa, Color(Estilo.ESPACO_FUNDO, 0.6))
+	draw_rect(caixa, Estilo.BORDA, false, 1.0)
+	var j: Jogador = hud.jogador if hud != null else null
+	if j == null:
+		return
+	var x := c.x + 18.0
+	var y := c.y + 30.0
+	Estilo.texto(self, Vector2(x, y), "Vida", 17)
+	var barra := Rect2(Vector2(x + 110, y - 14), Vector2(minf(largura - 230.0, 240.0), 16))
+	Estilo.barra(self, barra, j.vida / j.vida_max, Estilo.VIDA, Estilo.VIDA_LUZ)
+	var vida := "%d / %d" % [roundi(j.vida), roundi(j.vida_max)]
+	Estilo.texto(self, Vector2(barra.end.x + 10, y), vida, 15, Estilo.TEXTO_APAGADO)
+	y += 32.0
+	Estilo.texto(self, Vector2(x, y), "Resistência", 17)
+	Estilo.texto(self, Vector2(x + 110, y), "%d%%" % roundi(j.resistencia * 100.0), 17, Estilo.DESTAQUE)
+	y += 30.0
+	Estilo.texto(self, Vector2(x, y), "Nível", 17)
+	Estilo.texto(self, Vector2(x + 110, y), str(j.nivel), 17, Estilo.DESTAQUE)
+	y += 30.0
+	var bonus := []
+	var dano := Habilidades.efeito(j.habilidades, "dano")
+	if dano > 0.0:
+		bonus.append("+%d%% de dano" % roundi(dano * 100.0))
+	var rapidez := Habilidades.efeito(j.habilidades, "velocidade")
+	if rapidez > 0.0:
+		bonus.append("+%d%% de velocidade" % roundi(rapidez * 100.0))
+	if not bonus.is_empty():
+		Estilo.texto(self, Vector2(x, y), "Habilidades: " + ", ".join(bonus), 14, Estilo.TEXTO_APAGADO)
+		y += 26.0
+	# as peças vestidas
+	for lugar: String in ["cabeca", "tronco", "pernas", "pes"]:
+		var e: Variant = inventario.em(lugar)
+		if e == null:
+			continue
+		var arm: Dictionary = Itens.dados(e["id"]).get("armadura", {})
+		var linha := "%s: +%d de vida, %d%%" % [Itens.dados(e["id"])["nome"], roundi(float(arm.get("vida", 0.0))), roundi(float(arm.get("resistencia", 0.0)) * 100.0)]
+		Estilo.texto(self, Vector2(x, y), linha, 13, Estilo.TEXTO_APAGADO)
+		y += 20.0
+	var dica := "C: criação e livro de receitas  ·  Shift+clique: manda direto"
+	Estilo.texto(self, Vector2(x, caixa.end.y - 12), dica, 13, Estilo.TEXTO_APAGADO)
+
+
+## Um boneco bem apagado atrás dos espaços do equipamento.
+func _desenhar_boneco() -> void:
+	var meio := _retangulo("tronco").get_center()
+	var cor := Color(Estilo.BORDA_CLARA, 0.12)
+	draw_circle(_retangulo("cabeca").get_center(), TAM * 0.62, cor)
+	draw_rect(Rect2(meio - Vector2(TAM * 0.75, TAM * 0.6), Vector2(TAM * 1.5, TAM * 1.4)), cor)
+	draw_line(meio + Vector2(-TAM * 0.75, -TAM * 0.4), _retangulo("maos").get_center(), cor, TAM * 0.35)
+	draw_line(meio + Vector2(TAM * 0.75, -TAM * 0.4), _retangulo("acessorio_1").get_center(), cor, TAM * 0.35)
+	for lado in [-1.0, 1.0]:
+		draw_line(_retangulo("pernas").get_center() + Vector2(lado * TAM * 0.3, -TAM * 0.3), _retangulo("pes").get_center() + Vector2(lado * TAM * 0.3, 0), cor, TAM * 0.4)

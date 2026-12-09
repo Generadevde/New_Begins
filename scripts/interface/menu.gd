@@ -12,7 +12,9 @@ const TAMANHO_BOTAO := Vector2(343, 76)
 var _botoes: VBoxContainer
 var _opcoes: VBoxContainer
 var _novo_mundo: VBoxContainer
+var _mundos: VBoxContainer
 var _semente: LineEdit
+var _nome: LineEdit
 var _atualizador := Atualizador.new()
 var _botao_atualizar: TextureButton
 
@@ -44,7 +46,7 @@ func _ready() -> void:
 
 	_botoes = _coluna(placa)
 	_botao(_botoes, "Novo Mundo", "icone_novo_mundo", _mostrar.bind("novo")).grab_focus()
-	_botao(_botoes, "Carregar Mundo", "icone_carregar", _carregar if Salvamento.existe() else Callable())
+	_botao(_botoes, "Carregar Mundo", "icone_carregar", _mostrar.bind("mundos") if Salvamento.algum() else Callable())
 	_botao(_botoes, "Opções", "icone_opcoes", _mostrar.bind("opcoes"))
 	_botao_atualizar = _botao(_botoes, "Atualizar", "icone_atualizar", _atualizador.atualizar)
 	_botao(_botoes, "Sair", "icone_sair", get_tree().quit)
@@ -60,9 +62,19 @@ func _ready() -> void:
 	_novo_mundo = _coluna(placa)
 	_novo_mundo.visible = false
 	_botao(_novo_mundo, "Começar", "icone_novo_mundo", _comecar)
+	_nome = _campo(_novo_mundo, "Nome", Salvamento.nome_livre(), "nome do mundo")
 	_criar_campo_da_semente()
 	_botao(_novo_mundo, _texto_modo_dev(), "icone_opcoes", _alternar_modo_dev)
 	_botao(_novo_mundo, "Voltar", "icone_sair", _mostrar.bind("inicio"))
+
+	# os mundos salvos (os 5 jogados por último)
+	_mundos = _coluna(placa)
+	_mundos.visible = false
+	for m: Dictionary in Salvamento.lista().slice(0, 5):
+		var nome: String = m["nome"]
+		var b := _botao(_mundos, "%s  ·  dia %d" % [nome, int(m["dias"]) + 1], "icone_carregar", _carregar.bind(nome))
+		(b.get_node("Texto") as Label).add_theme_font_size_override("font_size", 22)
+	_botao(_mundos, "Voltar", "icone_sair", _mostrar.bind("inicio"))
 
 	add_child(_atualizador)
 	_atualizador.estado.connect(_ao_mudar_estado)
@@ -156,11 +168,16 @@ func _ao_terminar_atualizacao(atualizou: bool) -> void:
 func _comecar() -> void:
 	Sessao.carregar = false
 	Sessao.definir_semente(_semente.text)
+	var nome := _nome.text.strip_edges()
+	if nome.is_empty() or Salvamento.existe(nome):
+		nome = Salvamento.nome_livre() if nome.is_empty() else Salvamento.nome_livre(nome)
+	Sessao.mundo = nome
 	get_tree().change_scene_to_file("res://cenas/jogo.tscn")
 
 
-func _carregar() -> void:
+func _carregar(nome: String) -> void:
 	Sessao.carregar = true
+	Sessao.mundo = nome
 	get_tree().change_scene_to_file("res://cenas/jogo.tscn")
 
 
@@ -227,9 +244,42 @@ func _criar_campo_da_semente() -> void:
 	fundo.add_child(_semente)
 
 
-## Troca a coluna de botões que aparece na placa: "inicio", "opcoes" ou "novo".
+## Campo de texto com a cara de um botão (rótulo à esquerda).
+func _campo(coluna: VBoxContainer, titulo: String, valor: String, vazio: String) -> LineEdit:
+	var fundo := TextureRect.new()
+	fundo.texture = load(PASTA + "botao.png")
+	fundo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fundo.custom_minimum_size = TAMANHO_BOTAO
+	coluna.add_child(fundo)
+	var campo := LineEdit.new()
+	campo.text = valor
+	campo.placeholder_text = vazio
+	campo.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	campo.flat = true
+	campo.max_length = 24
+	campo.add_theme_font_override("font", FONTE)
+	campo.add_theme_font_size_override("font_size", 22)
+	campo.add_theme_color_override("font_color", COR_TEXTO)
+	campo.add_theme_color_override("font_placeholder_color", COR_APAGADO)
+	campo.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	campo.position = Vector2(128, 14)
+	campo.size = Vector2(TAMANHO_BOTAO.x - 160, TAMANHO_BOTAO.y - 30)
+	var rotulo := Label.new()
+	rotulo.text = titulo
+	rotulo.add_theme_font_override("font", FONTE)
+	rotulo.add_theme_font_size_override("font_size", 22)
+	rotulo.add_theme_color_override("font_color", COR_TEXTO)
+	rotulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rotulo.position = Vector2(38, 0)
+	rotulo.size = Vector2(90, TAMANHO_BOTAO.y - 4)
+	fundo.add_child(rotulo)
+	fundo.add_child(campo)
+	return campo
+
+
+## Troca a coluna de botões que aparece na placa: "inicio", "opcoes", "novo" ou "mundos".
 func _mostrar(qual: String) -> void:
-	var colunas := {"inicio": _botoes, "opcoes": _opcoes, "novo": _novo_mundo}
+	var colunas := {"inicio": _botoes, "opcoes": _opcoes, "novo": _novo_mundo, "mundos": _mundos}
 	for nome in colunas:
 		colunas[nome].visible = nome == qual
 	(colunas[qual].get_child(0) as Control).grab_focus()
@@ -237,7 +287,7 @@ func _mostrar(qual: String) -> void:
 
 func _alternar_modo_dev() -> void:
 	Sessao.modo_dev = not Sessao.modo_dev
-	(_novo_mundo.get_child(2).get_node("Texto") as Label).text = _texto_modo_dev()
+	(_novo_mundo.get_child(3).get_node("Texto") as Label).text = _texto_modo_dev()
 
 
 func _texto_modo_dev() -> String:

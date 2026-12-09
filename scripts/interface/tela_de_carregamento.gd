@@ -4,7 +4,8 @@ extends Control
 ## chão em blocos e cavernas). Mostra a etapa, uma barra de progresso e dicas.
 
 const DICAS := [
-	"Cada botão do mouse é uma mão: a que segura o bloco põe, a outra quebra.",
+	"Blocos só se põem no modo construção (tecla B); fora dele, os cliques quebram.",
+	"Tecla E pega o que estiver no chão na sua mira. Esc abre a pausa: salvar, carregar e opções.",
 	"Aperte B para o modo construção: arraste um plano e ponha tudo de uma vez.",
 	"Segure o botão para continuar quebrando.",
 	"A fúria enche no meio da briga e baixa devagar quando ela acaba.",

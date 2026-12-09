@@ -297,12 +297,23 @@ func ser_na_frente() -> bool:
 	return false
 
 
-## O item é de usar (bloco, peça, comida), e não de bater?
+## O item é de usar (bloco, peça, comida), e não de bater? O bloco só é de
+## pôr no modo construção (B); fora dele, a mão com bloco bate e quebra como
+## a mão vazia (pedido dele: coletando terra, o clique tem que continuar
+## quebrando).
 func _de_usar(id: String) -> bool:
 	if id.is_empty():
 		return false
 	var dados := Itens.dados(id)
-	return dados.has("constroi") or dados.get("bloco", false) or float(dados.get("cura", 0.0)) > 0.0
+	if dados.get("bloco", false):
+		return construindo()
+	return dados.has("constroi") or float(dados.get("cura", 0.0)) > 0.0
+
+
+## O modo construção (B) está ligado?
+func construindo() -> bool:
+	var mundo := get_parent() as Mundo
+	return mundo != null and mundo.modo_construcao != null and mundo.modo_construcao.ligado
 
 
 ## Mexe no que estiver na mira. Devolve true se mexeu em algo.
@@ -439,6 +450,9 @@ func golpear(mao := "esquerda") -> void:
 			inventario.gastar(espaco_da(mao))
 		return
 	if dados.get("bloco", false):
+		if not construindo():
+			golpe_da(mao).comecar("soco")  # fora do B, quebra (não põe)
+			return
 		if por_bloco != null and por_bloco.call(id):
 			inventario.gastar(espaco_da(mao))
 		return

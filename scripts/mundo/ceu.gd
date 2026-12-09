@@ -95,6 +95,7 @@ func _ready() -> void:
 	add_child(_luz_lua)
 
 	_criar_nuvens()
+	_criar_cinzas()
 	_atualizar()
 
 
@@ -108,6 +109,7 @@ func _process(delta: float) -> void:
 	var vento := clima.vento_aqui if clima != null else 1.0
 	_roda_de_nuvens.rotate_y(delta * 0.004 * (20.0 if acelerado else 1.0) * (1.0 - vermelha) * (0.6 + vento))
 	_estrelas_cadentes(delta)
+	_mexer_cinzas()
 	if clima != null:
 		_material_ceu.set_shader_parameter("arco_iris", clima.arco_iris)
 		# o relâmpago acende o céu e as nuvens na hora (não espera o _atualizar)
@@ -161,8 +163,15 @@ func _passou(h: float, de: float, ate: float) -> float:
 	return fposmod(h - de, 24.0) / tamanho
 
 
+## O clima do ciclo das hordas (Perigo põe a cada quadro):
+## tensão 0 a 1 nos dias antes da noite vermelha (névoa, céu fechado, cor
+## lavada); vitória 0 a 1 na manhã depois dela (amanhecer dourado e limpo).
+var tensao := 0.0
+var vitoria := 0.0
+
+
 func _atualizar() -> void:
-	atual = atmosfera_em(hora)
+	atual = _no_ciclo(atmosfera_em(hora))
 	var angulo := (hora - 6.0) / 12.0 * PI
 	var para_o_sol := _no_ceu(angulo)
 	_para_o_sol = para_o_sol
@@ -183,6 +192,8 @@ func _atualizar() -> void:
 		fechado = smoothstep(0.35, 1.0, clima.nuvens_aqui) * 0.55 + clima.chuva_aqui * 0.35 + clima.tempestade_aqui * 0.1
 		chuva = clima.chuva_aqui
 		tempestade = clima.tempestade_aqui
+	# a tensão antes da noite vermelha fecha o céu; a vitória abre
+	fechado = maxf(fechado, tensao * 0.5) * (1.0 - vitoria)
 
 	# cada um tem a sua luz, que acende e apaga devagar com a altura dele
 	# (nada de troca de repente no pôr do sol)
@@ -209,7 +220,7 @@ func _atualizar() -> void:
 	_luz_lua.visible = _luz_lua.light_energy > 0.001
 
 	# neblina do amanhecer: sobe às 4h30, fica forte das 5h45 às 6h45 e some até as 8h30
-	neblina_da_manha = smoothstep(4.5, 5.75, hora) * (1.0 - smoothstep(6.75, 8.5, hora))
+	neblina_da_manha = smoothstep(4.5, 5.75, hora) * (1.0 - smoothstep(6.75, 8.5, hora)) * maxf(neblina_do_dia(), tensao) * (1.0 - vitoria)
 	var cor_da_neblina := atual.cor_da_neblina.lerp(atual.ceu_horizonte.lightened(0.25), neblina_da_manha * 0.7)
 
 	var noite := 1.0 - smoothstep(-0.2, 0.05, alt_sol)
@@ -324,6 +335,108 @@ func _rente(direcao: Vector3) -> Vector3:
 	if direcao.y < 0.18:
 		return Vector3(direcao.x, 0.18, direcao.z).normalized()
 	return direcao
+
+
+# --- cinzas da noite vermelha -------------------------------------------------
+
+var _cinzas: CPUParticles3D
+
+
+## Brasas e cinzas subindo no ar em volta do jogador na noite vermelha.
+func _criar_cinzas() -> void:
+	_cinzas = CPUParticles3D.new()
+	_cinzas.name = "Cinzas"
+	_cinzas.amount = 420
+	_cinzas.lifetime = 7.0
+	_cinzas.preprocess = 4.0
+	_cinzas.emitting = false
+	_cinzas.local_coords = false
+	_cinzas.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_cinzas.emission_box_extents = Vector3(22, 8, 22)
+	_cinzas.direction = Vector3(0, 1, 0)
+	_cinzas.spread = 35.0
+	_cinzas.initial_velocity_min = 0.3
+	_cinzas.initial_velocity_max = 1.1
+	_cinzas.gravity = Vector3.ZERO
+	_cinzas.scale_amount_min = 0.5
+	_cinzas.scale_amount_max = 1.4
+	_cinzas.color = Color(1.0, 0.36, 0.12)
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1.0, 0.55, 0.2, 0.0))
+	ramp.set_color(1, Color(0.35, 0.05, 0.03, 0.0))
+	ramp.add_point(0.15, Color(1.0, 0.45, 0.15, 1.0))
+	ramp.add_point(0.7, Color(0.7, 0.12, 0.06, 0.8))
+	_cinzas.color_ramp = ramp
+	var q := QuadMesh.new()
+	q.size = Vector2(0.06, 0.06)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.billboard_keep_scale = true
+	q.material = m
+	_cinzas.mesh = q
+	add_child(_cinzas)
+
+
+func _mexer_cinzas() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var noite := 1.0 - luz_do_dia()
+	_cinzas.emitting = vermelha * noite > 0.3
+	var cima := cam.global_position.normalized()
+	_cinzas.global_transform = Transform3D(Planeta.base_local(cima), cam.global_position + cima * 2.0)
+
+
+## A cara do período mexida pelo ciclo das hordas.
+func _no_ciclo(p: PeriodoDoDia) -> PeriodoDoDia:
+	if tensao < 0.01 and vitoria < 0.01:
+		return p
+	var m := PeriodoDoDia.misturar(p, p, 0.0)
+	if tensao > 0.0:
+		# dias 7 a 9: cor lavada e fria, céu acinzentado, névoa que não vai embora
+		var t := tensao
+		m.saturacao *= 1.0 - 0.38 * t
+		m.tinta = m.tinta.lerp(Color(0.86, 0.9, 0.92), 0.5 * t)
+		var cinza_topo := Color(m.ceu_topo.get_luminance(), m.ceu_topo.get_luminance(), m.ceu_topo.get_luminance()) * Color(0.9, 0.95, 1.0)
+		var cinza_horiz := Color(m.ceu_horizonte.get_luminance(), m.ceu_horizonte.get_luminance(), m.ceu_horizonte.get_luminance()) * Color(0.92, 0.95, 0.97)
+		m.ceu_topo = m.ceu_topo.lerp(cinza_topo, 0.75 * t)
+		m.ceu_horizonte = m.ceu_horizonte.lerp(cinza_horiz, 0.75 * t)
+		m.cor_da_neblina = m.cor_da_neblina.lerp(cinza_horiz * 0.85, 0.7 * t)
+		m.densidade_da_neblina *= 1.0 + 3.5 * t
+		m.energia_da_luz *= 1.0 - 0.3 * t
+		m.cor_da_luz = m.cor_da_luz.lerp(Color(0.85, 0.88, 0.92), 0.5 * t)
+		m.tinta_das_nuvens = m.tinta_das_nuvens.lerp(Color(0.6, 0.62, 0.66), 0.6 * t)
+	if vitoria > 0.0:
+		# dia 11: amanhecer dourado, céu limpo e cores fortes
+		var v := vitoria
+		m.saturacao *= 1.0 + 0.22 * v
+		m.contraste *= 1.0 + 0.05 * v
+		m.brilho *= 1.0 + 0.06 * v
+		m.energia_da_luz *= 1.0 + 0.3 * v
+		m.cor_da_luz = m.cor_da_luz.lerp(Color(1.0, 0.8, 0.45), 0.5 * v)
+		m.ceu_horizonte = m.ceu_horizonte.lerp(Color(1.0, 0.72, 0.38), 0.55 * v)
+		m.tinta = m.tinta.lerp(Color(1.0, 0.93, 0.8), 0.5 * v)
+		m.densidade_da_neblina *= 1.0 - 0.6 * v
+	return m
+
+
+## A neblina da manhã não vem todo dia: em uns é forte, em outros fraca e em
+## muitos quase nada (sorteado pelo dia, igual para quem joga o mesmo mundo).
+var forcar_neblina := -1.0  ## para testes: >= 0 fixa a força
+
+
+func neblina_do_dia() -> float:
+	if forcar_neblina >= 0.0:
+		return forcar_neblina
+	var r := fposmod(sin(float(dias) * 12.9898 + 7.31) * 43758.5453, 1.0)
+	if r < 0.35:
+		return 1.0
+	if r < 0.6:
+		return 0.4
+	return 0.08
 
 
 ## Para onde está o sol, no mundo (de noite fica abaixo do horizonte).

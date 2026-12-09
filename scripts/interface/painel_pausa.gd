@@ -9,6 +9,7 @@ signal continuar
 signal salvar
 signal carregar(nome: String)
 signal sair
+signal resolucao_mudou
 
 const LARGURA := 420.0
 const ALTO_BOTAO := 52.0
@@ -69,7 +70,8 @@ func _botoes() -> Array:
 			return lista
 		"opcoes":
 			var cheia := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-			return [["Tela cheia: " + ("sim" if cheia else "não"), "tela_cheia", true], ["Voltar", "voltar", true]]
+			return [["Tela cheia: " + ("sim" if cheia else "não"), "tela_cheia", true],
+				["Resolução: " + ("leve (PC fraco)" if Sessao.resolucao_leve() else "cheia"), "resolucao", true], ["Voltar", "voltar", true]]
 		_:
 			return [["Continuar", "continuar", true], ["Salvar", "salvar", true], ["Carregar", "carregar", true],
 				["Opções", "opcoes", true], ["Sair para o menu", "sair", true]]
@@ -171,6 +173,9 @@ func _clique(ponto: Vector2) -> void:
 				sair.emit()
 			"voltar":
 				_tela = "inicio"
+			"resolucao":
+				Sessao.por_resolucao_leve(not Sessao.resolucao_leve())
+				resolucao_mudou.emit()
 			"tela_cheia":
 				var cheia := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if cheia else DisplayServer.WINDOW_MODE_FULLSCREEN)

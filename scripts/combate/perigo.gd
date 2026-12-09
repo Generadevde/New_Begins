@@ -115,6 +115,32 @@ func noites_ate_a_vermelha() -> int:
 	return (DIAS_DA_NOITE_VERMELHA - n % DIAS_DA_NOITE_VERMELHA) % DIAS_DA_NOITE_VERMELHA
 
 
+## O clima do ciclo de 10 dias (pedido dele): dias 1 a 6 mundo vivo e
+## bonito; dias 7 a 9 a névoa cresce, o céu fecha e a cor lava (tensão);
+## dia 10 a noite vermelha (lua vermelha, cinzas no ar); dia 11 amanhecer
+## dourado (vitória). Calculado pelas horas até a próxima noite vermelha.
+func _clima_do_ciclo() -> void:
+	var h := ceu.hora
+	var faltam := noites_ate_a_vermelha()
+	var horas: float
+	if h >= 18.0:
+		horas = faltam * 24.0 - (h - 18.0)
+	elif h < 6.0:
+		horas = faltam * 24.0 - (h + 6.0)
+	else:
+		horas = faltam * 24.0 + (18.0 - h)
+	var tensao := 1.0 - smoothstep(0.0, 84.0, horas)
+	if noite_vermelha():
+		tensao = 1.0
+	# a manhã depois de uma noite vermelha (vence quem sobreviveu)
+	var vitoria := 0.0
+	if h >= 4.5 and h < 15.0 and vermelha_da_noite(ceu.dias) > 0:
+		vitoria = smoothstep(4.5, 6.5, h) * (1.0 - smoothstep(10.0, 15.0, h))
+		tensao = 0.0
+	ceu.tensao = tensao
+	ceu.vitoria = vitoria
+
+
 ## Nível dos bichos da horda desta noite vermelha.
 func nivel_da_horda() -> int:
 	return vermelha_da_noite(noite_de_agora()) * NIVEL_POR_NOITE_VERMELHA
@@ -130,6 +156,7 @@ func _process(delta: float) -> void:
 	_hora_antes = h
 	var vermelha := noite_vermelha()
 	ceu.noite_vermelha = vermelha
+	_clima_do_ciclo()
 	if vermelha != _vermelha_antes:
 		_vermelha_antes = vermelha
 		if vermelha:

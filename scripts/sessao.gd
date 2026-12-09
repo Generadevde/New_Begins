@@ -14,6 +14,23 @@ static var carregar := false
 ## O nome do mundo de agora (o arquivo dele em Salvamento).
 static var mundo := "Mundo 1"
 
+const ARQUIVO_DAS_OPCOES := "user://opcoes.cfg"
+
+
+## Resolução leve: o mundo desenhado em metade da resolução (para PC fraco).
+## Normal: resolução cheia, sem pixel. Fica salvo nas opções.
+static func resolucao_leve() -> bool:
+	var cfg := ConfigFile.new()
+	cfg.load(ARQUIVO_DAS_OPCOES)
+	return bool(cfg.get_value("video", "leve", false))
+
+
+static func por_resolucao_leve(sim: bool) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(ARQUIVO_DAS_OPCOES)
+	cfg.set_value("video", "leve", sim)
+	cfg.save(ARQUIVO_DAS_OPCOES)
+
 
 ## Transforma o que foi digitado em semente: número vale como está; texto vira
 ## um número; vazio sorteia.

@@ -6,7 +6,7 @@ extends Control
 const MUNDO := preload("res://cenas/mundo.tscn")
 const SHADER_ATMOSFERA := preload("res://shaders/atmosfera.gdshader")
 const FONTE := preload("res://arte/fontes/Almendra-Bold.ttf")
-const REDUCAO := 2  ## 1280x720 de janela = 640x360 de mundo
+const REDUCAO_LEVE := 2  ## resolução leve: 1280x720 de janela = 640x360 de mundo
 const SALVAR_A_CADA := 60.0  ## segundos
 
 var _mundo: Node3D
@@ -20,6 +20,7 @@ var _assar: PainelAssar  ## fogueira e fornalha
 var _depurador: DepuradorDeAtmosfera
 var _depurador_do_planeta: DepuradorDoPlaneta
 var _gradacao := ShaderMaterial.new()
+var _moldura: SubViewportContainer
 var _aviso: Label
 var _inventario: PainelInventario
 var _ate_salvar := SALVAR_A_CADA
@@ -31,8 +32,8 @@ func _ready() -> void:
 	moldura.name = "TelaDoMundo"
 	moldura.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	moldura.stretch = true
-	moldura.stretch_shrink = REDUCAO
-	moldura.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_moldura = moldura
+	aplicar_resolucao()
 	moldura.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# a gradação de cor do período do dia vale para a imagem inteira do mundo
 	_gradacao.shader = SHADER_ATMOSFERA
@@ -84,6 +85,7 @@ func _ready() -> void:
 	_pausa.name = "Pausa"
 	add_child(_pausa)
 	_pausa.continuar.connect(_continuar)
+	_pausa.resolucao_mudou.connect(aplicar_resolucao)
 	_pausa.salvar.connect(func() -> void:
 		if not _mundo.carregando:
 			Salvamento.salvar(_mundo)
@@ -156,6 +158,7 @@ func _process(delta: float) -> void:
 	_gradacao.set_shader_parameter("luzes_quentes", atmosfera.luzes_quentes)
 	_gradacao.set_shader_parameter("contraste", atmosfera.contraste)
 	_gradacao.set_shader_parameter("brilho", atmosfera.brilho)
+	_raios_de_sol()
 	# com algum painel de depuração aberto, o mouse fica solto para clicar nele
 	var solto := _painel_aberto()
 	if solto != (Input.mouse_mode == Input.MOUSE_MODE_VISIBLE):
@@ -271,6 +274,49 @@ func _continuar() -> void:
 	_pausa.fechar()
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Resolução cheia (normal, sem pixel) ou leve (metade, para PC fraco).
+func aplicar_resolucao() -> void:
+	var leve := Sessao.resolucao_leve()
+	_moldura.stretch_shrink = REDUCAO_LEVE if leve else 1
+	_moldura.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+
+## Raios de sol e brilho: onde o sol está na tela e quanto ele irradia (forte
+## com o sol baixo, de manhã cedo e no fim da tarde; some com o céu fechado e
+## debaixo de teto ou na caverna).
+func _raios_de_sol() -> void:
+	var ceu: Ceu = _mundo.ceu
+	var cam := _mundo.get_viewport().get_camera_3d()
+	if cam == null or ceu == null:
+		return
+	var alt: float = ceu.get("_para_o_sol").y
+	var baixo := smoothstep(-0.06, 0.04, alt) * (1.0 - smoothstep(0.3, 0.75, alt))
+	var de_manha := ceu.hora < 12.0
+	var forca := baixo * (1.0 if de_manha else 0.8) + 0.12 * smoothstep(0.3, 0.6, alt)
+	forca *= 1.0 + 0.6 * ceu.vitoria - 0.5 * ceu.tensao
+	forca *= 1.0 - 0.55 * ceu.neblina_da_manha  # na neblina a luz espalha, não faz raio
+	forca *= 1.0 - minf(float(ceu.get("coberto")) * 1.3, 1.0)
+	if _mundo.clima != null:
+		forca *= 1.0 - minf(_mundo.clima.chuva_aqui * 1.5, 1.0)
+		if _mundo.clima.sob_teto:
+			forca = 0.0
+	var ponto := cam.global_position + ceu.direcao_do_sol() * 3000.0
+	var na_tela := Vector2(0.5, -0.5)
+	if cam.is_position_behind(ponto):
+		forca = 0.0
+	else:
+		var tam := Vector2(_mundo.get_viewport().get_visible_rect().size)
+		na_tela = cam.unproject_position(ponto) / tam
+		# fora da tela os raios vão sumindo
+		var fora := maxf(maxf(-na_tela.x, na_tela.x - 1.0), maxf(-na_tela.y, na_tela.y - 1.0))
+		forca *= 1.0 - smoothstep(0.0, 0.6, fora)
+	_gradacao.set_shader_parameter("sol_na_tela", na_tela)
+	_gradacao.set_shader_parameter("raios", forca)
+	_gradacao.set_shader_parameter("cor_dos_raios", Color(1.0, 0.82, 0.55) if de_manha else Color(1.0, 0.55, 0.32))
+	var noite := 1.0 - ceu.luz_do_dia()
+	_gradacao.set_shader_parameter("brilho_em_volta", 0.45 + 0.35 * baixo + 0.35 * noite)
 
 
 func _painel_aberto() -> bool:

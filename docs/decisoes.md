@@ -478,3 +478,15 @@ Escolhas minhas:
 - O jogo para (pausa de verdade) com o Esc aberto; a música continua.
 - Na pausa aparecem até 7 mundos; no menu, os 5 jogados por último.
 - As dicas da tela de carregamento falam do E, do Esc e do modo B.
+
+## Luz bonita e o clima do ciclo das hordas (Ex 0.25.0, 9/dez/2026)
+
+Pedido dele: nada pixelado; manhã com iluminação muito boa, o sol irradiando; algumas manhãs com neblina; a tarde mais avermelhada. E a referência que ele gostou (feita no ChatGPT): a atmosfera muda com o ciclo das hordas — dias 1 a 6 mundo vivo, bonito e acolhedor; dias 7 a 9 névoa crescente, céu fechado e tensão; dia 10 lua vermelha, partículas no ar e caos; dia 11 amanhecer dourado e sensação de vitória.
+
+- Sem pixel: o mundo agora é desenhado na resolução cheia (antes era metade, esticado). Nas Opções da pausa dá para voltar à resolução leve, para PC fraco.
+- Raios de sol: com o sol baixo (manhã cedo e fim da tarde) a luz escorre em raios a partir dele na tela, dourados de manhã e avermelhados à tarde; somem com o céu fechado, a chuva, debaixo de teto e na caverna. Brilho em volta do que é muito claro (sol, céu, fogo).
+- Manhã dourada e mais forte; a tarde ficou mais vermelha (luz, céu e cores); o dia um pouco mais saturado.
+- Neblina da manhã só em alguns dias: forte em uns, fraca em outros e quase nada no resto (sorteado pelo dia).
+- Ciclo das hordas: nos dias antes da noite vermelha (a partir de uns 3,5 dias antes) a cor lava, o céu acinzenta, a névoa cresce e não vai embora e a luz enfraquece. Na noite vermelha sobem brasas e cinzas no ar em volta do jogador. Na manhã depois dela, amanhecer dourado, céu limpo e raios de sol mais fortes.
+
+Escolhas minhas: as cores e forças de cada momento, a chance da neblina (35% forte, 25% fraca, 40% quase nada) e quanto antes a tensão começa.

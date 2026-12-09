@@ -384,6 +384,7 @@ func aplicar(dados: Dictionary, material: Material) -> void:
 	malha.surface_set_material(0, material)
 	_malha = MeshInstance3D.new()
 	_malha.name = "Malha"
+	_malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	_malha_do_chao = malha
 	_malha.mesh = malha
 	_malha.visible = false

@@ -217,15 +217,18 @@ const ALCANCE_DE_PEGAR := 2.6  ## metros dos olhos até a pedra para pegar com o
 
 ## Clique de uma mão (botão esquerdo = mão esquerda, direito = direita),
 ## no modo livre de construir:
-## - a mão com bloco, peça de construção ou comida usa (põe o bloco, constrói,
-##   come);
-## - a mão que não está usando nada mexe no que estiver na mira (bancada,
-##   porteira, ninho, pedra solta) — o botão direito, ou o esquerdo se a mão
-##   direita estiver ocupada com algo de usar;
-## - senão ataca e quebra: com a arma ou ferramenta dessa mão, ou soco.
-## Assim, com um bloco numa mão, essa mão põe e a outra quebra.
+## - mirando em fogueira, fornalha, bancada, porteira, ninho ou pedra solta,
+##   qualquer mão mexe nela (abre, pega);
+## - a mão com peça de construção, semente ou comida usa (constrói, planta,
+##   come); se não dá para usar ali, bate;
+## - senão ataca e quebra: com a arma ou ferramenta dessa mão, ou soco
+##   (com material na mão, soco também).
 func clicar(mao: String) -> void:
 	if not vivo:
+		return
+	# qualquer mão abre a fogueira, a bancada, a porteira etc. com o clique
+	# (fora do modo B, onde o clique é para construir)
+	if not construindo() and not ser_na_frente() and _interagir():
 		return
 	if _de_usar(item_na_mao(mao)):
 		# com bloco ou outra coisa na mão, mirando num bicho, bate nele (soco)
@@ -234,20 +237,25 @@ func clicar(mao: String) -> void:
 		else:
 			golpear(mao)
 		return
-	var quem_mexe := "esquerda" if _de_usar(item_na_mao("direita")) else "direita"
-	if mao == quem_mexe and _interagir():
-		return
 	golpear(mao)
 
 
 ## Botão seguro: a mão que bate e quebra emenda um golpe no outro (não põe
-## bloco, não come e não mexe em nada; isso é só no clique).
+## bloco, não come e não mexe em nada; isso é só no clique). Com qualquer
+## item na mão (semente, comida, peça, material) também bate e quebra; só
+## logo depois de usar o item (plantou, comeu) espera um pouco, para não
+## sair quebrando o que acabou de pôr.
 func segurar(mao: String) -> void:
 	if not vivo:
 		return
 	if _de_usar(item_na_mao(mao)):
-		if ser_na_frente() and not golpe_da(mao).ativo:
-			golpe_da(mao).comecar("soco")
+		if golpe_da(mao).ativo:
+			return
+		if construindo() and not ser_na_frente():
+			return  # no modo B, segurar não quebra a obra
+		if Time.get_ticks_msec() - int(_usou_em.get(mao, -100000)) < ESPERA_DEPOIS_DE_USAR:
+			return
+		golpe_da(mao).comecar("soco")
 		return
 	var id := item_na_mao(mao)
 	if not id.is_empty() and Itens.dados(id).has("arco"):
@@ -426,7 +434,13 @@ func soltar_botao(_mao: String) -> void:
 		arco.soltar()
 
 
-## Mão vazia dá soco com aquele braço; com comida na mão, come.
+const ESPERA_DEPOIS_DE_USAR := 450  ## ms: segurando o botão depois de usar um item, só então começa a bater
+var _usou_em := {}  ## mão -> quando usou o item dela pela última vez (ms)
+
+
+## Mão vazia dá soco com aquele braço; com comida na mão, come; com semente
+## ou peça, põe. Se o item não tem uso agora (vida cheia, lugar errado para
+## plantar) ou não é de usar (material), bate e quebra como a mão vazia.
 func golpear(mao := "esquerda") -> void:
 	if not vivo:
 		return
@@ -448,6 +462,9 @@ func golpear(mao := "esquerda") -> void:
 	if dados.has("constroi"):
 		if construir != null and construir.call(dados["constroi"]):
 			inventario.gastar(espaco_da(mao))
+			_usou_em[mao] = Time.get_ticks_msec()
+		elif not construindo():
+			golpe_da(mao).comecar("soco")  # não deu para pôr aqui: bate
 		return
 	if dados.get("bloco", false):
 		if not construindo():
@@ -455,12 +472,17 @@ func golpear(mao := "esquerda") -> void:
 			return
 		if por_bloco != null and por_bloco.call(id):
 			inventario.gastar(espaco_da(mao))
+			_usou_em[mao] = Time.get_ticks_msec()
 		return
 	var cura: float = dados.get("cura", 0.0)
 	if cura > 0.0 and vida < vida_max:
 		vida = minf(vida + cura, vida_max)
 		Sons.tocar("comer", global_position + cima() * 1.5, -4.0)
 		inventario.gastar(espaco_da(mao))
+		_usou_em[mao] = Time.get_ticks_msec()
+		return
+	# material, ou comida com a vida cheia: bate e quebra
+	golpe_da(mao).comecar("soco")
 
 
 # --- fúria, nível e habilidades ------------------------------------------

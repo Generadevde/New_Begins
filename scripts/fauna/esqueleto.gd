@@ -231,7 +231,7 @@ func _ao_morrer(_de_onde: Vector3) -> void:
 static func ficha() -> Dictionary:
 	return {
 		"nome": "Esqueleto", "tipo": "agressivo", "imagem": "docs/imagens/esqueleto.png",
-		"comportamento": "Caça o que estiver mais perto, o jogador ou um bicho manso. Bate com a mão ou com a arma; o de arco fica a uns 10 m e atira. 35% vestem couro. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.",
+		"comportamento": "Caça o que estiver mais perto, o jogador ou um bicho manso. Bate com a mão ou com a arma; o de arco fica a uns 10 m e atira. 35% vestem couro. Na luz do sol (tocha e fogueira não) desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.",
 		"onde": "No escuro, em bandos de %d a %d: nas cavernas (a qualquer hora), de noite, ou de dia dentro da mata fechada; nunca perto de uma tocha." % [Fauna.BANDO_DE_ESQUELETOS.x, Fauna.BANDO_DE_ESQUELETOS.y],
 		"dados": [["Vida", VIDA], ["Dano do golpe", ATAQUE], ["Velocidade", "%s m/s" % VELOCIDADE], ["Enxerga a", "%s m" % VISAO],
 			["Alcance do golpe", "%s m" % ALCANCE_DO_GOLPE], ["Descanso entre golpes", "%s s" % DESCANSO]],

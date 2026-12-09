@@ -45,8 +45,8 @@ static var lista: Array[Dictionary] = [
 	{"entra": {"cabo": 4, "pedra": 1, "resina": 2}, "sai": {"id": "lanca", "quantidade": 1}, "precisa_bancada": true},
 	# Cb 0.22.0: arco e flecha, ferro, couro
 	{"entra": {"teia": 2}, "sai": {"id": "linha", "quantidade": 1}},
-	{"entra": {"madeira": 1}, "sai": {"id": "flecha", "quantidade": 3}},
-	{"entra": {"madeira": 2, "linha": 4}, "sai": {"id": "arco", "quantidade": 1}, "precisa_bancada": true},
+	{"entra": {"cabo": 1}, "sai": {"id": "flecha", "quantidade": 3}},
+	{"entra": {"cabo": 2, "linha": 4}, "sai": {"id": "arco", "quantidade": 1}, "precisa_bancada": true},
 	{"entra": {"pedra": 12, "madeira_refinada": 4, "argila": 2}, "sai": {"id": "bancada_pedra", "quantidade": 1}, "precisa_bancada": true},
 	{"entra": {"couro": 6}, "sai": {"id": "capuz_couro", "quantidade": 1}, "precisa_bancada": true},
 	{"entra": {"couro": 16}, "sai": {"id": "colete_couro", "quantidade": 1}, "precisa_bancada": true},

@@ -1,6 +1,6 @@
 # New Begins: bichos e itens
 
-## Catálogo do jogo (versão 0.27.1)
+## Catálogo do jogo (versão 0.27.2)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -10,7 +10,7 @@ Gerado sozinho a partir do código a cada versão publicada.
 
 <img src="../docs/imagens/esqueleto.png" width="160" alt="Esqueleto">
 
-Caça o que estiver mais perto, o jogador ou um bicho manso. Bate com a mão ou com a arma; o de arco fica a uns 10 m e atira. 35% vestem couro. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.
+Caça o que estiver mais perto, o jogador ou um bicho manso. Bate com a mão ou com a arma; o de arco fica a uns 10 m e atira. 35% vestem couro. Na luz do sol (tocha e fogueira não) desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.
 
 - **Onde nasce:** No escuro, em bandos de 2 a 4: nas cavernas (a qualquer hora), de noite, ou de dia dentro da mata fechada; nunca perto de uma tocha.
 - **Deixa ao morrer:** A arma que segura (às vezes); de armadura, às vezes couro
@@ -228,7 +228,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Onde achar:** Cai da árvore derrubada (3 a 8 por árvore): bate até ela cair e continua batendo no tronco.
-- **Serve para criar:** Madeira refinada, Fogueira, Fogueira, Espinhos, Flecha de madeira, Arco de madeira.
+- **Serve para criar:** Madeira refinada, Fogueira, Fogueira, Espinhos.
 
 #### Pedra
 
@@ -252,7 +252,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Criação:** 1 Madeira refinada → 4 Cabo de madeira.
-- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Teto de madeira, Fogueira, Cerca de madeira, Porteira de madeira, Machado de pedra, Lança, Enxada de madeira, Enxada de pedra, Faca de ferro (cabo de madeira), Picareta de ferro (cabo de madeira), Pá de ferro (cabo de madeira), Machado de ferro (cabo de madeira), Lança de ferro (cabo de madeira), Enxada de ferro (cabo de madeira), Espada de ferro (cabo de madeira).
+- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Teto de madeira, Fogueira, Cerca de madeira, Porteira de madeira, Machado de pedra, Lança, Flecha de madeira, Arco de madeira, Enxada de madeira, Enxada de pedra, Faca de ferro (cabo de madeira), Picareta de ferro (cabo de madeira), Pá de ferro (cabo de madeira), Machado de ferro (cabo de madeira), Lança de ferro (cabo de madeira), Enxada de ferro (cabo de madeira), Espada de ferro (cabo de madeira).
 
 #### Muda de árvore
 
@@ -542,7 +542,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 - Empilha até 1; usa as duas mãos.
 - **Arco:** dano 6, mais o da flecha, vezes a puxada (segure o botão e solte; entre 70 e 80% da barra o dano vai a 1,5x).
 - **Durabilidade:** 56 golpes.
-- **Criação:** 2 Tora de madeira + 4 Linha → 1 Arco de madeira (só na bancada).
+- **Criação:** 2 Cabo de madeira + 4 Linha → 1 Arco de madeira (só na bancada).
 
 #### Flecha de madeira
 
@@ -550,7 +550,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 40.
 - **Flecha:** dano 2; atirada com o arco.
-- **Criação:** 1 Tora de madeira → 3 Flecha de madeira.
+- **Criação:** 1 Cabo de madeira → 3 Flecha de madeira.
 
 #### Couro
 

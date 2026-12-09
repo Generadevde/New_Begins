@@ -547,3 +547,16 @@ Escolhas minhas:
 - Procura em todas as abas: no nome do que sai, no nome do que entra, no lugar onde se faz e no nome da aba. Primeiro vêm as receitas que fazem o item, depois as que só usam ele.
 - Mostra quantas receitas achou. Clicar numa aba (ou cima/baixo no teclado) limpa a pesquisa.
 - Enter ou Esc saem do campo sem apagar a pesquisa; o X do campo apaga.
+
+## Correções (Co 0.27.2, 9/dez/2026)
+
+Pedidos dele:
+- Bater e quebrar com qualquer item na mão. Agora material (couro, tora, pedra solta...) bate e quebra como a mão vazia. Comida com a vida cheia, semente fora da terra arada e peça que não cabe ali também batem.
+- Não conseguia usar a fogueira. Agora qualquer uma das mãos abre a fogueira, a fornalha e a bancada com o clique, e a fogueira se acha mesmo com capim ou planta na frente do raio da mira.
+- Os mobs agressivos não desmontam mais com fogueira nem tocha: só a luz do sol deixa o esqueleto em crânio e a aranha no casulo.
+- Arco: 2 cabos + 4 linhas (antes 2 toras). Flecha: 1 cabo dá 3 flechas (antes 1 tora).
+
+Escolhas minhas:
+- Segurando o botão logo depois de usar um item (comeu, plantou), espera quase meio segundo antes de começar a bater, para não quebrar o que acabou de pôr. No modo B, segurar não quebra.
+- A tocha continua não deixando nascer bicho agressivo perto dela (só não acalma quem já está ali).
+- Quadradinhos escuros na sombra: o chão agora faz sombra dos dois lados, o que fecha as frestas por onde o sol baixo podia vazar entre os blocos. Não consegui repetir o defeito aqui, então pode não ser isso.

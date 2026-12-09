@@ -79,8 +79,8 @@ const CLARO := 0.45
 
 
 ## Quanta luz tem num ponto, de 0 a 1 (ver Iluminacao).
-func luz_em(ponto: Vector3) -> float:
-	return iluminacao.luz_em(ponto) if iluminacao != null else 1.0
+func luz_em(ponto: Vector3, com_fontes := true) -> float:
+	return iluminacao.luz_em(ponto, com_fontes) if iluminacao != null else 1.0
 
 
 func _physics_process(delta: float) -> void:
@@ -109,11 +109,12 @@ func _physics_process(delta: float) -> void:
 	_trazer_os_guardados()
 	if seres.size() < int(lotacao) and _contar_mansos() < int(lotacao * PARTE_MANSA) and randf() < 0.35:
 		_nascer_porcos()
-	# o esqueleto na luz desmonta e vira crânio; no escuro, levanta
-	# (a aranha, na luz, se enrola no casulo; no escuro sai)
+	# o esqueleto na luz do sol desmonta e vira crânio; no escuro, levanta
+	# (a aranha, no sol, se enrola no casulo; no escuro sai). Tocha e
+	# fogueira não contam: só o sol (pedido dele).
 	for ser in seres:
 		if ser.vivo and ser.has_method("desmoronar") and not ser.da_horda:
-			var luz := luz_em(ser.global_position)
+			var luz := luz_em(ser.global_position, false)
 			if luz > CLARO:
 				ser.call("desmoronar")
 			elif luz < ESCURO:

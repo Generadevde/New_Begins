@@ -32,8 +32,9 @@ func preparar(o_ceu: Ceu, o_planeta: Planeta) -> void:
 	planeta = o_planeta
 
 
-## Quanta luz tem no ponto, de 0 a 1.
-func luz_em(ponto: Vector3) -> float:
+## Quanta luz tem no ponto, de 0 a 1. Com `com_fontes` falso, só a do céu
+## (sol, céu aberto e lua), sem tochas nem fogueiras.
+func luz_em(ponto: Vector3, com_fontes := true) -> float:
 	var cima := ponto.normalized()
 	var olho := ponto + cima * 0.6
 	var dia := ceu.luz_do_dia()
@@ -43,6 +44,8 @@ func luz_em(ponto: Vector3) -> float:
 		var direto := 1.0 - _tapado(olho, ceu.direcao_do_sol(), ALCANCE_DO_SOL)
 		natural = dia * (0.65 * direto + 0.35 * aberto)
 	natural += LUA * (1.0 - dia) * aberto
+	if not com_fontes:
+		return clampf(natural, 0.0, 1.0)
 	var fontes := 0.0
 	for fonte: FonteDeLuz in get_tree().get_nodes_in_group(FonteDeLuz.GRUPO):
 		if not fonte.is_visible_in_tree():

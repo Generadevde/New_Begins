@@ -575,6 +575,7 @@ func _preparar_fogo(dados: Dictionary, extra: Dictionary) -> void:
 	var a: Dictionary = dados["assa"]
 	assador = Assador.new()
 	assador.name = "Assador"
+	add_to_group("assador")
 	assador.velocidade = float(a.get("velocidade", 1.0))
 	assador.usa_combustivel = a.get("combustivel", false)
 	assador.vida = float(a.get("vida", -1.0))
@@ -741,7 +742,22 @@ static func assador_na_mira(no: Node3D, origem: Vector3, frente: Vector3) -> Con
 	var c := _na_mira(no, origem, frente)
 	if c != null and c.assador != null:
 		return c
-	return null
+	# a fogueira é baixinha: capim, plantas ou a quina do bloco na frente
+	# tapavam o raio. Vale mirar perto dela, como na bancada.
+	var melhor: Construcao = null
+	var menor := deg_to_rad(28.0)
+	for a: Node in no.get_tree().get_nodes_in_group("assador"):
+		var f := a as Construcao
+		if f == null or f.assador == null:
+			continue
+		var ate := f.global_position + f.global_basis.y * 0.25 - origem
+		if ate.length() > ALCANCE_DE_USAR + 0.5:
+			continue
+		var ang := frente.angle_to(ate)
+		if ang < menor:
+			menor = ang
+			melhor = f
+	return melhor
 
 
 static func _na_mira(no: Node3D, origem: Vector3, frente: Vector3) -> Construcao:

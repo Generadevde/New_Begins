@@ -1408,6 +1408,9 @@ func _aplicar(b: Vector3i, dados: Dictionary) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = malha
 		mi.layers = FonteDeLuz.CAMADA_DO_CHAO  # só nessa camada: a luz pequena das tochas fincadas não pega
+		# sombra dos dois lados: com um lado só, o sol baixo vazava pelas
+		# emendas entre os blocos e riscava a sombra de quadradinhos
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 		no.add_child(mi)
 		var corpo := StaticBody3D.new()
 		corpo.name = "Corpo"

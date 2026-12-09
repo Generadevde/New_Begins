@@ -143,7 +143,13 @@ func _process(delta: float) -> void:
 			comecar(seguinte, seguinte_dados)
 
 
-## Vê o que está na frente dos olhos, até o alcance do golpe.
+## O ser está na altura do jogador (nem numa caverna embaixo, nem no alto)?
+static func mesma_altura(j: Node3D, ser: Node3D) -> bool:
+	var cima := j.global_position.normalized()
+	var alto := (ser.global_position - j.global_position).dot(cima)
+	var altura := float(ser.get("altura_do_corpo")) if ser.get("altura_do_corpo") != null else 1.0
+	var tam := float(ser.get("tamanho")) if ser.get("tamanho") != null else 1.0
+	return alto < Jogador.ALTURA_DO_CORPO + 0.6 and alto > -altura * tam - 0.6
 func _acertar(dados: Dictionary) -> bool:
 	var camera := jogador.get_viewport().get_camera_3d()
 	var origem := camera.global_position
@@ -161,6 +167,8 @@ func _acertar(dados: Dictionary) -> bool:
 	var mais_perto := INF
 	for ser: Node3D in jogador.get_tree().get_nodes_in_group("atingivel"):
 		var fora := ser.global_position - jogador.global_position
+		if not mesma_altura(jogador, ser):
+			continue
 		fora -= cima * fora.dot(cima)
 		var d := fora.length() - float(ser.get("raio_do_corpo"))
 		if d < alcance and d < mais_perto and rad_to_deg(rumo.angle_to(fora)) < ANGULO_DO_GOLPE:

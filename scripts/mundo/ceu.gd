@@ -194,6 +194,18 @@ func _atualizar() -> void:
 	_luz_lua.light_color = Color(0.62, 0.68, 0.95).lerp(Color(0.95, 0.25, 0.18), vermelha)
 	_luz_lua.light_energy = LUZ_DA_LUA * (0.25 + 0.75 * cheia) * smoothstep(-0.03, 0.3, alt_lua) \
 		* (1.0 - smoothstep(-0.2, 0.05, alt_sol)) * aberto
+	# sem lua (lua nova, ou já posta no fim da madrugada): uma luz fraca de
+	# estrelas vem do alto, para a noite não ficar preta (ele reclamou que
+	# depois da meia-noite não se via nada)
+	var noite_aqui := 1.0 - smoothstep(-0.2, 0.05, alt_sol)
+	var minimo := LUZ_DA_LUA * 0.8 * noite_aqui * (1.0 - 0.6 * coberto)
+	if _luz_lua.light_energy < minimo:
+		var falta := clampf(1.0 - _luz_lua.light_energy / maxf(minimo, 0.0001), 0.0, 1.0)
+		var de_cima := _no_ceu(PI * 0.42)
+		var rumo := (-_rente(_para_a_lua)).normalized().slerp((-_rente(de_cima)).normalized(), falta)
+		_luz_lua.basis = Basis.looking_at(rumo.normalized(), Vector3.UP)
+		_luz_lua.light_color = _luz_lua.light_color.lerp(Color(0.55, 0.6, 0.85), falta)
+		_luz_lua.light_energy = minimo
 	_luz_lua.visible = _luz_lua.light_energy > 0.001
 
 	# neblina do amanhecer: sobe às 4h30, fica forte das 5h45 às 6h45 e some até as 8h30
@@ -208,6 +220,10 @@ func _atualizar() -> void:
 	var cinza := Color(0.4, 0.43, 0.48).lerp(atual.ceu_horizonte, 0.12).lerp(Color(0.2, 0.22, 0.26), tempestade * 0.6) * lerpf(0.22, 1.0, luz_do_dia())
 	cor_da_neblina = cor_da_neblina.lerp(cinza, minf(fechado * 1.1, 0.95))
 	_energia_ambiente = lerpf(atual.energia_ambiente, 0.12, coberto) * (1.0 - 0.35 * fechado - 0.2 * tempestade)
+	# lua baixa ou fina (o fim da madrugada): o céu estrelado clareia um pouco,
+	# para a noite não ficar preta de não enxergar nada
+	var falta_de_lua := 1.0 - clampf(_luz_lua.light_energy / (LUZ_DA_LUA * 0.6), 0.0, 1.0)
+	_energia_ambiente *= 1.0 + 0.3 * noite * falta_de_lua
 	_ambiente.ambient_light_energy = _energia_ambiente
 	_ambiente.ambient_light_color = _ambiente.ambient_light_color.lerp(Color(0.6, 0.64, 0.72) * atual.cor_ambiente.get_luminance() * 1.4, minf(fechado, 0.9))
 	_ambiente.fog_light_color = cor_da_neblina

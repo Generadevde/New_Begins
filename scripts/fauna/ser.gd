@@ -517,7 +517,11 @@ func virar_para_direcao(direcao: Vector3, delta: float) -> void:
 ## Distância rente ao chão até um ponto.
 func distancia_ate(ponto: Vector3) -> float:
 	var fora := ponto - global_position
-	return (fora - cima() * fora.dot(cima())).length()
+	var alto := fora.dot(cima())
+	var rente := (fora - cima() * alto).length()
+	# diferença de altura grande (caverna embaixo, morro em cima) também conta
+	var sobra := maxf(absf(alto) - 2.0 * tamanho, 0.0)
+	return sqrt(rente * rente + sobra * sobra)
 
 
 ## Um ponto do chão a `metros` daqui, na direção que faz `angulo` com o norte.

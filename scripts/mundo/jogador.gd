@@ -288,6 +288,8 @@ func ser_na_frente() -> bool:
 		if not ser is Ser:
 			continue
 		var fora := ser.global_position - global_position
+		if not Golpe.mesma_altura(self, ser):
+			continue
 		fora -= cima_aqui * fora.dot(cima_aqui)
 		var d := fora.length() - float(ser.get("raio_do_corpo"))
 		if d < alcance and rad_to_deg(rumo.angle_to(fora)) < Golpe.ANGULO_DO_GOLPE:
@@ -332,6 +334,57 @@ func _interagir() -> bool:
 			planeta.tirar(alvo["chave"])
 		return true
 	return false
+
+
+const ALCANCE_DO_E := 3.6  ## metros dos olhos: a tecla E pega o que estiver na mira até aqui
+
+
+## O que a tecla E pegaria agora: {"tipo": "item"|"pedra"|"ovo", "nome", ...} ou {}.
+## Mira mais folgada que a do clique (fácil de acertar as pedrinhas).
+func pegavel_na_frente() -> Dictionary:
+	var olho := _camera.global_position
+	var olhar := -_camera.global_basis.z
+	var melhor := {}
+	var nota := INF
+	for no: Node in get_tree().get_nodes_in_group("item_no_chao"):
+		var item := no as ItemNoChao
+		if item == null or item.quantidade <= 0:
+			continue
+		var ate := item.global_position + item.global_position.normalized() * 0.15 - olho
+		var d := ate.length()
+		var ang := rad_to_deg(olhar.angle_to(ate))
+		if d <= ALCANCE_DO_E and ang < 28.0 and ang + d * 2.0 < nota:
+			nota = ang + d * 2.0
+			melhor = {"tipo": "item", "no": item, "nome": Itens.dados(item.id).get("nome", item.id)}
+	var alvo := planeta.pegavel_na_mira(olho, olhar, ALCANCE_DO_E, 28.0)
+	if not alvo.is_empty():
+		var ate2: Vector3 = alvo["ponto"] - olho
+		var n2 := rad_to_deg(olhar.angle_to(ate2)) + ate2.length() * 2.0
+		if n2 < nota:
+			nota = n2
+			melhor = {"tipo": "pedra", "alvo": alvo, "nome": Itens.dados(alvo["item"]).get("nome", "")}
+	var ninho := _ninho_na_mira()
+	if ninho != null and ninho.ovos > 0 and melhor.is_empty():
+		melhor = {"tipo": "ovo", "ninho": ninho, "nome": "Ovo"}
+	return melhor
+
+
+## Tecla E: pega o item, a pedra ou o ovo na mira.
+func pegar_com_e() -> void:
+	if not vivo:
+		return
+	var p := pegavel_na_frente()
+	match String(p.get("tipo", "")):
+		"item":
+			(p["no"] as ItemNoChao).pegar_agora()
+		"pedra":
+			var alvo: Dictionary = p["alvo"]
+			if inventario.adicionar(alvo["item"], 1) == 0:
+				planeta.tirar(alvo["chave"])
+				Sons.tocar("pegar_item", alvo["ponto"], -6.0, 0.15)
+		"ovo":
+			if inventario.adicionar("ovo", 1) == 0:
+				(p["ninho"] as Ninho).tirar_ovo()
 
 
 ## O ninho de galinha para onde o jogador está olhando, ao alcance (ou nulo).
@@ -773,7 +826,10 @@ func _physics_process(delta: float) -> void:
 	var empurrao := Vector3.ZERO
 	for tronco: Array in planeta.troncos_perto(global_position):
 		var afastamento: Vector3 = global_position - tronco[0]
-		afastamento -= cima_aqui * afastamento.dot(cima_aqui)
+		var alto_t := afastamento.dot(cima_aqui)
+		if alto_t < -1.0 or alto_t > 7.0:
+			continue  # numa caverna embaixo da árvore (ou bem em cima) não esbarra
+		afastamento -= cima_aqui * alto_t
 		var folga: float = tronco[1] + 0.35 - afastamento.length()
 		if folga > 0.0 and afastamento.length() > 0.001:
 			empurrao += afastamento.normalized() * folga
@@ -782,6 +838,10 @@ func _physics_process(delta: float) -> void:
 			if not ser.vivo:
 				continue
 			var longe := global_position - ser.global_position
+			# só esbarra na mesma altura (bicho na caverna embaixo, invisível, empurrava)
+			var alto := -longe.dot(cima_aqui)
+			if alto > ALTURA_DO_CORPO or alto < -ser.altura_do_corpo * ser.tamanho:
+				continue
 			longe -= cima_aqui * longe.dot(cima_aqui)
 			var sobra := ser.raio_do_corpo + 0.3 - longe.length()
 			if sobra > 0.0 and longe.length() > 0.001:

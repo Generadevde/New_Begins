@@ -64,7 +64,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.22.0)
+## Catálogo do jogo (versão 0.23.0)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -84,7 +84,7 @@ Caça o que estiver mais perto, o jogador ou um bicho manso. Bate com a mão ou 
 | Vida | 30 |
 | Dano do golpe | 5 |
 | Velocidade | 2,4 m/s |
-| Enxerga a | 20 m |
+| Enxerga a | 40 m |
 | Alcance do golpe | 2 m |
 | Descanso entre golpes | 0,7 s |
 
@@ -102,7 +102,7 @@ Caça o que estiver mais perto, o jogador ou um bicho manso. De longe joga teia 
 | Vida | 75 |
 | Dano da mordida | 12 |
 | Velocidade | 3,2 m/s |
-| Enxerga a | 24 m |
+| Enxerga a | 48 m |
 | Teia | de 4 a 16 m, recarga 25 s, prende 7 s |
 | Descanso entre mordidas | 1,2 s |
 

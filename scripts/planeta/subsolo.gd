@@ -338,6 +338,10 @@ func por_bloco(id: Vector4i, m: Mat) -> bool:
 func cavar_bloco(id: Vector4i) -> int:
 	if not macico(id):
 		return -1
+	# o fundo do mundo de blocos: daqui para baixo não cava (não tem o que desenhar)
+	var col := _coluna_de(id, _colunas)
+	if float(col[0]) - (id.w + 0.5) * LADO > FUNDO - 2.0:
+		return -1
 	var m := material_do_bloco(id)
 	_mexer(id, 0)
 	return m
@@ -975,6 +979,15 @@ func _calcular(b: Vector3i, edicoes: Dictionary, luzes: Array) -> Dictionary:
 			continue
 		editadas[chave] = true
 		k_editado[chave] = maxi(int(k_editado.get(chave, -100000)), id.w)
+		# as colunas do lado também: num buraco fundo, as paredes dele ficam
+		# abaixo do "tudo maciço" delas e não seriam desenhadas (o jogador via
+		# o vazio e parecia cair no nada)
+		for lado in 4:
+			var viz := vizinho(id, LADOS[lado])
+			var chave_viz := Vector3i(viz.x, viz.y, viz.z)
+			editadas[chave_viz] = true
+			if not k_editado.has(chave_viz):
+				k_editado[chave_viz] = -100000
 	# faces do cubo que o pedaço de trabalho toca, e as colunas de cada uma
 	var origem := Vector3(b * TAM)
 	var meio := origem + Vector3.ONE * TAM * 0.5

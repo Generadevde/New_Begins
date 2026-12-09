@@ -447,3 +447,18 @@ Escolhas minhas:
 - Equipamento ganhou o lugar dos pés.
 - Esqueleto de arco fica entre 7 e 12 m, recua se o jogador chega perto, atira a cada 2,2 s (dano 6, mais nível e força) e erra um pouco; as flechas dele só acertam o jogador. Peças de couro aparecem no corpo do esqueleto. A vida e a resistência da armadura valem para ele também.
 - O couro do esqueleto de armadura: 1 a 2.
+
+## Consertos e livro de receitas (Co 0.23.0, 9/dez/2026)
+
+Pedidos dele:
+- Cavando para baixo parecia não ter pedra e o jogador caía no vazio. Era o desenho: num buraco fundo, as paredes do buraco não eram desenhadas (as colunas do lado eram tratadas como "tudo maciço por dentro"). Agora as colunas vizinhas de um bloco cavado entram no desenho inteiro e as paredes aparecem. Também não se cava mais abaixo do fundo do mundo de blocos (36 m), onde se caía para fora.
+- Tecla E: pega o item no chão, a pedra solta ou o ovo do ninho que estiver na mira (mira folgada, até 3,6 m dos olhos). Embaixo da mira aparece "E pegar ...". O clique continua funcionando como antes.
+- Noite: depois da meia-noite (quando a lua já se pôs ou é lua nova) ficava preto. Agora, sem lua, fica uma luz fraca de estrelas vinda do alto, quase tão forte quanto a lua.
+- Visão dos bichos dobrada: esqueleto 40 m, aranha 48 m; o javali e o boi bravos desistem só a 60 m.
+- Bicho invisível que empurrava: era um bicho numa caverna embaixo (ou em cima) do jogador. O empurrão, o golpe e a distância dos bichos não olhavam a altura. Agora só esbarra e só se acerta quem está na mesma altura, e a distância dos bichos conta a diferença de altura.
+- Livro de receitas: o livrinho no canto de cima da criação (C ou bancada) abre um livro aberto, com capa de couro e páginas de pergaminho. Abas (fitas) por categoria: Ferramentas e armas, Armaduras, Ferro, Construção, Materiais e Fogo (o que assa e derrete). Cada receita mostra os ícones com a quantidade, a seta, o resultado, o nome e onde se faz. Vira página nas setas do canto, na rodinha ou nas setas do teclado (cima e baixo trocam de aba); passando o mouse num ícone aparece o nome. Esc, C ou botão direito fecham.
+
+Escolhas minhas:
+- Versão de Construção (Co), por causa do livro.
+- Categorias do livro e o que vai em cada uma; 6 receitas por página.
+- O alcance do E e a força da luz das estrelas.

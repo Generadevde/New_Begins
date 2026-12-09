@@ -113,6 +113,17 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 
 
+## Pega com a tecla E (de mais longe que encostando). Devolve true se coube algo.
+func pegar_agora() -> bool:
+	var antes := quantidade
+	quantidade = jogador.inventario.adicionar(id, quantidade, uso)
+	if quantidade < antes:
+		Sons.tocar("pegar_item", global_position, -6.0, 0.15)
+	if quantidade <= 0:
+		queue_free()
+	return quantidade < antes
+
+
 func _por_em(ponto: Vector3) -> void:
 	var cima := ponto.normalized()
 	global_transform = Transform3D(Planeta.base_local(cima), ponto)

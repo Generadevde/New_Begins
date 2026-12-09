@@ -55,10 +55,18 @@ func preparar(o_jogador: Jogador, mapa: MapaLocal) -> void:
 	jogador.subiu_de_nivel.connect(func(_n: int) -> void: _aviso_de_nivel = 4.0)
 
 
+var _conferir_pegavel := 0.0
+var _pegavel := ""  ## nome do que a tecla E pegaria agora
+
+
 func _process(delta: float) -> void:
 	if jogador == null:
 		return
 	_clarao = move_toward(_clarao, 0.0, delta * 0.8)
+	_conferir_pegavel -= delta
+	if _conferir_pegavel <= 0.0:
+		_conferir_pegavel = 0.12
+		_pegavel = String(jogador.pegavel_na_frente().get("nome", "")) if jogador.vivo else ""
 	_aviso_de_nivel = maxf(_aviso_de_nivel - delta, 0.0)
 	_mapa_redondo.position = _centro_do_minimapa() - Vector2.ONE * RAIO_MINIMAPA
 	_material_mapa.set_shader_parameter("centro", _mapa.atualizar(jogador.global_position))
@@ -122,6 +130,10 @@ func _draw() -> void:
 		_desenhar_atalhos()
 		_desenhar_mira()
 		_desenhar_puxada()
+		if not _pegavel.is_empty():
+			var dica := "E  pegar %s" % _pegavel
+			var c := (size / 2.0).round()
+			Estilo.texto(self, Vector2(c.x - Estilo.largura(dica, 14) / 2.0, c.y + 34), dica, 14, Estilo.TEXTO)
 
 
 ## Embaixo do minimapa: o dia, o perigo da região e quanto falta para a

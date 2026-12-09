@@ -12,8 +12,8 @@ config_version=5
 
 config/name="New Begins"
 config/description="Mundo aberto 3D em primeira pessoa com sprites pixel art."
-config/version="0.22.0"
-config/pilar="Cb"
+config/version="0.23.0"
+config/pilar="Co"
 run/main_scene="res://cenas/menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

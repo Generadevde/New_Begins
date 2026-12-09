@@ -18,6 +18,7 @@ extends Control
 ## nos cantos; arrastando o fundo a mesa anda, a rodinha aproxima e afasta.
 
 signal soltar_no_chao(id: String, quantidade: int)
+signal abrir_livro  ## clicou no livrinho do canto (o livro guia de receitas)
 
 const LADO := 58.0  ## de um espaço de material
 const RAIO_MAO := 170.0
@@ -396,6 +397,11 @@ func _gui_input(evento: InputEvent) -> void:
 		var ponto: Vector2 = evento.position - _centro() - _desvio
 		_desvio -= ponto * (_zoom / antes - 1.0)
 	elif evento is InputEventMouseButton and evento.button_index == MOUSE_BUTTON_LEFT:
+		if evento.pressed and _botao_do_livro().has_point(evento.position):
+			Sons.tocar("ui_clique")
+			abrir_livro.emit()
+			accept_event()
+			return
 		if evento.pressed:
 			_apertado = true
 			_apertou_em = evento.position
@@ -536,9 +542,37 @@ func _draw() -> void:
 	if not dica.is_empty():
 		var dy := size.y - 52.0 if na_bancada else _centro().y + RAIO_MAO + 76.0
 		Estilo.texto(self, Vector2(size.x / 2.0 - Estilo.largura(dica, 16) / 2.0, dy), dica, 16, Estilo.TEXTO)
+	_desenhar_botao_do_livro()
 	var rodape := "Clique no material: +1  ·  botão direito nele: −1, fora: desfaz tudo  ·  C ou Esc fecha"
 	rodape += "  ·  arraste a mesa  ·  rodinha: zoom" if na_bancada else "  ·  ferramentas e peças só na bancada"
 	Estilo.texto(self, Vector2(size.x / 2.0 - Estilo.largura(rodape, 13) / 2.0, size.y - 16), rodape, 13, Estilo.TEXTO_APAGADO)
+
+
+## O livrinho do canto de cima: abre o livro guia de receitas.
+func _botao_do_livro() -> Rect2:
+	return Rect2(Vector2(size.x - 96.0, 24.0), Vector2(64, 64))
+
+
+func _desenhar_botao_do_livro() -> void:
+	var r := _botao_do_livro()
+	var sob := r.has_point(_mouse)
+	Estilo.moldura(self, r, 0.95)
+	var c := r.get_center()
+	# um livrinho fechado de couro, com fita e cantoneiras
+	var capa := Rect2(c - Vector2(17, 21), Vector2(34, 42))
+	draw_rect(Rect2(capa.position + Vector2(4, 3), capa.size), Color(0, 0, 0, 0.5))
+	draw_rect(capa, Color("6b4228") if sob else Color("4a2c1c"))
+	draw_rect(Rect2(capa.position, Vector2(6, capa.size.y)), Color("2a170e"))
+	draw_rect(Rect2(capa.position + Vector2(capa.size.x - 3, 3), Vector2(3, capa.size.y - 6)), Color("d9c9a3"))
+	draw_rect(Rect2(capa.position + Vector2(12, 10), Vector2(16, 3)), Color("c9a45a"))
+	draw_rect(Rect2(capa.position + Vector2(12, 16), Vector2(16, 2)), Color("c9a45a", 0.7))
+	draw_colored_polygon(PackedVector2Array([capa.end - Vector2(12, 0), capa.end - Vector2(6, 0), capa.end + Vector2(-6, 9), capa.end + Vector2(-9, 6), capa.end + Vector2(-12, 9)]), Color("8e2420"))
+	if sob:
+		draw_rect(r.grow(2), Estilo.DESTAQUE, false, 2.0)
+		var t := "Livro de receitas"
+		Estilo.texto(self, Vector2(r.end.x - Estilo.largura(t, 14), r.end.y + 18), t, 14, Estilo.DESTAQUE)
+	else:
+		Estilo.texto(self, Vector2(r.get_center().x - Estilo.largura("Receitas", 12) / 2.0, r.end.y + 15), "Receitas", 12, Estilo.TEXTO_APAGADO)
 
 
 ## Losanguinhos dourados em cima do material: quantas unidades foram postas

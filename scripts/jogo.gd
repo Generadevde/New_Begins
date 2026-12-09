@@ -14,6 +14,7 @@ var _hud: Hud
 var _arvore: ArvoreDeHabilidades  ## tecla T
 var _carregamento: TelaDeCarregamento
 var _criacao: PainelCriacao  ## criação ligando materiais (C; e a bancada)
+var _livro: PainelLivro  ## livro guia de receitas (livrinho no canto da criação)
 var _assar: PainelAssar  ## fogueira e fornalha
 var _depurador: DepuradorDeAtmosfera
 var _depurador_do_planeta: DepuradorDoPlaneta
@@ -62,6 +63,9 @@ func _ready() -> void:
 	_criacao.hud = _hud
 	_criacao.preparar(_mundo.jogador.inventario)
 	_criacao.soltar_no_chao.connect(_soltar_no_chao)
+	_livro = PainelLivro.new()
+	_livro.name = "Livro"
+	_criacao.abrir_livro.connect(func() -> void: _livro.abrir())
 	_assar = PainelAssar.new()
 	_assar.name = "Assar"
 	_assar.hud = _hud
@@ -74,6 +78,7 @@ func _ready() -> void:
 	_arvore = ArvoreDeHabilidades.new()
 	_arvore.name = "ArvoreDeHabilidades"
 	add_child(_arvore)
+	add_child(_livro)  # por cima da criação
 	_arvore.preparar(_mundo.jogador)
 	# as ferramentas de depuração só existem no modo dev, escolhido no menu
 	if Sessao.modo_dev:
@@ -150,6 +155,9 @@ var _segurando := {"esquerda": false, "direita": false}  ## botões apertados ag
 
 func _input(evento: InputEvent) -> void:
 	var preso := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	# livro aberto: ele cuida das teclas (vira página, Esc/C fecham só ele)
+	if _livro != null and _livro.aberto and evento is InputEventKey:
+		return
 	if evento is InputEventMouseButton and evento.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		_segurando["esquerda" if evento.button_index == MOUSE_BUTTON_LEFT else "direita"] = evento.pressed and preso
 		if not evento.pressed and not _mundo.carregando:
@@ -196,6 +204,10 @@ func _input(evento: InputEvent) -> void:
 			modo.girar()
 			get_viewport().set_input_as_handled()
 			return
+		if evento.physical_keycode == KEY_E:
+			_mundo.jogador.pegar_com_e()
+			get_viewport().set_input_as_handled()
+			return
 		if evento.physical_keycode in [KEY_Q, KEY_R]:
 			_mundo.jogador.usar_atalho(0 if evento.physical_keycode == KEY_Q else 1)
 			get_viewport().set_input_as_handled()
@@ -232,7 +244,7 @@ func _input(evento: InputEvent) -> void:
 
 
 func _painel_aberto() -> bool:
-	return _inventario.aberto or _arvore.aberto or _criacao.aberto or _assar.aberto or (_depurador != null and _depurador.aberto) or (_depurador_do_planeta != null and _depurador_do_planeta.aberto)
+	return (_livro != null and _livro.aberto) or _inventario.aberto or _arvore.aberto or _criacao.aberto or _assar.aberto or (_depurador != null and _depurador.aberto) or (_depurador_do_planeta != null and _depurador_do_planeta.aberto)
 
 
 ## Item jogado para fora do inventário: cai no chão um pouco à frente.

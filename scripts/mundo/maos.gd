@@ -61,7 +61,47 @@ func _sem_sombra(no: Node) -> void:
 		_sem_sombra(filho)
 
 
+## Tocha na mão debaixo de chuva: apaga (e acende sozinha de novo quando
+## sai da chuva — o jogador sopra a brasa debaixo do teto).
+var _chuva_na_tocha := 0.0
+var _tocha_apagada := false
+
+
+func _tocha_e_chuva(delta: float) -> void:
+	var clima := get_tree().get_first_node_in_group("clima") as Clima
+	if clima == null:
+		return
+	var molhando := clima.chuva_aqui > 0.2 and not clima.sob_teto and not clima.neve_aqui
+	_chuva_na_tocha = clampf(_chuva_na_tocha + (delta * clima.chuva_aqui if molhando else -delta * 0.7), 0.0, 4.0)
+	_tocha_apagada = _chuva_na_tocha >= 3.0 or (_tocha_apagada and _chuva_na_tocha > 1.0)
+	for mao: String in _itens:
+		var no: Node3D = _itens[mao][1]
+		if no == null or not is_instance_valid(no) or no.get_node_or_null("Luz") == null:
+			continue
+		if bool(no.get_meta("apagada", false)) == _tocha_apagada:
+			continue
+		no.set_meta("apagada", _tocha_apagada)
+		for filho in no.get_children():
+			if filho is FonteDeLuz or filho.name == "LuzDaMao":
+				(filho as Node3D).visible = not _tocha_apagada
+				if filho is FonteDeLuz:
+					if _tocha_apagada:
+						filho.remove_from_group(FonteDeLuz.GRUPO)
+					else:
+						filho.add_to_group(FonteDeLuz.GRUPO)
+			elif filho.name == "Apagada":
+				(filho as Node3D).visible = _tocha_apagada
+			else:
+				(filho as Node3D).visible = not _tocha_apagada
+		if _tocha_apagada and no.get_node_or_null("Apagada") == null:
+			var ap := Modelo.cena("res://modelos/itens/tocha_apagada.glb")
+			ap.name = "Apagada"
+			_sem_sombra(ap)
+			no.add_child(ap)
+
+
 func _process(_delta: float) -> void:
+	_tocha_e_chuva(_delta)
 	if jogador == null:
 		return
 	# protegido depois de renascer: os braços piscam

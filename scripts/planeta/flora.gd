@@ -6,9 +6,9 @@ extends RefCounted
 ## modelo (.glb), altura em metros (o modelo já vem nela), balanço do vento e
 ## raio do tronco (0 = não bloqueia o jogador).
 const TIPOS := {
-	"carvalho": {"modelo": "res://modelos/flora/carvalho.glb", "altura": 11.0, "balanco": 0.0, "tronco": 0.9},
-	"pinheiro": {"modelo": "res://modelos/flora/pinheiro.glb", "altura": 14.0, "balanco": 0.0, "tronco": 0.5},
-	"arvore_outono": {"modelo": "res://modelos/flora/arvore_outono.glb", "altura": 12.0, "balanco": 0.0, "tronco": 0.5},
+	"carvalho": {"modelo": "res://modelos/flora/carvalho.glb", "altura": 11.0, "balanco": 0.3, "tronco": 0.9},
+	"pinheiro": {"modelo": "res://modelos/flora/pinheiro.glb", "altura": 14.0, "balanco": 0.45, "tronco": 0.5},
+	"arvore_outono": {"modelo": "res://modelos/flora/arvore_outono.glb", "altura": 12.0, "balanco": 0.3, "tronco": 0.5},
 	"arbusto": {"modelo": "res://modelos/flora/arbusto.glb", "altura": 1.3, "balanco": 0.05, "tronco": 0.0},
 	"capim": {"modelo": "res://modelos/flora/capim.glb", "altura": 0.8, "balanco": 0.08, "tronco": 0.0},
 	"flores": {"modelo": "res://modelos/flora/flores.glb", "altura": 0.55, "balanco": 0.04, "tronco": 0.0},
@@ -18,7 +18,7 @@ const TIPOS := {
 	"tronco_caido": {"modelo": "res://modelos/flora/tronco_caido.glb", "altura": 1.0, "balanco": 0.0, "tronco": 0.0},
 	"flores_campo": {"modelo": "res://modelos/flora/flores_campo.glb", "altura": 0.6, "balanco": 0.05, "tronco": 0.0},
 	# lugares especiais: têm corpo de verdade (dá para subir) e não se derrubam
-	"arvore_ancia": {"modelo": "res://modelos/flora/arvore_ancia.glb", "altura": 30.0, "balanco": 0.0, "tronco": 0.0},
+	"arvore_ancia": {"modelo": "res://modelos/flora/arvore_ancia.glb", "altura": 30.0, "balanco": 0.5, "tronco": 0.0},
 	"arco_de_pedra": {"modelo": "res://modelos/flora/arco_de_pedra.glb", "altura": 11.0, "balanco": 0.0, "tronco": 0.0},
 	"mirante": {"modelo": "res://modelos/flora/mirante.glb", "altura": 1.0, "balanco": 0.0, "tronco": 0.0},
 }

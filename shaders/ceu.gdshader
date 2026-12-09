@@ -14,6 +14,8 @@ uniform vec3 cor_do_sol : source_color = vec3(1.0, 0.95, 0.85);
 uniform float neblina = 0.0;  // céu esbranquiçado perto do chão (amanhecer)
 uniform vec3 cor_da_neblina : source_color = vec3(0.8);
 uniform float vermelha = 0.0;  // noite vermelha: a lua cor de sangue
+uniform float fechado = 0.0;  // céu fechado de chuva: some o sol, a lua e as estrelas
+uniform float relampago = 0.0;  // o clarão do raio
 
 const float RAIO_SOL = 0.055;
 const float RAIO_LUA = 0.07;
@@ -60,7 +62,7 @@ void sky() {
 				vec2 dentro = abs(fract(grade) - 0.5);
 				float brilho = 0.5 + 0.5 * acaso(casa + 7.0);
 				if (max(dentro.x, dentro.y) < 0.12 + 0.1 * brilho) {
-					cor += vec3(0.8, 0.86, 1.0) * estrelas * brilho * smoothstep(0.02, 0.2, h);
+					cor += vec3(0.8, 0.86, 1.0) * estrelas * brilho * smoothstep(0.02, 0.2, h) * (1.0 - fechado);
 				}
 			}
 		}
@@ -70,7 +72,7 @@ void sky() {
 		float disco = 1.0 - smoothstep(RAIO_SOL * 0.92, RAIO_SOL, a_sol);
 		float aura = exp(-a_sol * 7.0) * 0.55 + exp(-a_sol * 22.0) * 0.6;
 		vec3 quente = mix(cor_do_sol, vec3(1.0, 0.98, 0.92), 0.5);
-		float atraves = 1.0 - nevoa * 0.55;
+		float atraves = (1.0 - nevoa * 0.55) * (1.0 - 0.92 * fechado);
 		cor += cor_do_sol * aura * acima * smoothstep(-0.2, 0.0, alt_sol) * atraves;
 		cor = mix(cor, quente * 1.6, disco * acima * atraves);
 		// lua: uma bola iluminada pelo sol (as fases saem sozinhas) com crateras
@@ -87,10 +89,11 @@ void sky() {
 			chao_da_lua = mix(chao_da_lua, vec3(0.85, 0.12, 0.08) * (0.7 + 0.45 * mancha) * (1.0 - 0.35 * cratera), vermelha);
 			vec3 lado_escuro = cor * 0.55 + vec3(0.025, 0.028, 0.04);
 			float borda = smoothstep(1.0, 0.9, r2);
-			cor = mix(cor, mix(lado_escuro, chao_da_lua, iluminada), borda * acima);
+			cor = mix(cor, mix(lado_escuro, chao_da_lua, iluminada), borda * acima * (1.0 - 0.85 * fechado * (1.0 - vermelha)));
 		}
 		float a_lua = acos(clamp(dot(olhar, lua), -1.0, 1.0));
 		cor += mix(vec3(0.6, 0.65, 0.8), vec3(1.0, 0.15, 0.08) * 2.2, vermelha) * exp(-a_lua * 8.0) * 0.16 * acima * (1.0 - smoothstep(-0.1, 0.1, alt_sol));
 	}
+	cor += vec3(0.55, 0.6, 0.75) * relampago * (0.5 + 0.5 * max(h, 0.0));
 	COLOR = cor;
 }

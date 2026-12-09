@@ -369,3 +369,15 @@ Lista curta do que já foi decidido, da mais nova para a mais antiga.
 - Chefes (versões grandes dos bichos) e variantes.
 - Bichos segurando equipamento.
 - Também nesta versão (escolhas minhas): bicho não bate mais através de parede (precisa ver o alvo direto); bicho da horda preso no terreno longe da base (mais de 18 m) não fica cavando o morro — depois de 4 s ele dá a volta e reaparece mais perto, do mesmo lado. Perto da base ele quebra o que estiver no caminho.
+
+## Clima, parte 1: chuva, neve, vento e raios (Ex 0.18.0, 8/dez/2026)
+
+Pedido dele: chuva, tempestades, vento e fenômenos; clima por lugar; raio machuca e põe fogo; chuva apaga fogueira e tocha; vento forte empurra; chuva enche lagos e rios; neve no frio, acumulando; "faça bonito o visual de tudo, o vento forte tem que ser perceptível".
+
+- O tempo é um campo de manchas (frentes de ~1,5 km) que andam pelo planeta (~380 m por hora do jogo). Lugar úmido chove mais, deserto quase nunca; há épocas mais secas e mais chuvosas. Dá para ver a chuva chegando: nuvens escuras e cortinas de chuva embaixo delas, lá longe.
+- Perto: pingos inclinados pelo vento, flocos de neve que rodopiam (onde é frio), folhas e poeira voando no vento forte. Céu fecha cinza, neblina fecha, o sol some; na tempestade fica escuro. Chão e plantas ficam molhados (mais escuros); a neve cobre o que olha para cima nos lugares frios e derrete no calor. A água fica agitada e turva; rios e lagos sobem um pouco.
+- Vento: brisa balança; vento forte deita árvores, capim e mato para o lado do vento em rajadas que correm como ondas. As árvores agora balançam também. Na ventania o jogador é empurrado e os itens no chão são arrastados (só no tempo, não debaixo de teto).
+- Raios na tempestade: o céu clareia, o risco pisca, a árvore alta perto chama o raio e pega fogo (o fogo sobe por ela e no fim ela tomba); quem está a 4 m se machuca (mais no alto e sem teto).
+- Chuva no fogo: a tocha fincada no tempo apaga (ponta preta); acende de novo com o botão de usar. A fogueira no tempo gasta até 12 vezes mais rápido e apaga de vez. A tocha na mão apaga na chuva e volta a acender debaixo de teto. A fornalha não apaga.
+- Água viva: a chuva enche a água que está ao céu, devolve o nível dos lagos baixados e o rio vem com mais água.
+- Escolhas minhas: tamanho e velocidade das frentes; neve abaixo da temperatura 0,33; raio a cada 3–14 s na tempestade, a 30–170 m; dano do raio 15–45; tocha apaga com ~4 s de chuva; a tocha na mão volta sozinha debaixo de teto; a fogueira não volta.

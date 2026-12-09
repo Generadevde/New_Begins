@@ -10,6 +10,7 @@ var planeta: Planeta
 var mapa_local: MapaLocal
 var fauna: Fauna
 var perigo: Perigo  ## dificuldade por região e noite vermelha
+var clima: Clima  ## o tempo de cada lugar (chuva, neve, vento, raios)
 var iluminacao: Iluminacao
 var modo_construcao: ModoConstrucao  ## tecla B: obras grandes arrastando
 var construcoes: Node3D  ## bancadas e o que mais o jogador construir
@@ -78,6 +79,11 @@ func _ready() -> void:
 	perigo.jogador = jogador
 	fauna.perigo = perigo
 	add_child(perigo)
+	clima = Clima.new()
+	clima.name = "Clima"
+	add_child(clima)
+	clima.preparar(planeta.gerador, ceu, jogador, planeta)
+	ceu.clima = clima
 	var nevoa := NevoaRasteira.new()
 	nevoa.name = "NevoaRasteira"
 	nevoa.ceu = ceu
@@ -108,6 +114,7 @@ func _ready() -> void:
 		planeta.subsolo.carregar(salvo.get("cavado", []))
 		planeta.subsolo.agua_viva.carregar(salvo.get("agua", {}))
 	perigo.carregar(salvo.get("perigo", []))
+	clima.carregar(salvo.get("clima", {}))
 	fauna.carregar_ninhos(salvo.get("ninhos", []))
 	fauna.carregar(salvo.get("bichos", []))
 	for c: Dictionary in salvo.get("construcoes", []):

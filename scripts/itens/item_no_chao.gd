@@ -20,6 +20,7 @@ var _conferir := 0.0
 
 
 func _ready() -> void:
+	add_to_group("item_no_chao")
 	# o item deitado no chão, girando devagar; coisas grandes ficam menores
 	var modelo := Modelo.cena(Itens.modelo(id))
 	modelo.rotation.x = PI / 2.0 if not Itens.dados(id).has("constroi") else 0.0
@@ -45,6 +46,17 @@ func _tamanho(no: Node) -> float:
 ## Joga o item para cima e para um lado, como se tivesse caído do bicho.
 func lancar(lado: Vector3) -> void:
 	_velocidade = lado + global_position.normalized() * randf_range(2.5, 4.0)
+
+
+## O vento forte arrasta o item pelo chão.
+func empurrar(quanto: Vector3) -> void:
+	if not _no_chao:
+		return
+	var cima := global_position.normalized()
+	var p := global_position + (quanto - cima * quanto.dot(cima))
+	var chao := _chao(p)
+	if absf(chao - p.length()) < 1.2:  # não sobe parede
+		_por_em(p.normalized() * chao)
 
 
 ## Põe o item já parado no chão (itens que voltam do salvamento).

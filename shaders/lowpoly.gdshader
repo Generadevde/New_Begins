@@ -7,7 +7,9 @@ render_mode cull_disabled, specular_disabled;
 
 uniform bool brilha = false;
 uniform float balanco = 0.0;  // metros que o topo anda com o vento
-global uniform float forca_do_vento;  // 1 normal, 0 sem vento (noite vermelha)
+global uniform float forca_do_vento;  // 0 parado, 1 brisa, 2+ ventania, 3 furacão
+global uniform vec3 direcao_do_vento;  // para onde o vento sopra, no mundo
+global uniform float molhado;  // 0 seco, 1 encharcado (chuva)
 uniform float altura = 1.0;  // altura do modelo, para o balanço crescer até o topo
 // Fogo (tocha, fogueira, fornalha): as faces que brilham são chamas. Acima de
 // `base_da_chama` elas dançam (balançam, esticam e encolhem, cada língua num
@@ -31,15 +33,31 @@ void vertex() {
 	if (balanco > 0.0 && forca_do_vento > 0.001) {
 		vec3 origem = MODEL_MATRIX[3].xyz;
 		float t = clamp(VERTEX.y / altura, 0.0, 1.0);
-		float vento = sin(TIME * 1.3 + origem.x * 0.35 + origem.z * 0.27);
-		VERTEX.x += vento * balanco * forca_do_vento * t * t;
-		VERTEX.z += cos(TIME * 1.1 + origem.y * 0.3) * balanco * forca_do_vento * 0.5 * t * t;
+		t *= t;
+		// brisa: balança de leve para lá e para cá
+		float calmo = min(forca_do_vento, 1.0);
+		float vai = sin(TIME * 1.3 + origem.x * 0.35 + origem.z * 0.27);
+		VERTEX.x += vai * balanco * calmo * t;
+		VERTEX.z += cos(TIME * 1.1 + origem.y * 0.3) * balanco * calmo * 0.5 * t;
+		// vento forte: tudo deita para o lado do vento, em rajadas que passam
+		// como ondas (dá para ver a rajada correndo pelo capim e pela mata)
+		float forte = max(forca_do_vento - 1.0, 0.0);
+		if (forte > 0.0) {
+			vec3 para = (vec4(direcao_do_vento, 0.0) * MODEL_MATRIX).xyz;  // vento no espaço do modelo
+			para.y = 0.0;
+			para = normalize(para + vec3(0.0001));
+			float onda_da_rajada = 0.55 + 0.45 * sin(TIME * 2.6 - dot(origem, direcao_do_vento) * 0.12);
+			float tremor = sin(TIME * 9.0 + origem.x * 1.7 + VERTEX.y * 2.0) * 0.12;
+			float deita = balanco * forte * (1.6 * onda_da_rajada + tremor);
+			VERTEX.xz += para.xz * deita * t;
+			VERTEX.y -= abs(deita) * 0.35 * t * t;  // dobra, não estica
+		}
 	}
 }
 
 void fragment() {
-	ALBEDO = pow(COLOR.rgb, vec3(1.0 / 2.2));
-	ROUGHNESS = 0.95;
+	ALBEDO = pow(COLOR.rgb, vec3(1.0 / 2.2)) * (1.0 - 0.22 * molhado);
+	ROUGHNESS = 0.95 - 0.35 * molhado;
 	if (brilha || COLOR.a < 0.995) {
 		EMISSION = COLOR.rgb * COLOR.a * 16.0 * pisca;
 	}

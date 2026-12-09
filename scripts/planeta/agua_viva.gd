@@ -36,6 +36,8 @@ var _corrente := {}  ## Vector4i -> Vector3: para onde a água andou forte no pa
 var _tempo := 0.0
 var _parada := 0.0
 var acordada := false
+var chuva := 0.0  ## a chuva aqui (o Clima põe): enche o que está vivo e os lagos baixados
+var _nivel_original := {}  ## chave do lago -> nível de antes de baixar
 var _malha: MeshInstance3D
 var _solidos := {}  ## cache de maciço
 var _fixas := {}  ## água funda parada: faz de chão para a de cima
@@ -205,6 +207,8 @@ func _refazer_fontes() -> void:
 # --- o passo da água ------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	if not acordada and chuva > 0.2 and not celulas.is_empty():
+		acordada = true  # a chuva acorda a água viva: ela vai subindo
 	if not acordada:
 		return
 	_tempo += delta
@@ -285,6 +289,16 @@ func _passo() -> float:
 			novo.erase(id)
 		else:
 			novo[id] = a
+	# a chuva cai na água que está ao céu e enche os lagos baixados de volta
+	if chuva > 0.05:
+		for id: Vector4i in novo.keys():
+			var cima := subsolo.vizinho(id, Vector4i(0, 0, 0, 1))
+			if not novo.has(cima) and not _macico(cima):
+				novo[id] = float(novo[id]) + chuva * 0.02 * PASSO
+				movido += chuva * 0.02 * PASSO
+		for chave: Vector3i in lagos.keys():
+			var teto := float(_nivel_original.get(chave, lagos[chave])) + 0.3
+			lagos[chave] = minf(float(lagos[chave]) + chuva * 0.012 * PASSO, teto)
 	# a beira dá água: o mar sem fim, o rio com a vazão dele, o lago perdendo nível
 	for v: Vector4i in fontes:
 		var f: Array = fontes[v]
@@ -299,7 +313,7 @@ func _passo() -> float:
 				continue
 			var m := alvo - ad
 			if f[0] is String and f[0] == "rio":
-				m = minf(m, VAZAO_DO_RIO * PASSO)
+				m = minf(m, VAZAO_DO_RIO * PASSO * (1.0 + 1.5 * chuva))  # com chuva o rio vem cheio
 			elif f[0] is Array:
 				m = minf(m, 0.3)
 				_baixar_lago(f[0], m)
@@ -327,6 +341,8 @@ func _parada_por_dentro(id: Vector4i, novo: Dictionary) -> bool:
 func _baixar_lago(lago: Array, quanto: float) -> void:
 	var chave := _chave_do_lago(lago)
 	var nivel := float(lagos.get(chave, lago[2]))
+	if not _nivel_original.has(chave):
+		_nivel_original[chave] = float(lago[2])
 	var area := PI * pow(float(lago[1]), 2.0)
 	lagos[chave] = nivel - quanto / maxf(area, 1.0) * 40.0  # (o lago todo baixa junto)
 

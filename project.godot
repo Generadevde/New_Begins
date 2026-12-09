@@ -12,8 +12,8 @@ config_version=5
 
 config/name="New Begins"
 config/description="Mundo aberto 3D em primeira pessoa com sprites pixel art."
-config/version="0.17.1"
-config/pilar="Cb"
+config/version="0.18.0"
+config/pilar="Ex"
 run/main_scene="res://cenas/menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
@@ -47,4 +47,24 @@ renderer/rendering_method.mobile="gl_compatibility"
 forca_do_vento={
 "type": "float",
 "value": 1.0
+}
+direcao_do_vento={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+molhado={
+"type": "float",
+"value": 0.0
+}
+neve_no_chao={
+"type": "float",
+"value": 0.0
+}
+cheia={
+"type": "float",
+"value": 0.0
+}
+chuva_aqui={
+"type": "float",
+"value": 0.0
 }

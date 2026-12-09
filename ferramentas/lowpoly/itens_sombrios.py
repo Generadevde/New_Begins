@@ -275,7 +275,11 @@ def bancada():
     junta_e_cozinha("bancada", p)
 
 
-def tocha():
+def tocha_apagada():
+    tocha(apagada=True)
+
+
+def tocha(apagada=False):
     m.limpar()
     madeira = s.mat("cabo", "#4f3d2e")
     pano = s.mat("pano", "#3e3326")
@@ -292,6 +296,12 @@ def tocha():
         m.bm_transformar(bm, Matrix.Rotation(0.25 * (1 if i % 2 else -1), 4, "X"))
         m.bm_transformar(bm, Matrix.Translation((0, 0, z)))
         p.append(m.objeto("pano", s.facetado(bm), resina_m if i == 1 else pano))
+    if apagada:
+        # pano queimado e encharcado, sem fogo: a ponta preta com brasa nenhuma
+        queimado = s.mat("queimado", "#1e1b19")
+        p.append(m.objeto("ponta", s.facetado(s.pedra(0.034, (0, 0, 0.385), (1, 1, 0.9), 9, 0.2)), queimado))
+        junta_e_cozinha("tocha_apagada", p)
+        return
     # chama: línguas de fogo de alturas diferentes, laranjas e amarelas
     # alternadas, em volta de um miolo quase branco (lê como fogo, não cone)
     rnd = random.Random(7)
@@ -608,7 +618,7 @@ def ovo_cozido():
 
 
 PECAS = {"bracos": lambda: (braco(1), braco(-1)), "faca": faca, "machado": machado, "lanca": lanca, "linguica": linguica,
-         "madeira": tora, "pedra": pedra_item, "madeira_refinada": tabua, "cabo": cabo, "resina": resina, "bancada": bancada, "tocha": tocha,
+         "madeira": tora, "pedra": pedra_item, "madeira_refinada": tabua, "cabo": cabo, "resina": resina, "bancada": bancada, "tocha": tocha, "tocha_apagada": tocha_apagada,
          "terra": terra, "areia": areia, "argila": argila, "carvao": carvao, "pa": pa, "picareta": picareta, "presa": presa,
           "carne_bovina": carne_bovina, "carne_frango": carne_frango, "ovo": ovo, "ninho": ninho,
          "faca_presa": faca_presa, "teia": teia, "carne_bovina_assada": carne_bovina_assada, "carne_frango_assada": carne_frango_assada,

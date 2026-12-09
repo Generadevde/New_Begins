@@ -11,7 +11,7 @@ extends Node3D
 ## cedo sobe uma neblina (mais densa, e a NevoaRasteira no chão).
 
 const DURACAO_DO_DIA := 900.0  ## segundos de verdade para um dia inteiro (15 min)
-const QUANTAS_NUVENS := 34
+const QUANTAS_NUVENS := 72
 const RAIO_DAS_NUVENS := 2000.0  ## até onde, em volta do jogador, ficam as nuvens
 const ALTURA_DAS_NUVENS := Vector2(260.0, 420.0)
 const FASES_DA_LUA := 8.0  ## dias de uma lua cheia à outra
@@ -32,6 +32,13 @@ var acelerado := false  ## o tempo corre 60 vezes mais rápido (ferramenta do mo
 ## para o vermelho, sem vento e as nuvens paradas. Quem liga é o Perigo.
 var vermelha := 0.0
 var noite_vermelha := false
+## O tempo de cada lugar (nuvens carregadas, cortinas de chuva, céu fechado,
+## relâmpago). Quem cria é o mundo.
+var clima: Clima
+var _nuvens: Array[MeshInstance3D] = []
+var _cortinas: Array[MeshInstance3D] = []
+var _escala_das_nuvens: Array[float] = []
+var _material_cortina: ShaderMaterial
 
 var _ambiente: Environment
 var _material_ceu: ShaderMaterial
@@ -46,6 +53,7 @@ var _para_a_lua := Vector3.DOWN
 var _roda_de_nuvens: Node3D
 var _material_nuvem: ShaderMaterial
 var _espera := 0.0
+var _energia_ambiente := 1.0
 
 
 func _ready() -> void:
@@ -95,8 +103,14 @@ func _process(delta: float) -> void:
 			dias += 1
 		hora = fposmod(nova, 24.0)
 	vermelha = move_toward(vermelha, 1.0 if noite_vermelha else 0.0, delta * 0.08)
-	RenderingServer.global_shader_parameter_set("forca_do_vento", 1.0 - vermelha)
-	_roda_de_nuvens.rotate_y(delta * 0.004 * (20.0 if acelerado else 1.0) * (1.0 - vermelha))
+	var vento := clima.vento_aqui if clima != null else 1.0
+	_roda_de_nuvens.rotate_y(delta * 0.004 * (20.0 if acelerado else 1.0) * (1.0 - vermelha) * (0.6 + vento))
+	if clima != null:
+		# o relâmpago acende o céu e as nuvens na hora (não espera o _atualizar)
+		_material_ceu.set_shader_parameter("relampago", clima.clarao)
+		_material_nuvem.set_shader_parameter("clarao", clima.clarao)
+		_material_cortina.set_shader_parameter("clarao", clima.clarao)
+		_ambiente.ambient_light_energy = _energia_ambiente + clima.clarao * 1.6
 	# quem move e orienta o céu é o mundo: ele acompanha o jogador e fica de pé
 	# em relação ao chão do lugar
 	_material_ceu.set_shader_parameter("cima", global_transform.basis.y)
@@ -157,12 +171,20 @@ func _atualizar() -> void:
 	var alt_sol := para_o_sol.y
 	var alt_lua := _para_a_lua.y
 	var aberto := 1.0 - coberto
+	# céu fechado: nuvens carregadas tapam o sol e deixam tudo cinza
+	var fechado := 0.0
+	var chuva := 0.0
+	var tempestade := 0.0
+	if clima != null:
+		fechado = smoothstep(0.35, 1.0, clima.nuvens_aqui) * 0.55 + clima.chuva_aqui * 0.35 + clima.tempestade_aqui * 0.1
+		chuva = clima.chuva_aqui
+		tempestade = clima.tempestade_aqui
 
 	# cada um tem a sua luz, que acende e apaga devagar com a altura dele
 	# (nada de troca de repente no pôr do sol)
 	_luz.basis = Basis.looking_at(-_rente(para_o_sol), Vector3.UP)
-	_luz.light_color = atual.cor_da_luz
-	_luz.light_energy = maxf(atual.energia_da_luz, 0.9) * smoothstep(-0.03, 0.32, alt_sol) * aberto
+	_luz.light_energy = maxf(atual.energia_da_luz, 0.9) * smoothstep(-0.03, 0.32, alt_sol) * aberto * (1.0 - 0.72 * fechado)
+	_luz.light_color = atual.cor_da_luz.lerp(Color(0.78, 0.8, 0.86), fechado * 0.6)
 	_luz.visible = _luz.light_energy > 0.001
 	_luz_lua.basis = Basis.looking_at(-_rente(_para_a_lua), Vector3.UP)
 	_luz_lua.light_color = Color(0.62, 0.68, 0.95).lerp(Color(0.95, 0.25, 0.18), vermelha)
@@ -178,11 +200,19 @@ func _atualizar() -> void:
 	var sangue := vermelha * noite
 	_ambiente.ambient_light_color = atual.cor_ambiente.lerp(Color("4a1612"), sangue * 0.6).lerp(Color("1a1822"), coberto)
 	cor_da_neblina = cor_da_neblina.lerp(Color("3a100c"), sangue * 0.7)
-	_ambiente.ambient_light_energy = lerpf(atual.energia_ambiente, 0.12, coberto)
+	# chuva: a neblina fecha e fica cinza-azulada (a cor do dia, apagada)
+	var cinza := Color(0.4, 0.43, 0.48).lerp(atual.ceu_horizonte, 0.12).lerp(Color(0.2, 0.22, 0.26), tempestade * 0.6) * lerpf(0.22, 1.0, luz_do_dia())
+	cor_da_neblina = cor_da_neblina.lerp(cinza, minf(fechado * 1.1, 0.95))
+	_energia_ambiente = lerpf(atual.energia_ambiente, 0.12, coberto) * (1.0 - 0.35 * fechado - 0.2 * tempestade)
+	_ambiente.ambient_light_energy = _energia_ambiente
+	_ambiente.ambient_light_color = _ambiente.ambient_light_color.lerp(Color(0.6, 0.64, 0.72) * atual.cor_ambiente.get_luminance() * 1.4, minf(fechado, 0.9))
 	_ambiente.fog_light_color = cor_da_neblina
-	_ambiente.fog_density = atual.densidade_da_neblina * (1.0 + 4.0 * neblina_da_manha)
-	_material_ceu.set_shader_parameter("topo", atual.ceu_topo.lerp(Color("1c0606"), sangue * 0.8))
-	_material_ceu.set_shader_parameter("horizonte", atual.ceu_horizonte.lerp(Color("5a140c"), sangue * 0.75))
+	_ambiente.fog_density = atual.densidade_da_neblina * (1.0 + 4.0 * neblina_da_manha) * (1.0 + 2.5 * chuva + 2.0 * tempestade)
+	var topo := atual.ceu_topo.lerp(Color(0.3, 0.33, 0.38).lerp(Color(0.16, 0.17, 0.2), tempestade) * lerpf(0.12, 1.0, luz_do_dia()), minf(fechado * 1.1, 0.97))
+	var horizonte := atual.ceu_horizonte.lerp(cinza, minf(fechado * 1.1, 0.97))
+	_material_ceu.set_shader_parameter("topo", topo.lerp(Color("1c0606"), sangue * 0.8))
+	_material_ceu.set_shader_parameter("horizonte", horizonte.lerp(Color("5a140c"), sangue * 0.75))
+	_material_ceu.set_shader_parameter("fechado", fechado)
 	_material_ceu.set_shader_parameter("vermelha", vermelha)
 	_material_ceu.set_shader_parameter("chao", cor_da_neblina)
 	_material_ceu.set_shader_parameter("estrelas", atual.estrelas)
@@ -197,7 +227,38 @@ func _atualizar() -> void:
 	_material_nuvem.set_shader_parameter("sol", (global_basis * de_quem).normalized())
 	_material_nuvem.set_shader_parameter("cor_luz", clara.lerp(atual.ceu_topo, 0.15) * lerpf(0.35, 1.0, forca))
 	_material_nuvem.set_shader_parameter("cor_sombra", clara.darkened(0.42).lerp(atual.ceu_topo, 0.35) * lerpf(0.4, 1.0, forca))
-	_material_nuvem.set_shader_parameter("horizonte", atual.ceu_horizonte.lerp(cor_da_neblina, neblina_da_manha))
+	_material_nuvem.set_shader_parameter("horizonte", horizonte.lerp(cor_da_neblina, neblina_da_manha))
+	_material_cortina.set_shader_parameter("luz", clampf(luz_do_dia() + 0.1, 0.1, 1.0))
+	_material_cortina.set_shader_parameter("cor", cinza.lerp(Color(0.45, 0.5, 0.58), 0.5))
+	_tempo_das_nuvens()
+
+
+## Cada nuvem toma o tempo do lugar embaixo dela: some no céu limpo, cresce e
+## escurece onde vai chover, e a de chuva ganha a cortina de chuva embaixo.
+func _tempo_das_nuvens() -> void:
+	if clima == null or clima.gerador == null:
+		return
+	var R := clima.gerador.raio
+	for i in _nuvens.size():
+		var n := _nuvens[i]
+		var mundo := n.global_position
+		var dir := mundo.normalized()
+		var nuvem := clima.nuvens_em(dir)
+		var chuva := clima.chuva_em(dir)
+		var tempestade := clima.tempestade_em(dir)
+		var parte := float(i) / _nuvens.size()  # mais nuvens no céu quanto mais carregado
+		n.visible = nuvem > parte * 0.85 + 0.08
+		n.scale = Vector3.ONE * _escala_das_nuvens[i] * (0.6 + 0.9 * nuvem + 0.4 * tempestade) * Vector3(1.0, 0.8 + 0.6 * tempestade, 1.0)
+		n.set_instance_shader_parameter("carregada", chuva * 1.05 + tempestade * 0.4)
+		var c := _cortinas[i]
+		c.visible = n.visible and chuva > 0.25 and clima.gerador.temperatura(dir, 0.0) >= Clima.FRIO_DA_NEVE
+		if c.visible:
+			# do pé da nuvem até o chão lá longe (que fica mais baixo: o planeta é redondo)
+			var d := Vector2(n.position.x, n.position.z).length()
+			var desce := n.position.y + d * d / (2.0 * R) + 40.0
+			c.position = Vector3(n.position.x, n.position.y - desce * 0.5 - 10.0, n.position.z)
+			c.scale = Vector3(n.scale.x * 1.15, desce / 100.0, n.scale.z * 1.15)
+			c.set_instance_shader_parameter("forca", smoothstep(0.25, 0.7, chuva) * (0.75 + 0.35 * tempestade))
 
 
 ## Direção no céu (eixos do céu) para um ângulo do caminho do sol: nasce no
@@ -234,6 +295,16 @@ func _criar_nuvens() -> void:
 	_material_nuvem.set_shader_parameter("longe_ate", RAIO_DAS_NUVENS * 1.15)
 	var acaso := RandomNumberGenerator.new()
 	acaso.seed = 77
+	_material_cortina = ShaderMaterial.new()
+	_material_cortina.shader = preload("res://shaders/cortina_de_chuva.gdshader")
+	var tubo := CylinderMesh.new()
+	tubo.top_radius = 55.0
+	tubo.bottom_radius = 75.0
+	tubo.height = 100.0
+	tubo.radial_segments = 10
+	tubo.rings = 1
+	tubo.cap_top = false
+	tubo.cap_bottom = false
 	var formas: Array[ArrayMesh] = []
 	for i in 6:
 		formas.append(_forma_de_nuvem(acaso))
@@ -248,6 +319,16 @@ func _criar_nuvens() -> void:
 		nuvem.rotation.y = acaso.randf() * TAU
 		nuvem.scale = Vector3.ONE * acaso.randf_range(0.7, 1.5)
 		_roda_de_nuvens.add_child(nuvem)
+		_nuvens.append(nuvem)
+		_escala_das_nuvens.append(nuvem.scale.x)
+		var cortina := MeshInstance3D.new()
+		cortina.mesh = tubo
+		cortina.material_override = _material_cortina
+		cortina.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cortina.visible = false
+		cortina.extra_cull_margin = 200.0
+		_roda_de_nuvens.add_child(cortina)
+		_cortinas.append(cortina)
 
 
 ## Uma nuvem low poly: bolotas facetadas juntas, de base achatada.

@@ -95,6 +95,15 @@ var assador: Assador  ## fogueira e fornalha
 var _fogo: Node3D  ## as chamas (tremem; apagam sem fogo)
 var _usos := 0  ## espinhos: quantas vezes ainda machucam
 var _faiscas: Array[Faiscas] = []
+## Tocha fincada: a chuva apaga (tocha no tempo, sem teto em cima). Acende de
+## novo com o botão de usar.
+var apagada := false
+var _visual: Node3D
+var _luz_da_tocha: FonteDeLuz
+var _na_chuva := 0.0
+var _conferir_chuva := 0.0
+const CHUVA_PARA_APAGAR := 4.0  ## segundos na chuva até a tocha apagar
+const CHUVA_NA_FOGUEIRA := 12.0  ## a fogueira no tempo gasta tantas vezes mais rápido na chuva forte
 var _luz_da_fornalha: FonteDeLuz
 var grade := Transform3D.IDENTITY  ## a grade das peças em que esta encaixou
 var fauna: Fauna  ## para devolver o item ao desmontar (o mundo liga)
@@ -115,6 +124,7 @@ func preparar(o_tipo: String, lugar: Transform3D, a_grade := Transform3D.IDENTIT
 	visual.position.y = float(dados.get("erguer", 0.0)) * float(dados.get("escala", 1.0))
 	visual.scale = Vector3.ONE * float(dados.get("escala", 1.0))
 	add_child(visual)
+	_visual = visual
 	# corpo sólido (a tocha é "fina": só o golpe acerta)
 	var corpo := StaticBody3D.new()
 	corpo.name = "Corpo"
@@ -148,8 +158,86 @@ func preparar(o_tipo: String, lugar: Transform3D, a_grade := Transform3D.IDENTIT
 		add_child(luz)
 		luz.preparar(dados["luz"]["raio"], dados["luz"]["forca"])
 		luz.gravar_no_chao()
+		_luz_da_tocha = luz
 		_por_faiscas(Vector3(0, float(dados["chama"]) + 0.08, 0), 3.0 if tipo == "tocha" else 7.0, 0.05 if tipo == "tocha" else 0.2)
 	global_transform = lugar
+	if tipo == "tocha" and bool(extra.get("apagada", false)):
+		apagar.call_deferred()
+
+
+## A tocha apaga (chuva): sem luz, sem faísca, a ponta preta.
+func apagar() -> void:
+	if apagada or tipo != "tocha":
+		return
+	apagada = true
+	_trocar_visual("res://modelos/itens/tocha_apagada.glb")
+	if _luz_da_tocha != null:
+		_luz_da_tocha.visible = false
+		_luz_da_tocha.remove_from_group(FonteDeLuz.GRUPO)
+		var subsolo := get_tree().get_first_node_in_group("subsolo")
+		if subsolo != null:
+			subsolo.tirar_luz(_luz_da_tocha)
+	for f in _faiscas:
+		f.ligada = false
+
+
+## Acende a tocha de novo.
+func acender() -> void:
+	if not apagada:
+		return
+	apagada = false
+	_na_chuva = 0.0
+	_trocar_visual(TIPOS[tipo]["modelo"])
+	if _luz_da_tocha != null:
+		_luz_da_tocha.visible = true
+		_luz_da_tocha.add_to_group(FonteDeLuz.GRUPO)
+		_luz_da_tocha._registrar()
+	for f in _faiscas:
+		f.ligada = true
+	Lascas.soltar(get_parent(), global_position + global_basis.y * 1.2, global_basis.y, [Color(1.0, 0.75, 0.3), Color(1.0, 0.45, 0.15)], 8, 1.5, 0.04)
+
+
+func _trocar_visual(caminho: String) -> void:
+	var dados: Dictionary = TIPOS[tipo]
+	var novo := Modelo.cena(caminho)
+	if _visual != null:
+		novo.transform = _visual.transform
+		_visual.queue_free()
+	add_child(novo)
+	for no in novo.find_children("*", "GeometryInstance3D", true, false):
+		(no as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if dados.has("luz") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_visual = novo
+
+
+## A chuva no fogo: tocha no tempo apaga; fogueira no tempo gasta depressa
+## (e apaga de vez, como quando acaba). A fornalha é fechada: não apaga.
+func _chuva_no_fogo(delta: float) -> void:
+	_conferir_chuva -= delta
+	if _conferir_chuva <= 0.0:
+		_conferir_chuva = 1.0
+		var clima := get_tree().get_first_node_in_group("clima") as Clima
+		var c := clima.chovendo_em(global_position + global_basis.y * 1.0) if clima != null else 0.0
+		_na_chuva = c
+	if _na_chuva <= 0.15:
+		return
+	if tipo == "tocha" and not apagada:
+		_conferir_chuva -= 0.0
+		_tempo_na_chuva += delta * _na_chuva * 1.5
+		if _tempo_na_chuva >= CHUVA_PARA_APAGAR:
+			_tempo_na_chuva = 0.0
+			apagar()
+	elif tipo == "fogueira" and assador != null and assador.vida > 0.0:
+		assador.vida = maxf(assador.vida - delta * CHUVA_NA_FOGUEIRA * _na_chuva, 0.0)
+
+
+var _tempo_na_chuva := 0.0
+
+
+static func tocha_apagada_na_mira(no: Node3D, origem: Vector3, frente: Vector3) -> Construcao:
+	var c := _na_mira(no, origem, frente)
+	if c != null and c.tipo == "tocha" and c.apagada:
+		return c
+	return null
 
 
 # --- cerca e porteira ---------------------------------------------------------
@@ -270,8 +358,11 @@ func _preparar_fogo(dados: Dictionary, extra: Dictionary) -> void:
 
 
 func _process(_delta: float) -> void:
+	if tipo == "tocha" or tipo == "fogueira":
+		_chuva_no_fogo(_delta)
 	if assador == null:
-		set_process(false)
+		if tipo != "tocha":
+			set_process(false)
 		return
 	var aceso := assador.aceso()
 	for f in _faiscas:
@@ -469,6 +560,8 @@ func para_salvar() -> Dictionary:
 		d["assador"] = assador.para_salvar()
 	if TIPOS[tipo].has("espinhos"):
 		d["usos"] = _usos
+	if apagada:
+		d["apagada"] = true
 	return d
 
 

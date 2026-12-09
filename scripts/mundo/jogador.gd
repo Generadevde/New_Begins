@@ -294,6 +294,10 @@ func _de_usar(id: String) -> bool:
 
 ## Mexe no que estiver na mira. Devolve true se mexeu em algo.
 func _interagir() -> bool:
+	var tocha := Construcao.tocha_apagada_na_mira(self, _camera.global_position, -_camera.global_basis.z)
+	if tocha != null:
+		tocha.acender()
+		return true
 	if bancada_na_mira() != null:
 		abrir_bancada.emit()
 		return true

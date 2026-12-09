@@ -536,3 +536,14 @@ Escolhas minhas:
 - A onda é dividida entre os portais (cada um solta a sua parte) e cada portal sorteia o próprio ritmo de 1 a 4 por segundo.
 - O portal abre virado para o jogador e não abre em cima da água.
 - A corneta que avisava a horda não toca mais.
+
+## Pesquisa no livro de receitas (Co 0.27.1, 9/dez/2026)
+
+Pedido dele: pesquisar receitas no livro por palavras-chave.
+
+Escolhas minhas:
+- O campo fica em cima, à direita, com uma lupa. Clica nele ou aperta F (ou /) para escrever.
+- Não liga para acento nem maiúscula ("pao" acha "Pão"). Com várias palavras, a receita precisa ter todas.
+- Procura em todas as abas: no nome do que sai, no nome do que entra, no lugar onde se faz e no nome da aba. Primeiro vêm as receitas que fazem o item, depois as que só usam ele.
+- Mostra quantas receitas achou. Clicar numa aba (ou cima/baixo no teclado) limpa a pesquisa.
+- Enter ou Esc saem do campo sem apagar a pesquisa; o X do campo apaga.

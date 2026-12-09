@@ -9,6 +9,11 @@ extends Control
 ## que sai; embaixo, onde se faz (na mão, na bancada, na bancada de pedra, no
 ## fogo). Páginas viram com as setas do canto, a rodinha ou as setas do
 ## teclado (cima e baixo trocam de aba). Passando o mouse num ícone, aparece o nome.
+##
+## Pesquisa: o campo em cima, à direita. Escrevendo palavras (sem ligar para
+## acento nem maiúscula), o livro mostra todas as receitas de todas as abas
+## onde cada palavra aparece: no nome do que sai, no nome do que entra, no
+## lugar onde se faz ou na aba. Primeiro as que fazem o item, depois as que o usam.
 
 signal fechou
 
@@ -41,12 +46,59 @@ var _mouse := Vector2.ZERO
 var _virando := 0.0  ## animação de virar (1 -> 0)
 var _lado_da_virada := 1.0
 var _cache := {}  ## categoria -> lista de entradas
+var _busca := ""  ## texto da pesquisa ("" = mostra a aba)
+var _achados := []  ## receitas achadas pela pesquisa
+var _campo: LineEdit
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_campo = LineEdit.new()
+	_campo.placeholder_text = "Pesquisar receita..."
+	_campo.clear_button_enabled = true
+	_campo.add_theme_font_override("font", Estilo.FONTE)
+	_campo.add_theme_font_size_override("font_size", 16)
+	_campo.add_theme_color_override("font_color", TINTA)
+	_campo.add_theme_color_override("font_placeholder_color", Color(TINTA_APAGADA, 0.8))
+	_campo.add_theme_color_override("caret_color", TINTA)
+	_campo.add_theme_color_override("selection_color", Color(OURO, 0.5))
+	_campo.add_theme_color_override("clear_button_color", TINTA_APAGADA)
+	_campo.add_theme_color_override("clear_button_color_pressed", TINTA)
+	for estado in ["normal", "focus", "read_only"]:
+		var caixa := StyleBoxFlat.new()
+		caixa.bg_color = PAPEL
+		caixa.border_color = OURO if estado == "focus" else COURO_ESCURO
+		caixa.set_border_width_all(2)
+		caixa.content_margin_left = 34.0
+		caixa.content_margin_right = 6.0
+		_campo.add_theme_stylebox_override(estado, caixa)
+	_campo.text_changed.connect(_pesquisar)
+	_campo.text_submitted.connect(func(_t: String) -> void: _campo.release_focus())
+	_campo.gui_input.connect(_tecla_no_campo)
+	_campo.draw.connect(func() -> void:  # a lupa, à esquerda dentro do campo
+		var lupa := Vector2(15, _campo.size.y / 2.0 - 2.0)
+		_campo.draw_arc(lupa, 6.5, 0, TAU, 20, TINTA, 2.0)
+		_campo.draw_line(lupa + Vector2(4.5, 4.5), lupa + Vector2(10, 10), TINTA, 2.5))
+	add_child(_campo)
+
+
+func _tecla_no_campo(evento: InputEvent) -> void:
+	# Esc escrevendo: sai do campo (a pesquisa continua); de novo, fecha o livro
+	if evento is InputEventKey and evento.pressed and evento.physical_keycode == KEY_ESCAPE:
+		_campo.release_focus()
+		_campo.accept_event()
+
+
+func _pesquisar(texto: String) -> void:
+	var novo := texto.strip_edges()
+	if novo == _busca:
+		return
+	_busca = novo
+	_achados = _procurar(_busca)
+	_pagina = 0
+	queue_redraw()
 
 
 func abrir() -> void:
@@ -55,6 +107,9 @@ func abrir() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_pagina = 0
 	_cache.clear()
+	_campo.text = ""
+	_busca = ""
+	_achados = []
 	Sons.tocar("ui_abrir")
 	queue_redraw()
 
@@ -65,6 +120,7 @@ func fechar() -> void:
 	aberto = false
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_campo.release_focus()
 	Sons.tocar("ui_fechar")
 	fechou.emit()
 
@@ -97,6 +153,55 @@ func _entradas(cat: int) -> Array:
 			lista.append({"entra": r["entra"], "sai": r["sai"], "onde": onde})
 	_cache[cat] = lista
 	return lista
+
+
+## O que está nas páginas agora: a aba, ou o que a pesquisa achou.
+func _lista_atual() -> Array:
+	return _achados if not _busca.is_empty() else _entradas(_categoria)
+
+
+## Receitas de todas as abas onde aparecem todas as palavras da pesquisa.
+## Primeiro as que fazem o item procurado, depois as que só o usam.
+func _procurar(texto: String) -> Array:
+	var palavras := Array(_sem_acento(texto).split(" ", false))
+	if palavras.is_empty():
+		return []
+	var fazem := []
+	var usam := []
+	for cat in CATEGORIAS.size():
+		for e: Dictionary in _entradas(cat):
+			var sai_id: String = e["sai"]["id"]
+			var do_que_sai := _sem_acento("%s %s %s %s" % [Itens.dados(sai_id).get("nome", sai_id), sai_id.replace("_", " "), e["onde"], CATEGORIAS[cat][0]])
+			var tudo := do_que_sai
+			for id: String in e["entra"]:
+				tudo += " " + _sem_acento("%s %s" % [Itens.dados(id).get("nome", id), id.replace("_", " ")])
+			var em_tudo := true
+			var so_no_que_sai := true
+			for w: String in palavras:
+				if not tudo.contains(w):
+					em_tudo = false
+					break
+				if not do_que_sai.contains(w):
+					so_no_que_sai = false
+			if not em_tudo:
+				continue
+			if so_no_que_sai:
+				fazem.append(e)
+			else:
+				usam.append(e)
+	return fazem + usam
+
+
+const _ACENTOS := {"á": "a", "à": "a", "â": "a", "ã": "a", "ä": "a", "é": "e", "è": "e", "ê": "e", "ë": "e",
+	"í": "i", "ì": "i", "î": "i", "ï": "i", "ó": "o", "ò": "o", "ô": "o", "õ": "o", "ö": "o",
+	"ú": "u", "ù": "u", "û": "u", "ü": "u", "ç": "c", "ñ": "n"}
+
+
+static func _sem_acento(t: String) -> String:
+	var s := t.to_lower()
+	for a: String in _ACENTOS:
+		s = s.replace(a, _ACENTOS[a])
+	return s
 
 
 static func _categoria_de(r: Dictionary) -> String:
@@ -137,7 +242,7 @@ func _abas() -> Array:
 	for k in CATEGORIAS.size():
 		var nome: String = CATEGORIAS[k][0]
 		var w := Estilo.largura(nome, 14) + 26.0
-		var alto := 34.0 if k == _categoria else 28.0
+		var alto := 34.0 if k == _categoria and _busca.is_empty() else 28.0
 		lista.append(Rect2(Vector2(x, l.position.y - alto - 6.0), Vector2(w, alto + 2.0)))
 		x += w + 6.0
 	return lista
@@ -149,13 +254,18 @@ func _setas() -> Array:
 		Rect2(Vector2(l.end.x - 70.0, l.end.y - 52.0), Vector2(40, 30))]
 
 
+func _campo_rect() -> Rect2:
+	var l := _livro()
+	return Rect2(Vector2(l.end.x - 330.0, l.position.y - 42.0), Vector2(290.0, 34.0))
+
+
 func _botao_fechar() -> Rect2:
 	var l := _livro()
 	return Rect2(Vector2(l.end.x - 22.0, l.position.y - 18.0), Vector2(34, 34))
 
 
 func _total_de_paginas() -> int:
-	return maxi(1, ceili(_entradas(_categoria).size() / float(LINHAS_POR_PAGINA)))
+	return maxi(1, ceili(_lista_atual().size() / float(LINHAS_POR_PAGINA)))
 
 
 func _virar(passo: int) -> void:
@@ -184,13 +294,17 @@ func _gui_input(evento: InputEvent) -> void:
 			MOUSE_BUTTON_RIGHT:
 				fechar()
 			MOUSE_BUTTON_LEFT:
+				_campo.release_focus()
 				if _botao_fechar().has_point(evento.position):
 					fechar()
 					accept_event()
 					return
 				var abas := _abas()
 				for k in abas.size():
-					if (abas[k] as Rect2).has_point(evento.position) and k != _categoria:
+					if (abas[k] as Rect2).has_point(evento.position) and (k != _categoria or not _busca.is_empty()):
+						_campo.text = ""
+						_busca = ""
+						_achados = []
 						_categoria = k
 						_pagina = 0
 						_virando = 1.0
@@ -217,9 +331,15 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 		KEY_UP:
 			_categoria = posmod(_categoria - 1, CATEGORIAS.size())
 			_pagina = 0
+			_campo.text = ""
+			_pesquisar("")
 		KEY_DOWN:
 			_categoria = posmod(_categoria + 1, CATEGORIAS.size())
 			_pagina = 0
+			_campo.text = ""
+			_pesquisar("")
+		KEY_F, KEY_SLASH:
+			_campo.grab_focus()
 	get_viewport().set_input_as_handled()
 
 
@@ -241,11 +361,12 @@ func _draw() -> void:
 	for k in abas.size():
 		var r: Rect2 = abas[k]
 		var cor: Color = CATEGORIAS[k][1]
-		if r.has_point(_mouse) and k != _categoria:
+		var marcada := k == _categoria and _busca.is_empty()
+		if r.has_point(_mouse) and not marcada:
 			cor = cor.lightened(0.15)
-		draw_rect(r, cor.darkened(0.25 if k != _categoria else 0.0))
+		draw_rect(r, cor.darkened(0.25 if not marcada else 0.0))
 		draw_rect(Rect2(r.position, Vector2(r.size.x, 3)), cor.lightened(0.25))
-		Estilo.texto(self, r.position + Vector2(13, 21), CATEGORIAS[k][0], 14, Color("f0e6cc") if k == _categoria else Color("d8ceb6", 0.8))
+		Estilo.texto(self, r.position + Vector2(13, 21), CATEGORIAS[k][0], 14, Color("f0e6cc") if marcada else Color("d8ceb6", 0.8))
 	# capa
 	draw_rect(l.grow(6), COURO_ESCURO)
 	draw_rect(l, COURO)
@@ -267,8 +388,10 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(meio_x - 4, l.position.y + 14), Vector2(8, l.size.y - 28)), COURO_ESCURO)
 
 	# o conteúdo das duas páginas
-	var lista := _entradas(_categoria)
+	var lista := _lista_atual()
 	var titulo: String = CATEGORIAS[_categoria][0]
+	if not _busca.is_empty():
+		titulo = "Pesquisa: %s" % _busca
 	var dica := ""
 	for lado in 2:
 		var p := _pagina_rect(lado)
@@ -287,8 +410,11 @@ func _draw() -> void:
 			if not sob.is_empty():
 				dica = sob
 			y += (p.size.y - 120.0) / LINHAS_POR_PAGINA
+		if lado == 0 and not _busca.is_empty():
+			var conta := "%d receita%s" % [lista.size(), "" if lista.size() == 1 else "s"]
+			_escrever(Vector2(p.end.x - 40 - Estilo.largura(conta, 15), p.position.y + 42), conta, 15, TINTA_APAGADA)
 		if lista.is_empty() and lado == 0:
-			_escrever(Vector2(p.position.x + 24, y + 20), "Nada aqui ainda.", 16, TINTA_APAGADA)
+			_escrever(Vector2(p.position.x + 24, y + 20), "Nenhuma receita com essas palavras." if not _busca.is_empty() else "Nada aqui ainda.", 16, TINTA_APAGADA)
 		# número da página
 		var num := str(n + 1)
 		_escrever(Vector2(p.get_center().x - Estilo.largura(num, 14) / 2.0, p.end.y - 12), num, 14, TINTA_APAGADA)
@@ -302,6 +428,10 @@ func _draw() -> void:
 		var d := -1.0 if k == 0 else 1.0
 		var cor := OURO if pode and r.has_point(_mouse) else (TINTA if pode else Color(TINTA, 0.2))
 		draw_colored_polygon(PackedVector2Array([c + Vector2(-10 * d, -12), c + Vector2(-10 * d, 12), c + Vector2(12 * d, 0)]), cor)
+	# campo da pesquisa
+	var cr := _campo_rect()
+	_campo.position = cr.position
+	_campo.size = cr.size
 	# fechar
 	var x := _botao_fechar()
 	draw_rect(x, COURO_ESCURO)
@@ -310,7 +440,7 @@ func _draw() -> void:
 	draw_line(xc + Vector2(-7, -7), xc + Vector2(7, 7), Color("f0e6cc"), 3.0)
 	draw_line(xc + Vector2(7, -7), xc + Vector2(-7, 7), Color("f0e6cc"), 3.0)
 	# rodapé
-	var rodape := "Abas: escolha o tipo  ·  setas ou rodinha: vira a página  ·  Esc, C ou botão direito: fecha"
+	var rodape := "Abas: escolha o tipo  ·  F: pesquisar  ·  setas ou rodinha: vira a página  ·  Esc, C ou botão direito: fecha"
 	Estilo.texto(self, Vector2(size.x / 2.0 - Estilo.largura(rodape, 13) / 2.0, size.y - 14), rodape, 13, Estilo.TEXTO_APAGADO)
 	if not dica.is_empty():
 		var w := Estilo.largura(dica, 15) + 16.0

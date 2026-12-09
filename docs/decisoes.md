@@ -514,3 +514,7 @@ Escolhas minhas:
 - Comidas: milho 5 (assado 12), abóbora 6 (assada 16), melancia 10, pão 35. Tempos no fogo: milho 30 s, abóbora 50 s, pão 45 s. Pão cru e trigo não se comem.
 - A terra arada é um bloco marrom-escuro; dá terra ao cavar.
 - O livro de receitas ganhou a aba Lavoura.
+
+## Horda maior (Cb 0.26.1, 9/dez/2026)
+
+- Pedido dele: a noite vermelha bem hardcore. Cada onda agora tem de 11 a 44 bichos (antes 4 a 11). Na primeira noite vermelha (3 ondas) são de 33 a 132 bichos.

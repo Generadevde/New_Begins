@@ -12,7 +12,7 @@ extends Node
 ## vermelha, o vento para e chegam as hordas, de fora, atrás do jogador. As
 ## hordas quebram blocos e construções (o que quebra cai no chão, como se o
 ## jogador tivesse quebrado). As ondas se espalham pela noite: 3 na primeira
-## noite vermelha e 1 ou 2 a mais em cada uma depois, cada onda com 4 a 11
+## noite vermelha e 1 ou 2 a mais em cada uma depois, cada onda com 11 a 44
 ## bichos da mesma espécie. Cada noite vermelha vem com bichos
 ## NIVEL_POR_NOITE_VERMELHA níveis acima da anterior, e a região onde o
 ## jogador passou ela ganha esse tanto a mais de perigo. Ao amanhecer, a
@@ -22,7 +22,7 @@ const PEDACO := 64.0  ## metros de cada pedaço da região
 const DIAS_DA_NOITE_VERMELHA := 10
 const NIVEL_POR_NOITE_VERMELHA := 3
 const ONDAS_NA_PRIMEIRA := 3  ## ondas na primeira noite vermelha; cada uma depois tem 1 ou 2 a mais
-const BICHOS_POR_ONDA := Vector2i(4, 11)  ## cada onda é de um bicho só (esqueletos ou aranhas)
+const BICHOS_POR_ONDA := Vector2i(11, 44)  ## cada onda é de um bicho só (esqueletos ou aranhas); pedido dele: bem hardcore
 const CHANCE_ONDA_DE_ARANHAS := 0.2
 const HORAS_DAS_ONDAS := Vector2(19.0, 28.5)  ## da primeira à última onda (28,5 = 4h30 da manhã)
 const ONDA_DISTANCIA := Vector2(38.0, 55.0)  ## de quão longe a horda chega

@@ -50,7 +50,9 @@ var _batendo_em := 0.0
 
 ## --- chefes, variantes e armas ---------------------------------------------------
 ## Chefe: bicho agressivo que nasce 2 a 3 vezes maior, com 2 a 5 vezes a vida
-## (por cima do nível). Chance de 1% + 0,25% por nível de perigo do lugar.
+## e, sorteado à parte, 2 a 5 vezes o dano (por cima do nível). Chance de 1%
+## + 0,25% por nível de perigo do lugar. (É uma variação do bicho; os chefes
+## de verdade virão depois.)
 ## Variante: qualquer bicho (chefe também), 5%: um atributo (velocidade,
 ## força, vida ou resistência) multiplicado por 0,5 a 10, e a cor muda para
 ## dizer qual. Arma: espécies que podem segurar arma (por enquanto o
@@ -68,6 +70,9 @@ const COR_DO_ATRIBUTO := {
 }
 var chefe := false
 var tamanho := 1.0
+var mult_dano_chefe := 1.0
+## Quem bateu agora foi o jogador (o número de dano sai de outra cor).
+static var golpe_do_jogador := false
 var variante := ""  ## atributo mexido ("" = normal)
 var multiplicador := 1.0
 var mult_velocidade := 1.0
@@ -96,10 +101,11 @@ func subir_para(n: int, sortear := true) -> void:
 		segurar_arma(possiveis.pick_random())
 
 
-func tornar_chefe(o_tamanho := -1.0, vezes_vida := -1.0) -> void:
+func tornar_chefe(o_tamanho := -1.0, vezes_vida := -1.0, vezes_dano := -1.0) -> void:
 	chefe = true
 	tamanho = o_tamanho if o_tamanho > 0.0 else randf_range(2.0, 3.0)
 	vida_max *= vezes_vida if vezes_vida > 0.0 else randf_range(2.0, 5.0)
+	mult_dano_chefe = vezes_dano if vezes_dano > 0.0 else randf_range(2.0, 5.0)
 	vida = vida_max
 	raio_do_corpo *= tamanho
 	altura_do_corpo *= tamanho
@@ -178,7 +184,7 @@ func _dano_da_arma() -> float:
 
 ## Dano de um ataque, já com o nível, a força (variante) e a arma.
 func dano_de(base: float) -> float:
-	return (base + _dano_da_arma()) * (1.0 + FORCA_POR_NIVEL * level) * mult_forca
+	return (base + _dano_da_arma()) * (1.0 + FORCA_POR_NIVEL * level) * mult_forca * mult_dano_chefe
 
 
 ## Bicho da horda que não sai do lugar perseguindo: bate no que estiver na
@@ -478,6 +484,9 @@ func receber_golpe(dano: float, de_onde: Vector3) -> void:
 	if not vivo:
 		return
 	vida -= dano / resistencia
+	NumeroDeDano.mostrar(self, global_position + cima() * (altura_do_corpo + 0.3), dano / resistencia,
+		NumeroDeDano.DO_JOGADOR if golpe_do_jogador else NumeroDeDano.DE_OUTROS)
+	golpe_do_jogador = false
 	visual.clarao = 1.0
 	som("morte" if vida <= 0.0 and sons().has("morte") else "dor", 0.0)
 	if vida <= 0.0:
@@ -545,7 +554,7 @@ func para_guardar() -> Dictionary:
 	var p := global_position
 	var d := {"especie": (get_script() as Script).resource_path, "pos": [p.x, p.y, p.z], "frente": [frente.x, frente.y, frente.z], "vida": vida, "level": level}
 	if chefe:
-		d["chefe"] = [tamanho, vida_max]
+		d["chefe"] = [tamanho, vida_max, mult_dano_chefe]
 	if not variante.is_empty():
 		d["variante"] = [variante, multiplicador]
 	if not arma.is_empty():
@@ -561,7 +570,7 @@ func restaurar(d: Dictionary) -> void:
 		tornar_variante(str(d["variante"][0]), float(d["variante"][1]))
 	if d.has("chefe"):
 		var antes := vida_max
-		tornar_chefe(float(d["chefe"][0]), float(d["chefe"][1]) / maxf(antes, 0.001))
+		tornar_chefe(float(d["chefe"][0]), float(d["chefe"][1]) / maxf(antes, 0.001), float(d["chefe"][2]) if d["chefe"].size() > 2 else -1.0)
 	if d.has("arma"):
 		segurar_arma(str(d["arma"][0]), float(d["arma"][1]))
 	vida = minf(float(d.get("vida", vida)), vida_max)

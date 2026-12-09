@@ -415,7 +415,12 @@ Escolhas minhas:
 - Cor da variante pelo atributo: amarelo velocidade, vermelho força, verde vida, azul resistência. Resistência divide o dano que o bicho leva.
 - Esqueleto nasce armado 35% das vezes; a chance de soltar a arma (0 a 25%) é sorteada quando ele nasce. A arma soma metade do dano dela no golpe do esqueleto. O esqueleto sem arma bate com a mão (o modelo não tem mais a espada fixa).
 - Espada enferrujada virou item (dano 14), só cai do esqueleto.
-- O chefe tem o dano normal da espécie (só tamanho e vida mudam), e dá mais experiência porque a experiência segue a vida.
-- Barra do chefe no topo da tela quando ele está a menos de 45 m (nome, variante e nível).
+- O chefe dá mais experiência porque a experiência segue a vida.
 - O +5% de dano vale para o dano em bichos e monstros.
 - Bichos mansos guardados (que somem de perto) voltam com o nível, a variante e a arma.
+
+### Correções dele (Cb 0.21.1)
+
+- Sem barra de vida de chefe: isso é só uma variação do bicho; barra fica para os chefes de verdade, que virão depois.
+- O chefe também tem dano multiplicado, sorteado à parte (2 a 5×, escolha minha de faixa, igual à da vida).
+- Números de dano: sobem e somem onde o golpe pegou. Amarelo-claro quando o jogador bate, vermelho quando o jogador leva (aparece na frente dos olhos), cinza quando outro bate (bicho em bicho, raio, furacão). Número maior para dano maior.

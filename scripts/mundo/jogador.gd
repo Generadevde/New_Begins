@@ -483,7 +483,9 @@ func _investir(delta: float) -> void:
 ## Um golpe do jogador num bicho: dano, fúria e, se matou, experiência.
 func bater_em(ser: Ser, dano: float) -> void:
 	var estava_vivo := ser.vivo
+	Ser.golpe_do_jogador = true
 	ser.receber_golpe(dano * (1.0 + Habilidades.efeito(habilidades, "dano")), global_position)
+	Ser.golpe_do_jogador = false
 	entrar_na_briga(FURIA_AO_ACERTAR)
 	if estava_vivo and not ser.vivo:
 		ganhar_experiencia(ser.vida_max)
@@ -516,6 +518,10 @@ func receber_dano(dano: float, de_onde: Vector3) -> void:
 	if not vivo or protegido > 0.0:
 		return
 	vida = maxf(vida - dano, 0.0)
+	if dano >= 1.0 and _camera != null:
+		# o número do dano que levou aparece na frente dos olhos, um pouco de lado
+		NumeroDeDano.mostrar(self, _camera.global_position - _camera.global_basis.z * 1.2 + _camera.global_basis.x * randf_range(-0.35, 0.35) - _camera.global_basis.y * 0.15,
+			dano, NumeroDeDano.NO_JOGADOR)
 	if dano >= 1.0:
 		Sons.tocar("dor", global_position, -2.0)
 	Sons.musica.luta()

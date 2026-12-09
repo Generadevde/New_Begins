@@ -490,3 +490,7 @@ Pedido dele: nada pixelado; manhã com iluminação muito boa, o sol irradiando;
 - Ciclo das hordas: nos dias antes da noite vermelha (a partir de uns 3,5 dias antes) a cor lava, o céu acinzenta, a névoa cresce e não vai embora e a luz enfraquece. Na noite vermelha sobem brasas e cinzas no ar em volta do jogador. Na manhã depois dela, amanhecer dourado, céu limpo e raios de sol mais fortes.
 
 Escolhas minhas: as cores e forças de cada momento, a chance da neblina (35% forte, 25% fraca, 40% quase nada) e quanto antes a tensão começa.
+
+### Correção dele (Ex 0.25.1)
+
+- A noite vermelha estava escura demais. Agora ela é clara de vermelho: a lua vermelha ilumina quase o dobro, a luz em volta é vermelha e mais forte, o céu e a névoa ficaram num vermelho mais vivo, e a névoa da tensão baixa nessa noite (a horda tem que ser vista chegando). Medido: a noite vermelha ficou umas 2,5 vezes mais clara que uma noite comum.

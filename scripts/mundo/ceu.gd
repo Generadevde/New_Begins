@@ -204,7 +204,7 @@ func _atualizar() -> void:
 	_luz_lua.basis = Basis.looking_at(-_rente(_para_a_lua), Vector3.UP)
 	_luz_lua.light_color = Color(0.62, 0.68, 0.95).lerp(Color(0.95, 0.25, 0.18), vermelha)
 	_luz_lua.light_energy = LUZ_DA_LUA * (0.25 + 0.75 * cheia) * smoothstep(-0.03, 0.3, alt_lua) \
-		* (1.0 - smoothstep(-0.2, 0.05, alt_sol)) * aberto
+		* (1.0 - smoothstep(-0.2, 0.05, alt_sol)) * aberto * (1.0 + 0.9 * vermelha)
 	# sem lua (lua nova, ou já posta no fim da madrugada): uma luz fraca de
 	# estrelas vem do alto, para a noite não ficar preta (ele reclamou que
 	# depois da meia-noite não se via nada)
@@ -225,8 +225,8 @@ func _atualizar() -> void:
 
 	var noite := 1.0 - smoothstep(-0.2, 0.05, alt_sol)
 	var sangue := vermelha * noite
-	_ambiente.ambient_light_color = atual.cor_ambiente.lerp(Color("4a1612"), sangue * 0.6).lerp(Color("1a1822"), coberto)
-	cor_da_neblina = cor_da_neblina.lerp(Color("3a100c"), sangue * 0.7)
+	_ambiente.ambient_light_color = atual.cor_ambiente.lerp(Color("8c3424"), sangue * 0.65).lerp(Color("1a1822"), coberto)
+	cor_da_neblina = cor_da_neblina.lerp(Color("6e2016"), sangue * 0.7)
 	# chuva: a neblina fecha e fica cinza-azulada (a cor do dia, apagada)
 	var cinza := Color(0.4, 0.43, 0.48).lerp(atual.ceu_horizonte, 0.12).lerp(Color(0.2, 0.22, 0.26), tempestade * 0.6) * lerpf(0.22, 1.0, luz_do_dia())
 	cor_da_neblina = cor_da_neblina.lerp(cinza, minf(fechado * 1.1, 0.95))
@@ -235,14 +235,16 @@ func _atualizar() -> void:
 	# para a noite não ficar preta de não enxergar nada
 	var falta_de_lua := 1.0 - clampf(_luz_lua.light_energy / (LUZ_DA_LUA * 0.6), 0.0, 1.0)
 	_energia_ambiente *= 1.0 + 0.3 * noite * falta_de_lua
+	# a noite vermelha é clara de vermelho (dá para ver a horda chegando)
+	_energia_ambiente *= 1.0 + 0.9 * sangue
 	_ambiente.ambient_light_energy = _energia_ambiente
 	_ambiente.ambient_light_color = _ambiente.ambient_light_color.lerp(Color(0.6, 0.64, 0.72) * atual.cor_ambiente.get_luminance() * 1.4, minf(fechado, 0.9))
 	_ambiente.fog_light_color = cor_da_neblina
 	_ambiente.fog_density = atual.densidade_da_neblina * (1.0 + 4.0 * neblina_da_manha) * (1.0 + 2.5 * chuva + 2.0 * tempestade)
 	var topo := atual.ceu_topo.lerp(Color(0.3, 0.33, 0.38).lerp(Color(0.16, 0.17, 0.2), tempestade) * lerpf(0.12, 1.0, luz_do_dia()), minf(fechado * 1.1, 0.97))
 	var horizonte := atual.ceu_horizonte.lerp(cinza, minf(fechado * 1.1, 0.97))
-	_material_ceu.set_shader_parameter("topo", topo.lerp(Color("1c0606"), sangue * 0.8))
-	_material_ceu.set_shader_parameter("horizonte", horizonte.lerp(Color("5a140c"), sangue * 0.75))
+	_material_ceu.set_shader_parameter("topo", topo.lerp(Color("2e0a08"), sangue * 0.8))
+	_material_ceu.set_shader_parameter("horizonte", horizonte.lerp(Color("8a2414"), sangue * 0.75))
 	_material_ceu.set_shader_parameter("fechado", fechado)
 	_material_ceu.set_shader_parameter("vermelha", vermelha)
 	_material_ceu.set_shader_parameter("chao", cor_da_neblina)

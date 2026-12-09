@@ -131,7 +131,7 @@ func _clima_do_ciclo() -> void:
 		horas = faltam * 24.0 + (18.0 - h)
 	var tensao := 1.0 - smoothstep(0.0, 84.0, horas)
 	if noite_vermelha():
-		tensao = 1.0
+		tensao = 0.35  # na noite vermelha a névoa baixa: a horda tem que ser vista
 	# a manhã depois de uma noite vermelha (vence quem sobreviveu)
 	var vitoria := 0.0
 	if h >= 4.5 and h < 15.0 and vermelha_da_noite(ceu.dias) > 0:

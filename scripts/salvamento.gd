@@ -18,7 +18,7 @@ static func salvar(mundo: Node) -> void:
 	var no_chao := []
 	for item: ItemNoChao in mundo.fauna.itens_no_chao():
 		var p := item.global_position
-		no_chao.append({"id": item.id, "quantidade": item.quantidade, "posicao": [p.x, p.y, p.z], "restante": item.restante})
+		no_chao.append({"id": item.id, "quantidade": item.quantidade, "posicao": [p.x, p.y, p.z], "restante": item.restante, "uso": item.uso})
 	var construidas := []
 	for c: Construcao in mundo.construcoes.get_children():
 		construidas.append(c.para_salvar())

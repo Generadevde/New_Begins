@@ -27,6 +27,13 @@ extends RefCounted
 ##            em "pedra" (pedra, carvão). 1 = buraco cheio de uma vez; sem
 ##            força num grupo, não cava ele. A mão vazia cava solo com 0,5.
 ##   modelo   modelo 3D (.glb em modelos/itens/): na mão e no chão
+##   dura     durabilidade: quantos golpes (ou tiros) aguenta. Soma das partes:
+##            madeira 28, pedra 60, ferro 156. Sem ele, não gasta.
+##   arco     arco: {"dano" (do arco; soma com o da flecha e multiplica pela
+##            puxada)}. Ver Arco.
+##   flecha   munição do arco: {"dano"}
+##   armadura o que vestir dá: {"vida" (a mais), "resistencia" (fração do dano
+##            que deixa de entrar, 0,02 = 2%)}
 ##   na_mao   como a mão segura: {"giro" (graus em x, y, z, a partir do
 ##            item em pé no punho), "desvio" (metros, nos eixos do punho),
 ##            "escala", "entre_maos" (itens de duas mãos: metros ao longo do
@@ -57,13 +64,13 @@ const DADOS := {
 		"pilha": 10, "constroi": "muda", "modelo": "res://modelos/flora/muda.glb", "na_mao": {"giro": Vector3(0, 0, 0), "escala": 0.6}},
 	"resina": {"nome": "Resina vegetal", "icone": "res://arte/itens/resina.png", "de_onde": "Quebrando os arbustos (2 a 4 por arbusto).", "pilha": 20, "queima": 30.0,
 		"modelo": "res://modelos/itens/resina.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.045, 0.01)}},
-	"faca": {"nome": "Faca simples", "icone": "res://arte/itens/faca.png", "pilha": 1,
+	"faca": {"nome": "Faca simples", "icone": "res://arte/itens/faca.png", "pilha": 1, "dura": 88,
 		"arma": {"dano": 8.0, "recarga": 0.8, "alcance": 1.9, "golpe": "estocada"},
 		"modelo": "res://modelos/itens/faca.glb", "na_mao": {"giro": Vector3(-25, 0, 0)}},
-	"machado_de_pedra": {"nome": "Machado de pedra", "icone": "res://arte/itens/machado_de_pedra.png", "pilha": 1, "duas_maos": true,
+	"machado_de_pedra": {"nome": "Machado de pedra", "icone": "res://arte/itens/machado_de_pedra.png", "pilha": 1, "dura": 88, "duas_maos": true,
 		"arma": {"dano": 20.0, "recarga": 1.5, "alcance": 2.9, "golpe": "diagonal", "bonus_madeira": 1.3},
 		"modelo": "res://modelos/itens/machado_de_pedra.glb", "na_mao": {"entre_maos": 0.34}},
-	"lanca": {"nome": "Lança", "icone": "res://arte/itens/lanca.png", "pilha": 1, "duas_maos": true,
+	"lanca": {"nome": "Lança", "icone": "res://arte/itens/lanca.png", "pilha": 1, "dura": 88, "duas_maos": true,
 		"arma": {"dano": 15.0, "recarga": 1.2, "alcance": 3.9, "golpe": "estocada"},
 		"modelo": "res://modelos/itens/lanca.glb", "na_mao": {"entre_maos": 0.5}},
 	"presa": {"nome": "Presa de javali", "icone": "res://arte/itens/presa.png", "de_onde": "Cai do javali macho quando ele morre (1 a 2).", "pilha": 20,
@@ -76,10 +83,10 @@ const DADOS := {
 		"modelo": "res://modelos/itens/argila.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
 	"carvao": {"nome": "Carvão", "icone": "res://arte/itens/carvao.png", "de_onde": "Veios escuros dentro da pedra: quebre com a picareta (fundo no chão e nas cavernas).", "pilha": 40, "bloco": true, "queima": 120.0,
 		"modelo": "res://modelos/itens/carvao.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
-	"pa": {"nome": "Pá de pedra", "icone": "res://arte/itens/pa.png", "pilha": 1, "duas_maos": true, "cava": {"solo": 1.0},
+	"pa": {"nome": "Pá de pedra", "icone": "res://arte/itens/pa.png", "pilha": 1, "dura": 88, "duas_maos": true, "cava": {"solo": 1.0},
 		"arma": {"dano": 6.0, "recarga": 0.7, "alcance": 3.2, "golpe": "cavada"},
 		"modelo": "res://modelos/itens/pa.glb", "na_mao": {"escala": 0.85, "entre_maos": 0.16}},
-	"picareta": {"nome": "Picareta de pedra", "icone": "res://arte/itens/picareta.png", "pilha": 1, "duas_maos": true, "cava": {"solo": 0.7, "pedra": 0.9},
+	"picareta": {"nome": "Picareta de pedra", "icone": "res://arte/itens/picareta.png", "pilha": 1, "dura": 88, "duas_maos": true, "cava": {"solo": 0.7, "pedra": 0.9},
 		"arma": {"dano": 12.0, "recarga": 0.9, "alcance": 3.2, "golpe": "diagonal"},
 		"modelo": "res://modelos/itens/picareta.glb", "na_mao": {"escala": 0.6, "entre_maos": 0.3}},
 	"tocha": {"nome": "Tocha", "icone": "res://arte/itens/tocha.png", "pilha": 20, "constroi": "tocha", "luz": {"raio": 9.0, "forca": 1.0},
@@ -115,10 +122,10 @@ const DADOS := {
 		"modelo": "res://modelos/itens/ovo_cozido.glb", "na_mao": {"giro": Vector3(0, 0, 0)}},
 	"teia": {"nome": "Teia", "icone": "res://arte/itens/teia.png", "de_onde": "Cai da aranha gigante quando ela morre (0 a 4).", "pilha": 40,
 		"modelo": "res://modelos/itens/teia.glb", "na_mao": {"giro": Vector3(0, 0, 0)}},
-	"espada": {"nome": "Espada enferrujada", "icone": "res://arte/itens/espada.png", "de_onde": "Às vezes cai do esqueleto que nasce com ela.", "pilha": 1,
+	"espada": {"nome": "Espada enferrujada", "icone": "res://arte/itens/espada.png", "de_onde": "Às vezes cai do esqueleto que nasce com ela.", "pilha": 1, "dura": 120,
 		"arma": {"dano": 14.0, "recarga": 1.0, "alcance": 2.6, "golpe": "diagonal"},
 		"modelo": "res://modelos/itens/espada.glb", "na_mao": {"giro": Vector3(-30, 0, 0), "escala": 0.8}},
-	"faca_presa": {"nome": "Faca de presa", "icone": "res://arte/itens/faca_presa.png", "pilha": 1,
+	"faca_presa": {"nome": "Faca de presa", "icone": "res://arte/itens/faca_presa.png", "pilha": 1, "dura": 88,
 		"arma": {"dano": 16.0, "recarga": 0.8, "alcance": 1.9, "golpe": "estocada"},
 		"modelo": "res://modelos/itens/faca_presa.glb", "na_mao": {"giro": Vector3(-25, 0, 0)}},
 	"fogueira": {"nome": "Fogueira", "icone": "res://arte/itens/fogueira.png", "pilha": 10, "constroi": "fogueira",
@@ -134,6 +141,58 @@ const DADOS := {
 	"bancada": {"nome": "Bancada de trabalho primitiva", "icone": "res://arte/itens/bancada.png", "pilha": 1,
 		"constroi": "bancada",
 		"modelo": "res://modelos/itens/bancada.glb", "na_mao": {"giro": Vector3(0, 0, 0), "escala": 0.25, "desvio": Vector3(0, 0.05, 0)}},
+	# --- Cb 0.22.0: arco, ferro e couro ---
+	"linha": {"nome": "Linha", "icone": "res://arte/itens/linha.png", "de_onde": "Fiando teia de aranha (2 teias = 1 linha).", "pilha": 40,
+		"modelo": "res://modelos/itens/linha.glb", "na_mao": {"giro": Vector3(0, 0, 0)}},
+	"arco": {"nome": "Arco de madeira", "icone": "res://arte/itens/arco.png", "pilha": 1, "duas_maos": true, "dura": 56, "arco": {"dano": 6.0},
+		"modelo": "res://modelos/itens/arco.glb", "na_mao": {"giro": Vector3(0, 0, 0)}},
+	"flecha": {"nome": "Flecha de madeira", "icone": "res://arte/itens/flecha.png", "pilha": 40, "flecha": {"dano": 2.0},
+		"modelo": "res://modelos/itens/flecha.glb", "na_mao": {"giro": Vector3(-30, 0, 0)}},
+	"couro": {"nome": "Couro", "icone": "res://arte/itens/couro.png", "de_onde": "Cai das vacas e dos bois quando morrem (2 a 6); às vezes do esqueleto de armadura.", "pilha": 40,
+		"modelo": "res://modelos/itens/couro.glb", "na_mao": {"giro": Vector3(-20, 0, 0)}},
+	"minerio_ferro": {"nome": "Minério de ferro", "icone": "res://arte/itens/minerio_ferro.png", "de_onde": "Veios de pedra com manchas de ferrugem, no fundo do chão e nas cavernas: quebre com a picareta.", "pilha": 40, "bloco": true,
+		"assa": {"vira": "lingote_ferro", "tempo": 50.0, "so_fornalha": true},
+		"modelo": "res://modelos/itens/minerio_ferro.glb", "na_mao": {"giro": Vector3(0, 0, 0), "desvio": Vector3(0, 0.05, 0.01)}},
+	"lingote_ferro": {"nome": "Lingote de ferro", "icone": "res://arte/itens/lingote_ferro.png", "de_onde": "Derretendo minério de ferro na fornalha (a fogueira não esquenta o bastante).", "pilha": 40,
+		"modelo": "res://modelos/itens/lingote_ferro.glb", "na_mao": {"giro": Vector3(-20, 0, 0)}},
+	"cabo_ferro": {"nome": "Cabo de ferro", "icone": "res://arte/itens/cabo_ferro.png", "pilha": 20,
+		"modelo": "res://modelos/itens/cabo_ferro.glb", "na_mao": {"giro": Vector3(-30, 0, 0)}},
+	"chapa_ferro": {"nome": "Chapa de ferro", "icone": "res://arte/itens/chapa_ferro.png", "pilha": 20,
+		"modelo": "res://modelos/itens/chapa_ferro.glb", "na_mao": {"giro": Vector3(-60, 0, 0)}},
+	"bancada_pedra": {"nome": "Bancada de pedra", "icone": "res://arte/itens/bancada_pedra.png", "pilha": 1, "constroi": "bancada_pedra",
+		"modelo": "res://modelos/itens/bancada_pedra.glb", "na_mao": {"giro": Vector3(0, 0, 0), "escala": 0.22, "desvio": Vector3(0, 0.05, 0)}},
+	"capuz_couro": {"nome": "Capuz de couro", "icone": "res://arte/itens/capuz_couro.png", "pilha": 1, "equipa": "cabeca", "armadura": {"vida": 5.0, "resistencia": 0.02},
+		"modelo": "res://modelos/itens/capuz_couro.glb", "na_mao": {"giro": Vector3(0, 0, 0)}},
+	"colete_couro": {"nome": "Colete de couro", "icone": "res://arte/itens/colete_couro.png", "pilha": 1, "equipa": "tronco", "armadura": {"vida": 15.0, "resistencia": 0.04},
+		"modelo": "res://modelos/itens/colete_couro.glb", "na_mao": {"giro": Vector3(0, 0, 0), "escala": 0.7}},
+	"calcas_couro": {"nome": "Calças de couro", "icone": "res://arte/itens/calcas_couro.png", "pilha": 1, "equipa": "pernas", "armadura": {"vida": 10.0, "resistencia": 0.03},
+		"modelo": "res://modelos/itens/calcas_couro.glb", "na_mao": {"giro": Vector3(0, 0, 0), "escala": 0.7}},
+	"sapatos_couro": {"nome": "Sapatos de couro", "icone": "res://arte/itens/sapatos_couro.png", "pilha": 1, "equipa": "pes", "armadura": {"vida": 2.0, "resistencia": 0.03},
+		"modelo": "res://modelos/itens/sapatos_couro.glb", "na_mao": {"giro": Vector3(0, 0, 0)}},
+	"faca_ferro": {"nome": "Faca de ferro (cabo de madeira)", "icone": "res://arte/itens/faca_ferro.png", "pilha": 1, "dura": 184, "arma": {"dano": 12.0, "recarga": 0.75, "alcance": 1.9, "golpe": "estocada"},
+		"modelo": "res://modelos/itens/faca_ferro.glb", "na_mao": {"giro": Vector3(-25, 0, 0)}},
+	"faca_ferro_cf": {"nome": "Faca de ferro (cabo de ferro)", "icone": "res://arte/itens/faca_ferro.png", "pilha": 1, "dura": 312, "arma": {"dano": 12.0, "recarga": 0.75, "alcance": 1.9, "golpe": "estocada"},
+		"modelo": "res://modelos/itens/faca_ferro.glb", "na_mao": {"giro": Vector3(-25, 0, 0)}},
+	"machado_ferro": {"nome": "Machado de ferro (cabo de madeira)", "icone": "res://arte/itens/machado_ferro.png", "pilha": 1, "duas_maos": true, "dura": 184, "arma": {"dano": 30.0, "recarga": 1.4, "alcance": 2.9, "golpe": "diagonal", "bonus_madeira": 1.5},
+		"modelo": "res://modelos/itens/machado_ferro.glb", "na_mao": {"entre_maos": 0.34}},
+	"machado_ferro_cf": {"nome": "Machado de ferro (cabo de ferro)", "icone": "res://arte/itens/machado_ferro.png", "pilha": 1, "duas_maos": true, "dura": 312, "arma": {"dano": 30.0, "recarga": 1.4, "alcance": 2.9, "golpe": "diagonal", "bonus_madeira": 1.5},
+		"modelo": "res://modelos/itens/machado_ferro.glb", "na_mao": {"entre_maos": 0.34}},
+	"lanca_ferro": {"nome": "Lança de ferro (cabo de madeira)", "icone": "res://arte/itens/lanca_ferro.png", "pilha": 1, "duas_maos": true, "dura": 184, "arma": {"dano": 22.0, "recarga": 1.1, "alcance": 3.9, "golpe": "estocada"},
+		"modelo": "res://modelos/itens/lanca_ferro.glb", "na_mao": {"entre_maos": 0.5}},
+	"lanca_ferro_cf": {"nome": "Lança de ferro (cabo de ferro)", "icone": "res://arte/itens/lanca_ferro.png", "pilha": 1, "duas_maos": true, "dura": 312, "arma": {"dano": 22.0, "recarga": 1.1, "alcance": 3.9, "golpe": "estocada"},
+		"modelo": "res://modelos/itens/lanca_ferro.glb", "na_mao": {"entre_maos": 0.5}},
+	"pa_ferro": {"nome": "Pá de ferro (cabo de madeira)", "icone": "res://arte/itens/pa_ferro.png", "pilha": 1, "duas_maos": true, "dura": 184, "cava": {"solo": 1.0}, "arma": {"dano": 9.0, "recarga": 0.55, "alcance": 3.2, "golpe": "cavada"},
+		"modelo": "res://modelos/itens/pa_ferro.glb", "na_mao": {"escala": 0.85, "entre_maos": 0.16}},
+	"pa_ferro_cf": {"nome": "Pá de ferro (cabo de ferro)", "icone": "res://arte/itens/pa_ferro.png", "pilha": 1, "duas_maos": true, "dura": 312, "cava": {"solo": 1.0}, "arma": {"dano": 9.0, "recarga": 0.55, "alcance": 3.2, "golpe": "cavada"},
+		"modelo": "res://modelos/itens/pa_ferro.glb", "na_mao": {"escala": 0.85, "entre_maos": 0.16}},
+	"picareta_ferro": {"nome": "Picareta de ferro (cabo de madeira)", "icone": "res://arte/itens/picareta_ferro.png", "pilha": 1, "duas_maos": true, "dura": 184, "cava": {"solo": 0.9, "pedra": 1.0}, "arma": {"dano": 17.0, "recarga": 0.75, "alcance": 3.2, "golpe": "diagonal"},
+		"modelo": "res://modelos/itens/picareta_ferro.glb", "na_mao": {"escala": 0.6, "entre_maos": 0.3}},
+	"picareta_ferro_cf": {"nome": "Picareta de ferro (cabo de ferro)", "icone": "res://arte/itens/picareta_ferro.png", "pilha": 1, "duas_maos": true, "dura": 312, "cava": {"solo": 0.9, "pedra": 1.0}, "arma": {"dano": 17.0, "recarga": 0.75, "alcance": 3.2, "golpe": "diagonal"},
+		"modelo": "res://modelos/itens/picareta_ferro.glb", "na_mao": {"escala": 0.6, "entre_maos": 0.3}},
+	"espada_ferro": {"nome": "Espada de ferro (cabo de madeira)", "icone": "res://arte/itens/espada_ferro.png", "pilha": 1, "dura": 184, "arma": {"dano": 22.0, "recarga": 0.9, "alcance": 2.7, "golpe": "diagonal"},
+		"modelo": "res://modelos/itens/espada_ferro.glb", "na_mao": {"giro": Vector3(-30, 0, 0), "escala": 0.8}},
+	"espada_ferro_cf": {"nome": "Espada de ferro (cabo de ferro)", "icone": "res://arte/itens/espada_ferro.png", "pilha": 1, "dura": 312, "arma": {"dano": 22.0, "recarga": 0.9, "alcance": 2.7, "golpe": "diagonal"},
+		"modelo": "res://modelos/itens/espada_ferro.glb", "na_mao": {"giro": Vector3(-30, 0, 0), "escala": 0.8}},
 }
 
 ## Jeito de segurar quando o item não diz o seu.
@@ -146,6 +205,11 @@ static var _icones := {}
 
 static func dados(id: String) -> Dictionary:
 	return DADOS.get(id, {})
+
+
+## Durabilidade do item novo (0 = não gasta).
+static func dura(id: String) -> int:
+	return int(dados(id).get("dura", 0))
 
 
 static func icone(id: String) -> Texture2D:

@@ -219,16 +219,19 @@ func nascer(especie: GDScript, direcao: Vector3) -> Ser:
 
 
 ## Larga um item no chão, jogado para um lado qualquer.
-func soltar_item(id: String, ponto: Vector3, quantidade := 1) -> void:
+func soltar_item(id: String, ponto: Vector3, quantidade := 1, uso := 0) -> ItemNoChao:
 	var item := _criar_item(id, ponto, quantidade)
+	item.uso = uso
 	var cima := ponto.normalized()
 	var lado := Planeta.base_local(cima).x.rotated(cima, randf() * TAU) * randf_range(0.6, 1.8)
 	item.lancar(lado)
+	return item
 
 
 ## Põe de volta um item que estava no chão quando o jogo foi salvo.
-func repor_item(id: String, ponto: Vector3, quantidade: int, restante: float) -> void:
+func repor_item(id: String, ponto: Vector3, quantidade: int, restante: float, uso := 0) -> void:
 	var item := _criar_item(id, ponto, quantidade)
+	item.uso = uso
 	item.restante = restante
 	item.pousar()
 

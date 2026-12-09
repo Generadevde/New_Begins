@@ -1,7 +1,7 @@
 class_name PainelInventario
 extends Control
 ## O inventário que abre no TAB, no jeito do Minecraft, no meio da tela: em
-## cima o equipamento (cabeça, tronco, pernas, mãos e dois acessórios) e a
+## cima o equipamento (cabeça, tronco, pernas, pés, mãos e dois acessórios) e a
 ## criação; no meio a bolsa (20 espaços); embaixo a barra de itens, que sobe
 ## junto com o painel.
 ##
@@ -22,7 +22,7 @@ extends Control
 ## Se os itens servirem para mais de uma receita, as setinhas em cima do
 ## resultado escolhem qual. Fechar o painel devolve o que estiver na criação.
 
-signal soltar_no_chao(id: String, quantidade: int)
+signal soltar_no_chao(id: String, quantidade: int, uso: int)
 
 const PASTA := "res://arte/hud/"
 const TAM := Hud.ESPACO
@@ -36,9 +36,10 @@ const EQUIP := {
 	"cabeca": [0, 0, "equip_cabeca"],
 	"tronco": [0, 1, "equip_tronco"],
 	"pernas": [0, 2, "equip_pernas"],
-	"maos": [1, 0, "equip_maos"],
-	"acessorio_1": [1, 1, "equip_anel"],
-	"acessorio_2": [1, 2, "equip_brinco"],
+	"pes": [1, 2, "equip_pes"],
+	"maos": [1, 1, "equip_maos"],
+	"acessorio_1": [1, 0, "equip_anel"],
+	"acessorio_2": [2, 0, "equip_brinco"],
 }
 
 var aberto := false
@@ -87,7 +88,7 @@ func _mostrar(sim: bool) -> void:
 				var sobra: Variant = inventario.em(lugar)
 				if sobra != null:
 					inventario.por(lugar, null)
-					soltar_no_chao.emit(sobra["id"], sobra["quantidade"])
+					soltar_no_chao.emit(sobra["id"], sobra["quantidade"], int(sobra.get("uso", 0)))
 	if sim != aberto:
 		Sons.tocar("ui_abrir" if sim else "ui_fechar")
 	aberto = sim
@@ -233,7 +234,7 @@ func criar() -> bool:
 	var sai: Dictionary = receita["sai"]
 	var sobra := inventario.adicionar(sai["id"], int(sai.get("quantidade", 1)))
 	if sobra > 0:
-		soltar_no_chao.emit(sai["id"], sobra)
+		soltar_no_chao.emit(sai["id"], sobra, 0)
 	return true
 
 
@@ -279,7 +280,7 @@ func _gui_input(evento: InputEvent) -> void:
 	if lugar == null:
 		# clicou fora com uma pilha presa: vai para o chão
 		if _segurando != null and not _dentro(ponto):
-			soltar_no_chao.emit(_segurando["id"], _segurando["quantidade"])
+			soltar_no_chao.emit(_segurando["id"], _segurando["quantidade"], int(_segurando.get("uso", 0)))
 			_segurando = null
 		return
 	if not direito and (botao.shift_pressed or botao.double_click):
@@ -304,12 +305,15 @@ func _pegar(lugar: Variant, metade: bool) -> void:
 	var quanto: int = e["quantidade"]
 	if metade and quanto > 1:
 		quanto = ceili(quanto / 2.0)
-	_segurando = {"id": e["id"], "quantidade": quanto}
+	_segurando = e.duplicate()
+	_segurando["quantidade"] = quanto
 	_origem = lugar
 	if quanto >= e["quantidade"]:
 		inventario.por(lugar, null)
 	else:
-		inventario.por(lugar, {"id": e["id"], "quantidade": e["quantidade"] - quanto})
+		var fica: Dictionary = e.duplicate()
+		fica["quantidade"] = e["quantidade"] - quanto
+		inventario.por(lugar, fica)
 
 
 ## Larga a pilha presa no lugar: junta com igual, troca com diferente.
@@ -355,7 +359,7 @@ func _devolver(pilha: Dictionary) -> void:
 	while resto != null:
 		var i := inventario.espaco_livre(resto["id"])
 		if i < 0:
-			soltar_no_chao.emit(resto["id"], resto["quantidade"])
+			soltar_no_chao.emit(resto["id"], resto["quantidade"], int(resto.get("uso", 0)))
 			return
 		resto = inventario.juntar(i, resto)
 
@@ -376,7 +380,9 @@ func _atalho(lugar: Variant) -> void:
 		if equipa == "acessorio":
 			alvo = "acessorio_2" if inventario.em("acessorio_1") != null and inventario.em("acessorio_2") == null else "acessorio_1"
 		var antes: Variant = inventario.em(alvo)
-		inventario.por(alvo, {"id": e["id"], "quantidade": 1})
+		var veste: Dictionary = e.duplicate()
+		veste["quantidade"] = 1
+		inventario.por(alvo, veste)
 		inventario.por(lugar, null if e["quantidade"] <= 1 else {"id": e["id"], "quantidade": e["quantidade"] - 1})
 		if antes != null:
 			_origem = lugar

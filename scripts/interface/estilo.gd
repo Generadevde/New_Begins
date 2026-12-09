@@ -88,6 +88,16 @@ static func pilha(c: CanvasItem, p: Variant, r: Rect2, cor := Color.WHITE) -> vo
 		var s := str(n)
 		var tam := int(r.size.y * 0.36)
 		texto(c, r.end - Vector2(largura(s, tam) + 4, 5), s, tam, Color.WHITE)
+	# durabilidade: barrinha embaixo, só depois de começar a gastar
+	var dura := Itens.dura(p["id"])
+	var uso := int(p.get("uso", 0))
+	if dura > 0 and uso > 0:
+		var parte := clampf(1.0 - float(uso) / dura, 0.0, 1.0)
+		var fundo := Rect2(r.position + Vector2(r.size.x * 0.14, r.size.y * 0.84), Vector2(r.size.x * 0.72, maxf(3.0, r.size.y * 0.07)))
+		c.draw_rect(fundo.grow(1), Color(0, 0, 0, 0.8 * cor.a))
+		var tom := Color(0.85, 0.2, 0.15).lerp(Color(0.95, 0.8, 0.2), clampf(parte * 2.0, 0.0, 1.0)).lerp(Color(0.35, 0.85, 0.3), clampf(parte * 2.0 - 1.0, 0.0, 1.0))
+		tom.a = cor.a
+		c.draw_rect(Rect2(fundo.position, Vector2(fundo.size.x * parte, fundo.size.y)), tom)
 
 
 ## Barra (vida, fôlego) com fundo afundado e brilho em cima.

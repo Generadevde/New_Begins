@@ -73,6 +73,9 @@ func progresso(i: int) -> float:
 func por(id: String) -> bool:
 	if not Itens.dados(id).has("assa"):
 		return false
+	# minério só derrete na fornalha; a fogueira é só para comida
+	if Itens.dados(id)["assa"].get("so_fornalha", false) and not usa_combustivel:
+		return false
 	for i in ESPACOS:
 		if espacos[i] == null:
 			espacos[i] = {"id": id, "t": 0.0, "pronto": false}

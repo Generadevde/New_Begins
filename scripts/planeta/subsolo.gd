@@ -55,18 +55,18 @@ const CANTOS_DA_FACE := [
 const UV_DA_FACE := [Vector2i(1, 2), Vector2i(1, 2), Vector2i(0, 2), Vector2i(0, 2), Vector2i(0, 1), Vector2i(0, 1)]
 
 ## Materiais de dentro do chão (cor e o item que sai ao cavar).
-enum Mat { SUPERFICIE, TERRA, AREIA, ARGILA, PEDRA, CARVAO }
+enum Mat { SUPERFICIE, TERRA, AREIA, ARGILA, PEDRA, CARVAO, FERRO }
 const CORES_MAT := {
 	Mat.TERRA: Color("6b533e"), Mat.AREIA: Color("b3a27a"), Mat.ARGILA: Color("9a6a52"),
-	Mat.PEDRA: Color("6c6d71"), Mat.CARVAO: Color("2a2a2e"),
+	Mat.PEDRA: Color("6c6d71"), Mat.CARVAO: Color("2a2a2e"), Mat.FERRO: Color("8a5e46"),
 }
 const ITEM_DO_MAT := {
 	Mat.SUPERFICIE: "terra", Mat.TERRA: "terra", Mat.AREIA: "areia", Mat.ARGILA: "argila",
-	Mat.PEDRA: "pedra", Mat.CARVAO: "carvao",
+	Mat.PEDRA: "pedra", Mat.CARVAO: "carvao", Mat.FERRO: "minerio_ferro",
 }
 
 ## O material do bloco que cada item põe (Itens: "bloco").
-const MAT_DO_ITEM := {"terra": Mat.TERRA, "areia": Mat.AREIA, "argila": Mat.ARGILA, "pedra": Mat.PEDRA, "carvao": Mat.CARVAO}
+const MAT_DO_ITEM := {"terra": Mat.TERRA, "areia": Mat.AREIA, "argila": Mat.ARGILA, "pedra": Mat.PEDRA, "carvao": Mat.CARVAO, "minerio_ferro": Mat.FERRO}
 
 var planeta: Planeta
 var agua_viva: AguaViva  ## a água que acordou e escorre
@@ -105,6 +105,8 @@ var _saloes: FastNoiseLite
 var _entradas: FastNoiseLite
 var _veios: FastNoiseLite
 var _argila: FastNoiseLite
+const LIMIAR_DO_FERRO := 0.8  ## veios de uns 4 a 60 blocos (medido: mediana 8)
+var _ferro: FastNoiseLite  ## veios de ferro: bolotas de 4 a 60 blocos, só no fundo
 
 
 func preparar(o_planeta: Planeta) -> void:
@@ -124,6 +126,7 @@ func preparar(o_planeta: Planeta) -> void:
 	_entradas = _ruido(s, 24, 0.02)
 	_veios = _ruido(s, 25, 0.11)
 	_argila = _ruido(s, 26, 0.05)
+	_ferro = _ruido(s, 27, 0.13)
 
 
 # --- a grade de blocos -------------------------------------------------------
@@ -1498,6 +1501,8 @@ func _material(p: Vector3, direcao: Vector3, alt: float, bioma: int, de_cima: bo
 		return Mat.TERRA
 	if _veios.get_noise_3dv(p) > 0.58:
 		return Mat.CARVAO
+	if fundo > 5.0 and _ferro.get_noise_3dv(p) > LIMIAR_DO_FERRO:
+		return Mat.FERRO
 	return Mat.PEDRA
 
 

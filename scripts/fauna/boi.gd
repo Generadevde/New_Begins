@@ -1,7 +1,7 @@
 class_name Boi
 extends JavaliMacho
 ## Boi: o macho dos bovinos. Vive como o javali macho (revida, ataca, briga
-## até a morte com outro boi), com o dobro da vida. Deixa carne bovina.
+## até a morte com outro boi), com o dobro da vida. Deixa carne bovina e couro (2 a 6).
 
 const APARENCIA_BOI := {"modelo": "res://modelos/seres/boi.glb", "poses": "porco", "animacoes": Porco.APARENCIA["animacoes"]}
 const VIDA_BOI := JavaliMacho.VIDA_MACHO * 2.0

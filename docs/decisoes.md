@@ -424,3 +424,26 @@ Escolhas minhas:
 - Sem barra de vida de chefe: isso é só uma variação do bicho; barra fica para os chefes de verdade, que virão depois.
 - O chefe também tem dano multiplicado, sorteado à parte (2 a 5×, escolha minha de faixa, igual à da vida).
 - Números de dano: sobem e somem onde o golpe pegou. Amarelo-claro quando o jogador bate, vermelho quando o jogador leva (aparece na frente dos olhos), cinza quando outro bate (bicho em bicho, raio, furacão). Número maior para dano maior.
+
+## Arco, ferro, durabilidade e couro (Cb 0.22.0, 9/dez/2026)
+
+Regras dele:
+- Arco: 2 toras + 4 linhas. Flecha de madeira: 1 tora = 3 flechas, dano 2, alcance médio. Linha: 2 teias = 1 linha.
+- Arco: segurar o botão puxa a corda, soltar atira. Barrinha de 0 a 100; soltando entre 70 e 80 o dano vai a 1,5×. Dano = (arco de madeira 6 + flecha 2) × a puxada.
+- Esqueletos podem vir com arco.
+- Ferro: minério em grandes veios (4 a 60 blocos) no fundo do chão e nas cavernas; derrete só na fornalha (a fogueira é só para comida) e vira lingote. Cabo de ferro = 6 lingotes; chapa de ferro = 14 lingotes.
+- Bancada de pedra: faz as coisas de ferro. Ferramentas de ferro: a mesma receita das de pedra, com chapa no lugar da pedra; podem ter cabo de madeira ou de ferro. Espada de ferro: 1 cabo (de madeira ou de ferro) + 3 chapas.
+- Durabilidade em ferramentas e armas, somando as partes: madeira 28, pedra 60, ferro 156.
+- Vacas e bois deixam 2 a 6 couros. Armadura de couro: capuz (6 couros, +5 de vida, 2%), colete (16, +15, 4%), calças (10, +10, 3%), sapatos (4, +2, 3%).
+- Esqueletos podem vir de armadura (35%: quase sempre uma peça, às vezes mais ou completa); 10% de chance de deixar couro.
+
+Escolhas minhas:
+- Durabilidade: pedra = cabo 28 + cabeça 60 = 88; ferro com cabo de madeira 184; ferro com cabo de ferro 312; arco 56 (duas partes de madeira); faca de presa 88; espada enferrujada 120. Cada golpe que pega gasta 1; cada flecha atirada gasta 1 do arco. Barrinha no espaço (verde → amarelo → vermelho); em 0 quebra com som. A armadura não gasta (por enquanto).
+- Ferramentas de ferro (dano / recarga): faca 12 / 0,75 s; machado 30 / 1,4 s (+50% em madeira); lança 22 / 1,1 s; pá 9 / 0,55 s; picareta 17 / 0,75 s e cava pedra inteira de uma vez; espada 22 / 0,9 s. Cabo de ferro só muda a durabilidade.
+- A corda enche em 1 s e fica cheia; o tiro sai mais rápido quanto mais puxado (até 34 m/s), a flecha cai com a gravidade (um pouco mais fraca que a do corpo). Metade das flechas que fincam fica no chão para pegar de volta. Sem flecha na bolsa o arco não puxa.
+- Bancada de pedra = 12 pedras + 4 madeiras refinadas + 2 argilas, na bancada de madeira. Ela também faz tudo da de madeira.
+- Arco, armaduras e a bancada de pedra saem na bancada; linha e flechas, na mão. A tora sozinha dá madeira refinada ou flechas: na criação apareceram setinhas para escolher quando os mesmos materiais dão duas coisas.
+- Minério: veios de ferro a partir de 5 m de fundo, cerca de 1% da pedra funda (medido: veios de mediana 8 blocos, quase todos entre 4 e 60). Bloco cor de ferrugem; a picareta de pedra já quebra.
+- Equipamento ganhou o lugar dos pés.
+- Esqueleto de arco fica entre 7 e 12 m, recua se o jogador chega perto, atira a cada 2,2 s (dano 6, mais nível e força) e erra um pouco; as flechas dele só acertam o jogador. Peças de couro aparecem no corpo do esqueleto. A vida e a resistência da armadura valem para ele também.
+- O couro do esqueleto de armadura: 1 a 2.

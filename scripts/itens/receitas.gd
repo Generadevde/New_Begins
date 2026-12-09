@@ -10,7 +10,8 @@ extends RefCounted
 ## as setinhas ao lado do resultado; a primeira é a que pede mais.
 ##
 ## "precisa_bancada": true quer dizer que só sai perto de uma bancada de
-## trabalho construída (lá a criação ganha o 4º espaço).
+## trabalho construída (lá a criação ganha o 4º espaço); "pedra", só na
+## bancada de pedra (as coisas de ferro). A de pedra também faz as de madeira.
 
 static var lista: Array[Dictionary] = [
 	{"entra": {"madeira": 1}, "sai": {"id": "madeira_refinada", "quantidade": 2}},
@@ -42,17 +43,71 @@ static var lista: Array[Dictionary] = [
 	{"entra": {"pedra": 3, "argila": 1, "madeira_refinada": 1}, "sai": {"id": "telhado_pedra", "quantidade": 1}, "precisa_bancada": true},
 	{"entra": {"cabo": 2, "pedra": 4, "resina": 4}, "sai": {"id": "machado_de_pedra", "quantidade": 1}, "precisa_bancada": true},
 	{"entra": {"cabo": 4, "pedra": 1, "resina": 2}, "sai": {"id": "lanca", "quantidade": 1}, "precisa_bancada": true},
+	# Cb 0.22.0: arco e flecha, ferro, couro
+	{"entra": {"teia": 2}, "sai": {"id": "linha", "quantidade": 1}},
+	{"entra": {"madeira": 1}, "sai": {"id": "flecha", "quantidade": 3}},
+	{"entra": {"madeira": 2, "linha": 4}, "sai": {"id": "arco", "quantidade": 1}, "precisa_bancada": true},
+	{"entra": {"pedra": 12, "madeira_refinada": 4, "argila": 2}, "sai": {"id": "bancada_pedra", "quantidade": 1}, "precisa_bancada": true},
+	{"entra": {"couro": 6}, "sai": {"id": "capuz_couro", "quantidade": 1}, "precisa_bancada": true},
+	{"entra": {"couro": 16}, "sai": {"id": "colete_couro", "quantidade": 1}, "precisa_bancada": true},
+	{"entra": {"couro": 10}, "sai": {"id": "calcas_couro", "quantidade": 1}, "precisa_bancada": true},
+	{"entra": {"couro": 4}, "sai": {"id": "sapatos_couro", "quantidade": 1}, "precisa_bancada": true},
+	{"entra": {"lingote_ferro": 6}, "sai": {"id": "cabo_ferro", "quantidade": 1}, "precisa_bancada": "pedra"},
+	{"entra": {"lingote_ferro": 14}, "sai": {"id": "chapa_ferro", "quantidade": 1}, "precisa_bancada": "pedra"},
 ]
+
+
+## As ferramentas de ferro: a receita da de pedra com chapa no lugar da pedra,
+## com cabo de madeira ou de ferro. E a espada (1 cabo e 3 chapas).
+static func _de_ferro() -> void:
+	var pedra := {"faca": "faca_ferro", "picareta": "picareta_ferro", "pa": "pa_ferro", "machado_de_pedra": "machado_ferro", "lanca": "lanca_ferro"}
+	var novas: Array[Dictionary] = []
+	for r: Dictionary in lista:
+		var sai: String = r["sai"]["id"]
+		if not pedra.has(sai):
+			continue
+		for cabo: String in ["cabo", "cabo_ferro"]:
+			var entra := {}
+			for id: String in r["entra"]:
+				var vira: String = id
+				if id == "pedra":
+					vira = "chapa_ferro"
+				elif id == "cabo":
+					vira = cabo
+				entra[vira] = r["entra"][id]
+			novas.append({"entra": entra, "sai": {"id": pedra[sai] + ("_cf" if cabo == "cabo_ferro" else ""), "quantidade": 1}, "precisa_bancada": "pedra"})
+	novas.append({"entra": {"cabo": 1, "chapa_ferro": 3}, "sai": {"id": "espada_ferro", "quantidade": 1}, "precisa_bancada": "pedra"})
+	novas.append({"entra": {"cabo_ferro": 1, "chapa_ferro": 3}, "sai": {"id": "espada_ferro_cf", "quantidade": 1}, "precisa_bancada": "pedra"})
+	lista.append_array(novas)
+
+
+static var _pronta := false
+
+
+## A lista inteira (com as de ferro, montadas na primeira vez).
+static func todas_as_receitas() -> Array[Dictionary]:
+	_preparar()
+	return lista
+
+
+static func _preparar() -> void:
+	if not _pronta:
+		_pronta = true
+		_de_ferro()
 
 
 ## Todas as receitas que batem com o que está na bancada (id -> quantidade
 ## somada), da que pede mais para a que pede menos.
-static func todas(na_bancada: Dictionary, perto_da_bancada := false) -> Array[Dictionary]:
+static func todas(na_bancada: Dictionary, perto_da_bancada: Variant = false) -> Array[Dictionary]:
+	_preparar()
 	var achadas: Array[Dictionary] = []
 	if na_bancada.is_empty():
 		return achadas
 	for receita in lista:
-		if receita.get("precisa_bancada", false) and not perto_da_bancada:
+		var precisa: Variant = receita.get("precisa_bancada", false)
+		if precisa is bool and precisa and not perto_da_bancada:
+			continue
+		if precisa is String and not (perto_da_bancada is String and perto_da_bancada == "pedra"):
 			continue
 		var entra: Dictionary = receita["entra"]
 		if entra.size() != na_bancada.size():
@@ -69,7 +124,7 @@ static func todas(na_bancada: Dictionary, perto_da_bancada := false) -> Array[Di
 
 
 ## A primeira das que batem, ou {}.
-static func achar(na_bancada: Dictionary, perto_da_bancada := false) -> Dictionary:
+static func achar(na_bancada: Dictionary, perto_da_bancada: Variant = false) -> Dictionary:
 	var achadas := todas(na_bancada, perto_da_bancada)
 	return achadas[0] if not achadas.is_empty() else {}
 

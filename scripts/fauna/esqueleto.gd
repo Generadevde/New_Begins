@@ -31,6 +31,17 @@ const ALCANCE := 1.5  ## começa o golpe a esta distância
 const ALCANCE_DO_GOLPE := 2.0  ## o golpe acerta se o alvo ainda estiver a esta distância
 const QUADRO_DO_GOLPE := 5  ## quadro da animação de ataque em que a espada pega
 const DESCANSO := 0.7  ## segundos entre um golpe e outro
+# com arco: fica longe e atira
+const DISTANCIA_DO_ARQUEIRO := Vector2(7.0, 12.0)  ## chega se estiver mais longe; recua se mais perto
+const TIRO := 6.0  ## dano base da flecha do esqueleto (o nível e a força somam por cima)
+const ENTRE_TIROS := 2.2  ## segundos
+const VELOCIDADE_DA_FLECHA := 26.0
+const PECAS := {
+	"capuz_couro": [["cabeca", "res://modelos/seres/esqueleto_capuz_cabeca.glb"]],
+	"colete_couro": [["tronco", "res://modelos/seres/esqueleto_colete_tronco.glb"]],
+	"calcas_couro": [["quadril", "res://modelos/seres/esqueleto_calcas_quadril.glb"], ["coxa_e", "res://modelos/seres/esqueleto_calcas_coxa_e.glb"], ["coxa_d", "res://modelos/seres/esqueleto_calcas_coxa_d.glb"]],
+	"sapatos_couro": [["canela_e", "res://modelos/seres/esqueleto_sapatos_canela_e.glb"], ["canela_d", "res://modelos/seres/esqueleto_sapatos_canela_d.glb"]],
+}
 
 enum Estado { VAGANDO, PERSEGUINDO, ATACANDO, DOR, MORRENDO, DESMONTANDO, CRANIO, LEVANTANDO }
 
@@ -82,6 +93,9 @@ func _physics_process(delta: float) -> void:
 				estado = Estado.VAGANDO
 				return
 			var distancia := distancia_ate(alvo.global_position)
+			if arqueiro() and alvo is Jogador:
+				_arquear(distancia, delta)
+				return
 			if distancia <= ALCANCE and ve_direto(alvo.global_position):
 				virar_para_direcao(alvo.global_position - global_position, delta)
 				if _descanso <= 0.0:
@@ -100,7 +114,10 @@ func _physics_process(delta: float) -> void:
 		Estado.ATACANDO:
 			if _alvo_valido():
 				virar_para_direcao(alvo.global_position - global_position, delta)
-			if not _bateu and visual.quadro_atual() >= QUADRO_DO_GOLPE:
+			if not _bateu and visual.quadro_atual() >= QUADRO_DO_GOLPE and arqueiro() and alvo is Jogador:
+				_bateu = true
+				_atirar()
+			elif not _bateu and visual.quadro_atual() >= QUADRO_DO_GOLPE:
 				_bateu = true
 				if _alvo_valido() and distancia_ate(alvo.global_position) <= ALCANCE_DO_GOLPE and ve_direto(alvo.global_position):
 					if alvo is Jogador:
@@ -119,6 +136,7 @@ func desmoronar() -> void:
 	estado = Estado.DESMONTANDO
 	vida = vida_max / 2.0
 	raio_do_corpo = 0.2
+	mostrar_armadura(false)
 	visual.tocar("desmontar", true)
 
 
@@ -130,6 +148,7 @@ func levantar() -> void:
 	vida = vida_max
 	raio_do_corpo = 0.4
 	visual.mostrar_partes()
+	mostrar_armadura(true)
 	visual.tocar("levantar", true)
 
 
@@ -181,7 +200,7 @@ func _ao_terminar_animacao(nome: String) -> void:
 		_espera = 0.5
 		return
 	if nome == "atacar" and estado == Estado.ATACANDO:
-		_descanso = DESCANSO
+		_descanso = ENTRE_TIROS if arqueiro() else DESCANSO
 		estado = Estado.PERSEGUINDO if _alvo_valido() else Estado.VAGANDO
 	elif nome == "dano" and estado == Estado.DOR:
 		estado = Estado.PERSEGUINDO if _alvo_valido() else Estado.VAGANDO
@@ -212,17 +231,73 @@ func _ao_morrer(_de_onde: Vector3) -> void:
 static func ficha() -> Dictionary:
 	return {
 		"nome": "Esqueleto", "tipo": "agressivo", "imagem": "docs/imagens/esqueleto.png",
-		"comportamento": "Caça o que estiver mais perto, o jogador ou um bicho manso. Bate com a espada. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.",
+		"comportamento": "Caça o que estiver mais perto, o jogador ou um bicho manso. Bate com a mão ou com a arma; o de arco fica a uns 10 m e atira. 35% vestem couro. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.",
 		"onde": "No escuro, em bandos de %d a %d: nas cavernas (a qualquer hora), de noite, ou de dia dentro da mata fechada; nunca perto de uma tocha." % [Fauna.BANDO_DE_ESQUELETOS.x, Fauna.BANDO_DE_ESQUELETOS.y],
 		"dados": [["Vida", VIDA], ["Dano do golpe", ATAQUE], ["Velocidade", "%s m/s" % VELOCIDADE], ["Enxerga a", "%s m" % VISAO],
 			["Alcance do golpe", "%s m" % ALCANCE_DO_GOLPE], ["Descanso entre golpes", "%s s" % DESCANSO]],
-		"deixa": "Nada",
+		"deixa": "A arma que segura (às vezes); de armadura, às vezes couro",
 	}
 
 
-## O esqueleto pode nascer com uma faca, um machado, uma pá ou uma espada.
+## O esqueleto pode nascer com uma faca, um machado, uma pá, uma espada ou um arco.
 func armas() -> Array:
-	return ["faca", "machado_de_pedra", "pa", "espada"]
+	return ["faca", "machado_de_pedra", "pa", "espada", "arco"]
+
+
+## 35% nascem com alguma peça de couro (quase sempre uma; às vezes a armadura toda).
+func pecas_de_armadura() -> Dictionary:
+	return PECAS
+
+
+func chance_de_armadura() -> float:
+	return 0.35
+
+
+func arqueiro() -> bool:
+	return arma == "arco"
+
+
+## Com arco: mantém uns 10 m do alvo e atira quando enxerga ele.
+func _arquear(distancia: float, delta: float) -> void:
+	var enxerga := ve_direto(alvo.global_position + alvo.global_position.normalized() * 1.2)
+	if distancia > DISTANCIA_DO_ARQUEIRO.y or not enxerga:
+		if forcar_passagem(alvo.global_position, delta):
+			visual.tocar("atacar")
+		else:
+			visual.tocar("andar")
+			andar_para(alvo.global_position, VELOCIDADE, delta)
+		return
+	virar_para_direcao(alvo.global_position - global_position, delta)
+	if distancia < DISTANCIA_DO_ARQUEIRO.x:
+		# perto demais: recua andando para trás
+		var longe := global_position + (global_position - alvo.global_position).normalized() * 3.0
+		if andar_para(longe, VELOCIDADE * 0.6, delta):
+			virar_para_direcao(alvo.global_position - global_position, delta)
+			visual.tocar("andar")
+			return
+	if _descanso <= 0.0:
+		estado = Estado.ATACANDO
+		_bateu = false
+		visual.tocar("atacar", true)
+	else:
+		visual.tocar("parado")
+
+
+## Solta a flecha no alvo, mirando um pouco acima (a flecha cai).
+func _atirar() -> void:
+	if not _alvo_valido():
+		return
+	var cima_aqui := cima()
+	var de := global_position + cima_aqui * 1.5 * tamanho + frente * 0.4
+	var mira := alvo.global_position + alvo.global_position.normalized() * 1.2
+	var dist := de.distance_to(mira)
+	var tempo := dist / VELOCIDADE_DA_FLECHA
+	mira += mira.normalized() * 0.5 * Flecha.GRAVIDADE * tempo * tempo
+	# erra um pouco
+	mira += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * dist * 0.03
+	Flecha.atirar(get_parent(), de, (mira - de).normalized() * VELOCIDADE_DA_FLECHA, dano_de(TIRO), false, self, fauna.jogador, fauna)
+	Sons.tocar("arco_soltar", de, -3.0, 0.1, 40.0)
+	_descanso = ENTRE_TIROS
 
 
 ## A arma vai na mão direita (no fim do antebraço), apontando para a frente.

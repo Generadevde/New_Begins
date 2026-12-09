@@ -26,6 +26,9 @@ const CAMADA_FINA := 4  ## corpo que só o golpe acerta (tocha): não tapa luz n
 const TIPOS := {
 	"bancada": {"modelo": "res://modelos/itens/bancada.glb", "grupo": "bancada", "item": "bancada", "vida": 30.0,
 		"caixa": [Vector3(1.24, 0.95, 0.64), Vector3(0, 0.475, 0)]},
+	# bancada de pedra (de ferreiro): faz tudo da de madeira e as coisas de ferro
+	"bancada_pedra": {"modelo": "res://modelos/itens/bancada_pedra.glb", "grupo": "bancada", "grupo_2": "bancada_pedra", "item": "bancada_pedra", "vida": 120.0,
+		"caixa": [Vector3(1.32, 1.1, 0.7), Vector3(0, 0.55, 0)]},
 	# tocha fincada no chão: a chama fica a "chama" metros do chão
 	"tocha": {"modelo": "res://modelos/itens/tocha.glb", "grupo": "tocha", "item": "tocha", "vida": 1.0, "fina": true,
 		"erguer": 0.3, "escala": 1.4, "chama": 1.2, "luz": {"raio": 22.0, "forca": 1.0},
@@ -120,6 +123,8 @@ func preparar(o_tipo: String, lugar: Transform3D, a_grade := Transform3D.IDENTIT
 	var dados: Dictionary = TIPOS[tipo]
 	vida = dados.get("vida", 10.0)
 	add_to_group(dados["grupo"])
+	if dados.has("grupo_2"):
+		add_to_group(dados["grupo_2"])
 	add_to_group("construcao")
 	if dados.get("encaixe", "") == "bloco":
 		_preparar_no_bloco(dados, lugar, extra)

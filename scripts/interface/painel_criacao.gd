@@ -36,12 +36,16 @@ const TIPO_DO_ITEM := {
 	"resina": "Planta",
 	"linguica": "Bicho", "carne_bovina": "Bicho", "carne_frango": "Bicho", "ovo": "Bicho", "presa": "Bicho", "teia": "Bicho",
 	"madeira_refinada": "Feitos", "cabo": "Feitos",
+	"minerio_ferro": "Pedra e minério", "lingote_ferro": "Pedra e minério", "chapa_ferro": "Feitos", "cabo_ferro": "Feitos",
+	"couro": "Bicho", "linha": "Feitos",
 }
 
 var inventario: Inventario
 var hud: Hud  ## a barra de itens some enquanto o painel está aberto
 var aberto := false
 var na_bancada := false
+var na_bancada_pedra := false  ## aberto pela bancada de pedra: saem as coisas de ferro
+var _escolha := 0  ## qual das receitas, quando os mesmos materiais dão mais de uma
 var _materiais: Array[String] = []
 var _ligacoes: Array = []  ## [id, id]
 var _escolhidos := {}  ## id -> quantas unidades o jogador pôs
@@ -67,8 +71,9 @@ func preparar(o_inventario: Inventario) -> void:
 	_mostrar(false)
 
 
-func abrir(bancada: bool) -> void:
+func abrir(bancada: bool, de_pedra := false) -> void:
 	na_bancada = bancada
+	na_bancada_pedra = de_pedra
 	_limpar()
 	_aba = "Todos"
 	_desvio = Vector2.ZERO
@@ -97,6 +102,7 @@ func _mostrar(sim: bool) -> void:
 
 
 func _limpar() -> void:
+	_escolha = 0
 	_ligacoes.clear()
 	_escolhidos.clear()
 
@@ -108,8 +114,9 @@ static func tipo_de(id: String) -> String:
 ## As receitas que valem aqui (as de bancada só na bancada).
 func _receitas_daqui() -> Array:
 	var lista: Array = []
-	for r: Dictionary in Receitas.lista:
-		if r.get("precisa_bancada", false) and not na_bancada:
+	for r: Dictionary in Receitas.todas_as_receitas():
+		var precisa: Variant = r.get("precisa_bancada", false)
+		if (precisa is bool and precisa and not na_bancada) or (precisa is String and precisa == "pedra" and not na_bancada_pedra):
 			continue
 		lista.append(r)
 	return lista
@@ -277,8 +284,18 @@ func _abas() -> Array:
 
 ## A receita que bate certinho com o que foi posto (materiais e quantidades), ou {}.
 func _receita() -> Dictionary:
-	if _escolhidos.is_empty():
+	var batem := _receitas_que_batem()
+	if batem.is_empty():
 		return {}
+	return batem[posmod(_escolha, batem.size())]
+
+
+## As receitas que fecham com o que foi escolhido (quase sempre uma só; a
+## tora sozinha dá madeira refinada ou flechas: aí as setinhas escolhem).
+func _receitas_que_batem() -> Array:
+	var batem := []
+	if _escolhidos.is_empty():
+		return batem
 	for r: Dictionary in _receitas_daqui():
 		var entra: Dictionary = r["entra"]
 		if entra.size() != _escolhidos.size():
@@ -289,8 +306,17 @@ func _receita() -> Dictionary:
 				bate = false
 				break
 		if bate:
-			return r
-	return {}
+			batem.append(r)
+	return batem
+
+
+## As setinhas de escolher a receita (esquerda e direita do núcleo).
+func _setinhas() -> Array[Rect2]:
+	var c := _nucleo()
+	var e := _escala()
+	var lado := 30.0 * e
+	return [Rect2(c + Vector2(-100, 0) * e - Vector2(lado, lado) / 2.0, Vector2(lado, lado)),
+		Rect2(c + Vector2(100, 0) * e - Vector2(lado, lado) / 2.0, Vector2(lado, lado))]
 
 
 ## Dá para criar a receita com o que tem no inventário?
@@ -393,7 +419,14 @@ func _gui_input(evento: InputEvent) -> void:
 					_ligar(_de, ate)
 				_de = ""
 			elif _apertado and not _arrastando_mesa:
-				if evento.position.distance_to(_nucleo()) < 66.0 * _escala():
+				var setas := _setinhas()
+				if _receitas_que_batem().size() > 1 and setas[0].has_point(evento.position):
+					_escolha -= 1
+					Sons.tocar("ui_clique")
+				elif _receitas_que_batem().size() > 1 and setas[1].has_point(evento.position):
+					_escolha += 1
+					Sons.tocar("ui_clique")
+				elif evento.position.distance_to(_nucleo()) < 66.0 * _escala():
 					_criar()
 			_apertado = false
 			_arrastando_mesa = false
@@ -412,7 +445,7 @@ func _draw() -> void:
 		_desenhar_mesa(c)
 	else:
 		_desenhar_roda(c)
-	var titulo := "Criação na bancada" if na_bancada else "Criação"
+	var titulo := ("Criação na bancada de pedra" if na_bancada_pedra else "Criação na bancada") if na_bancada else "Criação"
 	var ty := 46.0 if na_bancada else c.y - RAIO_MAO - 128.0
 	Estilo.texto(self, Vector2(size.x / 2.0 - Estilo.largura(titulo, 28) / 2.0, ty), titulo, 28)
 	# as ligações
@@ -478,6 +511,18 @@ func _draw() -> void:
 		var nome: String = Itens.dados(sai["id"])["nome"]
 		Estilo.texto(self, Vector2(c.x - Estilo.largura(nome, 18) / 2.0, c.y + 88 * e), nome, 18, Estilo.FURIA_LUZ)
 		dica = "Clique no meio para criar"
+		var batem := _receitas_que_batem()
+		if batem.size() > 1:
+			var setas := _setinhas()
+			for k in 2:
+				var a := setas[k]
+				var m := a.get_center()
+				var d := -1.0 if k == 0 else 1.0
+				var cor := Estilo.FURIA_LUZ if a.has_point(_mouse) else Estilo.BORDA_CLARA
+				draw_colored_polygon(PackedVector2Array([m + Vector2(-7 * d, -11) * e, m + Vector2(-7 * d, 11) * e, m + Vector2(8 * d, 0) * e]), cor)
+			var conta := "%d/%d" % [posmod(_escolha, batem.size()) + 1, batem.size()]
+			Estilo.texto(self, Vector2(c.x - Estilo.largura(conta, 14) / 2.0, c.y - 74 * e), conta, 14, Estilo.TEXTO_APAGADO)
+			dica = "Clique no meio para criar  ·  setinhas: outra coisa com os mesmos materiais"
 	elif _clarao > 0.0 and not _ultimo.is_empty():
 		draw_texture_rect(Itens.icone(_ultimo), Rect2(c - Vector2(34, 34) * e, Vector2(68, 68) * e), false, Color(1, 1, 1, _clarao))
 	elif _escolhidos.is_empty():

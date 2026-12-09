@@ -660,12 +660,103 @@ def casulo():
     exportar("aranha_casulo")
 
 
+# ---------------------------------------------------------- armadura do esqueleto (Cb 0.22.0)
+def esqueleto_armadura():
+    """As peças de couro que o esqueleto pode vestir, uma .glb por parte do
+    corpo, cada uma com a origem no ponto de giro da parte (o jogo pendura na
+    parte: esqueleto_<peça>_<parte>.glb). Mesmas medidas do esqueleto()."""
+    quadril = Vector((0, 0.03, 1.0))
+    peito = Vector((0, -0.05, 1.5))
+    pescoco = Vector((0, -0.13, 1.72))
+    cabeca = Vector((0, -0.18, 1.84))
+    ombros = {l: peito + Vector((0.22 * l, -0.02, 0.12)) for l in (-1, 1)}
+    giros = {"quadril": quadril, "tronco": quadril + Vector((0, 0, 0.08)), "cabeca": pescoco}
+    for l, lado in ((-1, "e"), (1, "d")):
+        giros["coxa_" + lado] = quadril + Vector((0.1 * l, 0, -0.04))
+        giros["canela_" + lado] = quadril + Vector((0.11 * l, -0.03, -0.51))
+
+    def tons():
+        return [s.mat("c0", "#5e4130"), s.mat("c1", "#4f3627"), s.mat("c2", "#6b4b36")]
+
+    def costura():
+        return s.mat("costura", "#b9a27c")
+
+    def salvar(nome, parte, obs):
+        corpo_m = bpy.data.materials.new("corpo")
+        brilho_m = bpy.data.materials.new("brilho")
+        ob = m.juntar(nome, obs) if len(obs) > 1 else obs[0]
+        _cozinhar_cores(ob, corpo_m, brilho_m)
+        for v in ob.data.vertices:
+            v.co -= giros[parte]
+        ob.location = (0, 0, 0)
+        exportar(nome)
+
+    def anel(c, r1, r2, alto, mat, sem, segs=8):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=False, segments=segs, radius1=r1, radius2=r2, depth=alto)
+        rnd = random.Random(sem)
+        for v in bm.verts:
+            v.co += Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * 0.006
+        m.bm_transformar(bm, Matrix.Translation(c))
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.012)
+        return m.objeto("anel", s.facetado(bm), mat)
+
+    # capuz: por cima do pano, deixando o rosto aberto
+    m.limpar()
+    t = tons()
+    bm = s.pedra(0.165, cabeca + Vector((0, 0.04, 0.05)), (1.08, 1.12, 1.12), 300, 0.1)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < cabeca.y - 0.06 and v.co.z < cabeca.z + 0.1], context="VERTS")
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.014)
+    obs = [m.objeto("capuz", bm, t[0])]
+    obs.append(anel(pescoco + Vector((0, 0.01, -0.02)), 0.12, 0.09, 0.07, t[1], 301))
+    salvar("esqueleto_capuz_cabeca", "cabeca", obs)
+
+    # colete: um tubo de couro do peito à cintura, com ombreiras e costura
+    m.limpar()
+    t = tons()
+    obs = [anel(Vector((0, -0.035, 1.37)), 0.225, 0.215, 0.38, t[0], 310, 10)]
+    for o in obs:
+        for v in o.data.vertices:
+            v.co.y = -0.035 + (v.co.y + 0.035) * 0.85
+    for l in (-1, 1):
+        obs.append(m.objeto("ombro", s.pedra(0.08, ombros[l] + Vector((0.01 * l, 0.0, 0.03)), (1.1, 1.1, 0.5), 311 + (l > 0), 0.15), t[2]))
+    obs.append(m.objeto("costura", s.tubo([Vector((0, -0.235, 1.2)), Vector((0, -0.235, 1.52))], [0.006, 0.006], 3, 0, 313), costura()))
+    salvar("esqueleto_colete_tronco", "tronco", obs)
+
+    # calças: a cinta no quadril e um tubo em cada coxa
+    m.limpar()
+    t = tons()
+    obs = [anel(quadril + Vector((0, 0, 0.0)), 0.175, 0.19, 0.14, t[0], 320, 10)]
+    salvar("esqueleto_calcas_quadril", "quadril", obs)
+    for l, lado in ((-1, "e"), (1, "d")):
+        m.limpar()
+        t = tons()
+        q = quadril + Vector((0.1 * l, 0, -0.04))
+        joelho = quadril + Vector((0.11 * l, -0.03, -0.51))
+        meio = (q + joelho) / 2 + Vector((0, 0, -0.02))
+        obs = [anel(meio, 0.07, 0.085, 0.44, t[1], 330 + l, 7)]
+        salvar("esqueleto_calcas_coxa_" + lado, "coxa_" + lado, obs)
+
+    # sapatos: bota baixa no pé e na canela
+    for l, lado in ((-1, "e"), (1, "d")):
+        m.limpar()
+        t = tons()
+        joelho = quadril + Vector((0.11 * l, -0.03, -0.51))
+        pe = joelho + Vector((0.01 * l, 0.03, -0.46))
+        obs = [m.objeto("bota", s.pedra(0.065, pe + Vector((0, -0.06, -0.015)), (0.9, 1.75, 0.6), 340 + l, 0.12), t[0])]
+        obs.append(anel(pe + Vector((0, 0, 0.08)), 0.05, 0.045, 0.14, t[2], 342 + l, 7))
+        salvar("esqueleto_sapatos_canela_" + lado, "canela_" + lado, obs)
+
+
+
 if __name__ == "__main__":
+    if "armadura" in sys.argv[2:]:
+        esqueleto_armadura()
     if "aranha" in sys.argv[2:]:
         aranha()
     if "casulo" in sys.argv[2:]:
         casulo()
-    quais = [q for q in sys.argv[2:] if q not in ("aranha", "casulo")] if sys.argv[2:] else ["esqueleto", "porco", "javali", "leitao", "vaca", "boi", "bezerro", "galinha", "galo", "pintinho"]
+    quais = [q for q in sys.argv[2:] if q not in ("aranha", "casulo", "armadura")] if sys.argv[2:] else ["esqueleto", "porco", "javali", "leitao", "vaca", "boi", "bezerro", "galinha", "galo", "pintinho"]
     if "esqueleto" in quais:
         esqueleto()
     for variante in ("porco", "javali", "leitao"):

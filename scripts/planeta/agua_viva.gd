@@ -20,7 +20,7 @@ const RAIO := 12  ## blocos em volta de onde acordou
 const MINIMO := 0.004  ## menos que isso, a célula seca
 const VAZAO_DO_RIO := 0.6  ## blocos de água por segundo que cada célula de rio na beira dá
 const FORCA := {Subsolo.Mat.SUPERFICIE: 1.2, Subsolo.Mat.TERRA: 1.2, Subsolo.Mat.AREIA: 0.6, Subsolo.Mat.ARGILA: 2.0,
-	Subsolo.Mat.PEDRA: 5.0, Subsolo.Mat.CARVAO: 5.0}
+	Subsolo.Mat.PEDRA: 5.0, Subsolo.Mat.CARVAO: 5.0, Subsolo.Mat.FERRO: 5.0}
 const METROS_POR_FORCA := 1.5  ## cada ponto de força segura tanto de água em cima
 const CAMADAS_QUE_CONTAM := 6
 const DANO_DA_ENXURRADA := 4.0  ## por segundo

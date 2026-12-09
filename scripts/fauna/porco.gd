@@ -366,6 +366,10 @@ func _ao_morrer(_de_onde: Vector3) -> void:
 	tombo.tween_property(visual, "giro", PI / 2.0 * (1.0 if randf() < 0.5 else -1.0), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	for i in randi_range(linguicas.x, linguicas.y):
 		fauna.soltar_item(carne, global_position + cima() * 0.4)
+	# os bovinos grandes (vaca e boi) deixam couro
+	if grupo() == "bovino" and not self is Bezerro:
+		var couros := randi_range(2, 6)
+		fauna.soltar_item("couro", global_position + cima() * 0.5, couros)
 	_soltar_mais()
 	_sumir(2.0)
 

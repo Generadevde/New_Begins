@@ -105,10 +105,10 @@ func _ready() -> void:
 	jogador.morreu.connect(_ao_jogador_morrer)
 
 	ponto_inicial = _ponto_de_partida()
-	if salvo.has("vida"):
-		jogador.vida = float(salvo["vida"])
 	if salvo.has("inventario"):
 		jogador.inventario.carregar(salvo["inventario"])
+	if salvo.has("vida"):
+		jogador.vida = minf(float(salvo["vida"]), jogador.vida_max)
 	if salvo.has("progresso"):
 		jogador.carregar_progresso(salvo["progresso"])
 	if salvo.has("comidas"):
@@ -138,7 +138,7 @@ func _ready() -> void:
 			_por_construcao(c["tipo"], Transform3D(Planeta.base_local(ponto.normalized()), ponto))
 	for item: Dictionary in salvo.get("itens_no_chao", []):
 		var p: Array = item["posicao"]
-		fauna.repor_item(item["id"], Vector3(p[0], p[1], p[2]), int(item["quantidade"]), float(item["restante"]))
+		fauna.repor_item(item["id"], Vector3(p[0], p[1], p[2]), int(item["quantidade"]), float(item["restante"]), int(item.get("uso", 0)))
 	if salvo.has("posicao"):
 		var p: Array = salvo["posicao"]
 		var f: Array = salvo.get("frente", [0, 0, -1])
@@ -299,7 +299,7 @@ func progresso_da_carga() -> Array:
 func _ao_jogador_morrer() -> void:
 	var onde := jogador.global_position + jogador.cima() * 0.6
 	for item: Dictionary in jogador.inventario.esvaziar():
-		fauna.soltar_item(item["id"], onde, item["quantidade"])
+		fauna.soltar_item(item["id"], onde, item["quantidade"], int(item.get("uso", 0)))
 
 
 ## Procura um lugar agradável para começar: campo ou floresta, longe do mar e

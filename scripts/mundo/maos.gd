@@ -30,6 +30,12 @@ const ERGUER := 0.45
 var jogador: Jogador
 
 var _bracos := {}  ## "esquerda"/"direita" -> {"raiz", "aberta", "fechada"}
+# arco: a corda é desenhada aqui (vai até a mão que puxa) e a flecha encaixada
+var _corda: MeshInstance3D
+var _malha_da_corda: ImmediateMesh
+var _flecha_na_corda: Node3D
+const ESCALA_DO_ARCO := 0.55
+const ESCALA_DA_FLECHA := 0.8
 var _itens := {}  ## mão -> [id, Node3D]
 
 
@@ -45,6 +51,21 @@ func preparar(o_jogador: Jogador) -> void:
 		_sem_sombra(raiz)
 		_bracos[mao] = partes
 		_itens[mao] = ["", null]
+	_malha_da_corda = ImmediateMesh.new()
+	_corda = MeshInstance3D.new()
+	_corda.mesh = _malha_da_corda
+	var fio := StandardMaterial3D.new()
+	fio.roughness = 0.9
+	fio.cull_mode = BaseMaterial3D.CULL_DISABLED
+	fio.albedo_color = Color("8a826f")
+	_corda.material_override = fio
+	add_child(_corda)
+	_flecha_na_corda = Modelo.cena(Itens.modelo("flecha"))
+	add_child(_flecha_na_corda)
+	_sem_sombra(_corda)
+	_sem_sombra(_flecha_na_corda)
+	_corda.visible = false
+	_flecha_na_corda.visible = false
 
 
 ## Camada de desenho dos braços e do que eles seguram: a luz da tocha na mão
@@ -109,7 +130,12 @@ func _process(_delta: float) -> void:
 	var balanco := jogador.balanco()
 	var id_e := jogador.item_na_mao("esquerda")
 	var id_d := jogador.item_na_mao("direita")
-	if not id_e.is_empty() and jogador.espaco == jogador.espaco_direito and Itens.dados(id_e).get("duas_maos", false):
+	var com_arco := not id_e.is_empty() and jogador.espaco == jogador.espaco_direito and Itens.dados(id_e).has("arco")
+	_corda.visible = com_arco
+	_flecha_na_corda.visible = com_arco and jogador.arco.puxando
+	if com_arco:
+		_arco(id_e, balanco)
+	elif not id_e.is_empty() and jogador.espaco == jogador.espaco_direito and Itens.dados(id_e).get("duas_maos", false):
 		_duas_maos(id_e, jogador.golpe, balanco)
 	else:
 		_mao_sozinha("esquerda", jogador.golpe, id_e, balanco)
@@ -133,15 +159,17 @@ func _por_braco(mao: String, punho: Vector3, cima: Vector3, fechada: bool) -> vo
 	(partes["fechada"] as Node3D).visible = fechada
 
 
-## Pega (ou troca) o modelo do item que a mão segura.
-func _item(mao: String, id: String) -> Node3D:
+## Pega (ou troca) o modelo do item que a mão segura (`caminho`: outro
+## modelo no lugar do do item, como o arco sem corda).
+func _item(mao: String, id: String, caminho := "") -> Node3D:
 	var atual: Array = _itens[mao]
-	if atual[0] != id:
+	var chave := id + caminho
+	if atual[0] != chave:
 		if atual[1] != null:
 			(atual[1] as Node3D).queue_free()
 		var novo: Node3D = null
 		if not id.is_empty():
-			novo = Modelo.cena(Itens.modelo(id))
+			novo = Modelo.cena(caminho if not caminho.is_empty() else Itens.modelo(id))
 			_sem_sombra(novo)
 			add_child(novo)
 			# item que ilumina (tocha): a luz vai junto, na ponta
@@ -161,7 +189,7 @@ func _item(mao: String, id: String) -> Node3D:
 				luz_da_mao.omni_range = 1.4
 				luz_da_mao.light_cull_mask = CAMADA_DAS_MAOS
 				novo.add_child(luz_da_mao)
-		_itens[mao] = [id, novo]
+		_itens[mao] = [chave, novo]
 	return _itens[mao][1]
 
 
@@ -199,6 +227,69 @@ func _mao_sozinha(mao: String, golpe: Golpe, id: String, balanco: Vector2) -> vo
 		# inclina para a frente em volta do eixo de lado do punho
 		base = Basis(raiz.transform.basis.x, -inclina) * base
 		item.transform = Transform3D(base.scaled(Vector3.ONE * float(jeito.get("escala", 1.0))), raiz.transform.origin + raiz.transform.basis * (jeito.get("desvio", Vector3.ZERO) as Vector3))
+
+
+## Arco: a mão esquerda segura o arco em pé na frente; a direita puxa a
+## corda (com a flecha encaixada) até perto do rosto. Puxando, o arco sobe
+## para a mira. Depois de soltar, a mão direita recua e volta.
+func _arco(id: String, balanco: Vector2) -> void:
+	var arco := jogador.arco
+	var p := arco.puxada if arco.puxando else 0.0
+	var bal := Vector3(balanco.x * BALANCO.x, -balanco.y * BALANCO.y, 0.0) * (1.0 - 0.7 * p)
+	var mira := smoothstep(0.0, 1.0, minf(p * 5.0, 1.0)) if arco.puxando else 0.0
+	var pega := Vector3(-0.2, -0.24, -0.5).lerp(Vector3(-0.06, -0.15, -0.6), mira) + bal
+	# um tremidinho com a corda toda puxada (o braço cansa)
+	if p >= 1.0:
+		var t := Time.get_ticks_msec() * 0.001
+		pega += Vector3(sin(t * 23.0), sin(t * 17.0 + 1.0), 0.0) * 0.0025
+	var cima_arco := Vector3(0.45, 1.0, 0.15).normalized().slerp(Vector3(-0.4, 1.0, 0.05).normalized(), mira)
+	var z := Vector3(0, 0, 1)
+	z = (z - cima_arco * z.dot(cima_arco)).normalized()
+	var x := cima_arco.cross(z).normalized()
+	var b := Basis(x, cima_arco, z)
+	_por_braco("esquerda", pega, cima_arco, true)
+	var item := _item("esquerda", id, "res://modelos/itens/arco_sem_corda.glb")
+	item.transform = Transform3D(b.scaled(Vector3.ONE * ESCALA_DO_ARCO), pega)
+	# a corda: das pontas até o ponto puxado
+	var s := ESCALA_DO_ARCO
+	var topo := pega + b * Vector3(0, 0.6 * s, 0.1 * s)
+	var baixo := pega + b * Vector3(0, -0.6 * s, 0.1 * s)
+	var encaixe := pega + b * Vector3(0, 0, 0.1 * s)
+	var rosto := Vector3(0.02, -0.15, -0.27)
+	var puxado := encaixe.lerp(rosto, p * 0.92)
+	# depois de soltar, a corda ainda vibra um pouco
+	puxado += b.x * sin(arco.solta * 40.0) * 0.012 * arco.solta
+	_desenhar_corda([topo, puxado, baixo])
+	# a mão direita: na corda quando puxa; recua ao soltar; senão descansa
+	var direita: Vector3
+	var cima_d := Vector3(-0.35, 1.0, 0.1).normalized()
+	if arco.puxando:
+		direita = puxado + Vector3(0.022, -0.02, 0.03)
+	elif arco.solta > 0.0:
+		direita = rosto + Vector3(0.04, 0.01, 0.015) * arco.solta + Vector3(0.022, -0.02, 0.0)
+	else:
+		direita = DESCANSO + Vector3(balanco.x * BALANCO.x, -balanco.y * BALANCO.y, 0.0)
+		cima_d = Vector3(-0.25, 1.0, 0.0).normalized()
+	_por_braco("direita", direita, cima_d, arco.puxando or arco.solta > 0.0)
+	_item("direita", "")
+	if arco.puxando:
+		var d := (pega - puxado).normalized()
+		var fx := d.cross(Vector3.UP).normalized()
+		_flecha_na_corda.transform = Transform3D(Basis(fx, d, fx.cross(d)).scaled(Vector3.ONE * ESCALA_DA_FLECHA), puxado + d * 0.33 * ESCALA_DA_FLECHA)
+
+
+## A corda do arco: tirinhas finas entre os pontos, viradas para a câmera.
+func _desenhar_corda(pontos: Array) -> void:
+	_malha_da_corda.clear_surfaces()
+	_malha_da_corda.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var largura := 0.0024
+	for k in pontos.size() - 1:
+		var a: Vector3 = pontos[k]
+		var c: Vector3 = pontos[k + 1]
+		var lado := (c - a).cross(a).normalized() * largura
+		for v: Vector3 in [a - lado, a + lado, c + lado, a - lado, c + lado, c - lado]:
+			_malha_da_corda.surface_add_vertex(v)
+	_malha_da_corda.surface_end()
 
 
 ## Arma de duas mãos: o item fica no punho direito e a mão esquerda segura

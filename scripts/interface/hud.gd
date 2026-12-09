@@ -121,6 +121,7 @@ func _draw() -> void:
 		desenhar_barra(self)
 		_desenhar_atalhos()
 		_desenhar_mira()
+		_desenhar_puxada()
 
 
 ## Embaixo do minimapa: o dia, o perigo da região e quanto falta para a
@@ -157,6 +158,27 @@ func _desenhar_mira() -> void:
 	draw_rect(Rect2(c + Vector2(-2, -braco - 1), Vector2(4, braco * 2 + 2)), escuro)
 	draw_rect(Rect2(c + Vector2(-braco, -1), Vector2(braco * 2, 2)), claro)
 	draw_rect(Rect2(c + Vector2(-1, -braco), Vector2(2, braco * 2)), claro)
+
+
+## Barrinha da corda do arco, embaixo da mira: enche de 0 a 100 enquanto
+## puxa; a faixa dourada (70 a 80) é onde o tiro sai com 1,5x de dano.
+func _desenhar_puxada() -> void:
+	var arco := jogador.arco
+	if arco == null or not arco.puxando:
+		return
+	var c := (size / 2.0).round()
+	var r := Rect2(c + Vector2(-70, 70), Vector2(140, 10))
+	draw_rect(r.grow(2), Color(0, 0, 0, 0.55))
+	draw_rect(r, Color(0.12, 0.1, 0.09, 0.85))
+	var doce := Rect2(r.position + Vector2(r.size.x * Arco.DOCE.x, 0), Vector2(r.size.x * (Arco.DOCE.y - Arco.DOCE.x), r.size.y))
+	draw_rect(doce, Color(Estilo.DESTAQUE, 0.35))
+	var cheia := Rect2(r.position, Vector2(r.size.x * arco.puxada, r.size.y))
+	var cor := Estilo.DESTAQUE if arco.no_doce() else Color(0.78, 0.74, 0.66)
+	draw_rect(cheia, cor)
+	draw_rect(Rect2(cheia.position, Vector2(cheia.size.x, 3)), Color(1, 1, 1, 0.25))
+	draw_rect(doce, Estilo.DESTAQUE, false, 1.0)
+	var n := str(roundi(arco.puxada * 100.0))
+	Estilo.texto(self, Vector2(r.end.x + 8, r.end.y), n, 13, cor)
 
 
 func _desenhar_status() -> void:

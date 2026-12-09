@@ -1,7 +1,7 @@
 class_name Vaca
 extends Porco
 ## Vaca: a fêmea dos bovinos. Vive como a javali fêmea (come, foge, namora,
-## fica prenhe e dá cria), com o dobro da vida. Deixa carne bovina.
+## fica prenhe e dá cria), com o dobro da vida. Deixa carne bovina e couro (2 a 6).
 
 const APARENCIA_VACA := {"modelo": "res://modelos/seres/vaca.glb", "poses": "porco", "animacoes": Porco.APARENCIA["animacoes"]}
 const VIDA_VACA := Porco.VIDA * 2.0

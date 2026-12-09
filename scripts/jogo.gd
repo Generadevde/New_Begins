@@ -152,6 +152,8 @@ func _input(evento: InputEvent) -> void:
 	var preso := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if evento is InputEventMouseButton and evento.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		_segurando["esquerda" if evento.button_index == MOUSE_BUTTON_LEFT else "direita"] = evento.pressed and preso
+		if not evento.pressed and not _mundo.carregando:
+			_mundo.jogador.soltar_botao("esquerda" if evento.button_index == MOUSE_BUTTON_LEFT else "direita")
 	if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_TAB:
 		if _assar.aberto:
 			_assar.fechar()
@@ -234,16 +236,16 @@ func _painel_aberto() -> bool:
 
 
 ## Item jogado para fora do inventário: cai no chão um pouco à frente.
-func _soltar_no_chao(id: String, quantidade: int) -> void:
+func _soltar_no_chao(id: String, quantidade: int, uso := 0) -> void:
 	var j: Jogador = _mundo.jogador
 	var cima := j.global_position.normalized()
-	_mundo.fauna.soltar_item(id, j.global_position + j.frente * 1.2 + cima * 0.8, quantidade)
+	_mundo.fauna.soltar_item(id, j.global_position + j.frente * 1.2 + cima * 0.8, quantidade, uso)
 
 
 ## Botão direito na bancada: abre o inventário com a criação da bancada.
 ## Clique na bancada: a criação nova, na mesa (a antiga, de espaços, segue no
 ## TAB até ele aprovar a nova).
-func _abrir_bancada() -> void:
+func _abrir_bancada(de_pedra := false) -> void:
 	if _inventario.aberto or _criacao.aberto or _arvore.aberto:
 		return
-	_criacao.abrir(true)
+	_criacao.abrir(true, de_pedra)

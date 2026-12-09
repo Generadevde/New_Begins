@@ -68,6 +68,30 @@ func _guardar(no: Node, corpo: ShaderMaterial, brilho: ShaderMaterial) -> void:
 		_guardar(filho, corpo, brilho)
 
 
+## Pendura um modelo numa parte do corpo (a armadura do esqueleto), com os
+## mesmos materiais do corpo (clarão, tinta, sumir). Devolve o nó (ou null).
+func pendurar(nome_da_parte: String, caminho: String) -> Node3D:
+	var parte_no: Node3D = _partes.get(nome_da_parte)
+	if parte_no == null or not ResourceLoader.exists(caminho):
+		return null
+	var no: Node3D = (load(caminho) as PackedScene).instantiate()
+	_pintar(no)
+	parte_no.add_child(no)
+	return no
+
+
+func _pintar(no: Node) -> void:
+	if no is MeshInstance3D:
+		var malha := no as MeshInstance3D
+		malha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for i in malha.mesh.get_surface_count():
+			var antigo := malha.mesh.surface_get_material(i)
+			var nome := antigo.resource_name if antigo != null else ""
+			malha.set_surface_override_material(i, _materiais[1] if nome.begins_with("brilho") else _materiais[0])
+	for filho in no.get_children():
+		_pintar(filho)
+
+
 ## Uma parte do corpo pelo nome (null se não tem).
 func parte(nome: String) -> Node3D:
 	return _partes.get(nome)

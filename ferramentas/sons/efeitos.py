@@ -816,6 +816,58 @@ def _uma(f):
     return lambda: [f(0)]
 
 
+
+# ================================================================== Cb 0.22.0: arco e ferro
+
+def arco_puxar(i):
+    """A madeira do arco rangendo e a corda esticando (~1 s)."""
+    seg = 0.95
+    t = S.tempo(seg)
+    rangido = S.passa_banda(S.branco(seg), 500, 1800) * (0.35 + 0.65 * (t / seg)) * 0.25
+    # estalinhos da madeira dobrando
+    rangido += graos(seg, 30, 300, 1400, 0.006, (0.1, 0.5)) * (t / seg)
+    # a corda subindo de tom enquanto estica
+    f = 95 + 60 * (t / seg) + R(-5, 5)
+    corda = np.sin(2 * np.pi * np.cumsum(f) / S.TAXA) * 0.12 * (t / seg)
+    s = (rangido + corda) * S.env_exp(seg, 5.0, 0.08)
+    return S.normalizar(S.passa_baixa(s, 5000), 0.45)
+
+
+def arco_soltar(i):
+    """A corda batendo (tuang) e a flecha saindo zunindo."""
+    s = S.corda(R(110, 130), 0.6, 0.7, 0.994) * 0.9
+    s += baque(R(140, 170), 0.12, 0.015, 0.6)
+    s = S.colar(s, sopro(0.35, R(900, 1200), R(4000, 6000), 0.5, 0.6) * 0.7, 0.01)
+    return S.normalizar(S.reverb(s, 0.5, 0.08), 0.7)
+
+
+def flecha_acerta(i):
+    """Flecha entrando no bicho: tum seco e a haste vibrando."""
+    s = baque(R(90, 120), 0.2, 0.03, 1.0)
+    s += S.passa_banda(S.branco(0.08), 800, 3500) * S.env_exp(0.08, 0.01) * 0.7
+    s = S.colar(s, S.modal([R(180, 220)], [0.12], [0.25], 0.3), 0.01)
+    return S.normalizar(S.saturar(s, 1.5), 0.75)
+
+
+def flecha_crava(i):
+    """Flecha fincando no chão ou na madeira: toc e o tremido da haste."""
+    s = S.modal([R(600, 900), R(1500, 2000)], [0.02, 0.01], [0.5, 0.25], 0.15)
+    s += baque(R(150, 190), 0.12, 0.02, 0.5)
+    trem = S.modal([R(160, 200)], [0.18], [0.3], 0.35) * (1 + 0.6 * np.sin(2 * np.pi * 28 * S.tempo(0.35)))
+    s = S.colar(s, trem, 0.01)
+    return S.normalizar(s, 0.6)
+
+
+def quebrar_ferramenta(i):
+    """Ferramenta quebrando: estalo, lascas e o ferro tilintando."""
+    s = batida_material("madeira", 1.1)
+    rachar = S.passa_banda(S.branco(0.35), 700, 5000) * S.env_exp(0.35, 0.06)
+    s = S.colar(s, rachar, 0.0)
+    s = S.colar(s, S.modal([R(2300, 2700), R(3900, 4400), R(5600, 6100)], [0.08, 0.05, 0.03], [0.3, 0.2, 0.12], 0.4), 0.06)
+    s = S.colar(s, graos(0.4, 60, 1500, 6000, 0.004, (0.1, 0.6)) * S.env_exp(0.4, 0.15), 0.08)
+    return S.normalizar(S.reverb(s, 0.6, 0.12), 0.8)
+
+
 SONS = {
     # ambiente (loops)
     "amb_vento": lambda: [amb_vento()],
@@ -892,6 +944,12 @@ SONS = {
     "ui_arrastar": _uma(ui_arrastar),
     "ui_soltar": _uma(ui_soltar),
     "ui_erro": _uma(ui_erro),
+    # arco e ferro (Cb 0.22.0)
+    "arco_puxar": lambda: variar(arco_puxar, 2, 1300),
+    "arco_soltar": lambda: variar(arco_soltar, 3, 1310),
+    "flecha_acerta": lambda: variar(flecha_acerta, 3, 1320),
+    "flecha_crava": lambda: variar(flecha_crava, 3, 1330),
+    "quebrar_ferramenta": _uma(quebrar_ferramenta),
 }
 
 

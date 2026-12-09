@@ -79,7 +79,8 @@ func _servem() -> Array[String]:
 		if e == null or lista.has(e["id"]):
 			continue
 		var dados := Itens.dados(e["id"])
-		if dados.has("assa") or (_fornalha() and dados.has("queima")):
+		var assa_aqui: bool = dados.has("assa") and (_fornalha() or not dados["assa"].get("so_fornalha", false))
+		if assa_aqui or (_fornalha() and dados.has("queima")):
 			lista.append(e["id"])
 	return lista
 

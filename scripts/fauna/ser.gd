@@ -80,6 +80,10 @@ var mult_forca := 1.0
 var resistencia := 1.0  ## o dano que leva é dividido por isso
 var arma := ""
 var chance_de_soltar_arma := 0.0
+var armadura: Array = []  ## peças de couro vestidas (ids de item)
+var res_armadura := 0.0  ## fração do dano que a armadura segura
+var _pecas_vestidas: Array[Node3D] = []
+const CHANCE_DE_COURO := 0.1  ## bicho de armadura que morre deixa couro
 var _modelo_da_arma: Node3D
 
 
@@ -99,6 +103,13 @@ func subir_para(n: int, sortear := true) -> void:
 	var possiveis := armas()
 	if not possiveis.is_empty() and randf() < chance_de_arma():
 		segurar_arma(possiveis.pick_random())
+	var pecas := pecas_de_armadura().keys()
+	if not pecas.is_empty() and randf() < chance_de_armadura():
+		# quase sempre uma peça; às vezes duas, três ou a armadura toda
+		var sorte := randf()
+		var quantas := 1 if sorte < 0.6 else (2 if sorte < 0.85 else (3 if sorte < 0.95 else pecas.size()))
+		pecas.shuffle()
+		vestir(pecas.slice(0, mini(quantas, pecas.size())))
 
 
 func tornar_chefe(o_tamanho := -1.0, vezes_vida := -1.0, vezes_dano := -1.0) -> void:
@@ -166,12 +177,49 @@ func segurar_arma(id: String, chance := -1.0) -> void:
 	parte.add_child(_modelo_da_arma)
 
 
+## Para as espécies: as peças de armadura que podem vestir (id do item ->
+## lista de [parte do corpo, modelo]) e a chance de nascer com alguma.
+func pecas_de_armadura() -> Dictionary:
+	return {}
+
+
+func chance_de_armadura() -> float:
+	return 0.0
+
+
+## Veste as peças: somam vida e resistência e aparecem no corpo.
+func vestir(ids: Array) -> void:
+	var lugares := pecas_de_armadura()
+	for id: String in ids:
+		if id in armadura:
+			continue
+		armadura.append(id)
+		var arm: Dictionary = Itens.dados(id).get("armadura", {})
+		vida_max += float(arm.get("vida", 0.0))
+		vida = vida_max
+		res_armadura = minf(res_armadura + float(arm.get("resistencia", 0.0)), 0.8)
+		if visual == null:
+			continue
+		for par: Array in lugares.get(id, []):
+			var no: Node3D = visual.pendurar(par[0], par[1])
+			if no != null:
+				_pecas_vestidas.append(no)
+
+
+## Mostra ou esconde as peças vestidas (o esqueleto desmontado fica só o crânio).
+func mostrar_armadura(sim: bool) -> void:
+	for no in _pecas_vestidas:
+		if is_instance_valid(no):
+			no.visible = sim
+
+
 ## Como cada arma fica na mão do bicho (graus, escala, desvio), por cima do lugar da mão.
 const ARMA_NA_MAO := {
 	"faca": {"giro": Vector3(0, 0, 0), "escala": 1.0},
 	"espada": {"giro": Vector3(0, 0, 0), "escala": 1.0},
 	"machado_de_pedra": {"giro": Vector3(0, 0, 0), "escala": 0.85, "desvio": Vector3(0, 0.0, 0.0)},
 	"pa": {"giro": Vector3(0, 0, 0), "escala": 0.8},
+	"arco": {"giro": Vector3(-80, 0, 0), "escala": 0.95},
 }
 
 
@@ -245,7 +293,7 @@ func forcar_passagem(alvo_pos: Vector3, delta: float) -> bool:
 		var id := sub.id_de(global_position + cima_aqui * altura + rumo * (raio_do_corpo + 0.6))
 		if sub.macico(id):
 			var m := sub.material_do_bloco(id)
-			var duro := 5.0 if m in [Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO] else 2.0
+			var duro := 5.0 if m in [Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO, Subsolo.Mat.FERRO] else 2.0
 			var feito := float(_trabalho_nos_blocos.get(id, 0.0)) + dano_de(1.0) / duro
 			Lascas.soltar(get_parent(), sub.centro(id), -rumo, Lascas.cores_do_mat(m), 4, 2.0, 0.06)
 			if feito >= 3.0:
@@ -483,6 +531,7 @@ func ponto_ao_redor(angulo: float, metros: float) -> Vector3:
 func receber_golpe(dano: float, de_onde: Vector3) -> void:
 	if not vivo:
 		return
+	dano *= 1.0 - res_armadura
 	vida -= dano / resistencia
 	NumeroDeDano.mostrar(self, global_position + cima() * (altura_do_corpo + 0.3), dano / resistencia,
 		NumeroDeDano.DO_JOGADOR if golpe_do_jogador else NumeroDeDano.DE_OUTROS)
@@ -494,6 +543,8 @@ func receber_golpe(dano: float, de_onde: Vector3) -> void:
 		vivo = false
 		if not arma.is_empty() and randf() < chance_de_soltar_arma and fauna != null:
 			fauna.soltar_item(arma, global_position + cima() * 0.8 * tamanho, 1)
+		if not armadura.is_empty() and randf() < CHANCE_DE_COURO and fauna != null:
+			fauna.soltar_item("couro", global_position + cima() * 0.8 * tamanho, randi_range(1, 2))
 		if _modelo_da_arma != null:
 			_modelo_da_arma.visible = false
 		remove_from_group("atingivel")
@@ -559,6 +610,8 @@ func para_guardar() -> Dictionary:
 		d["variante"] = [variante, multiplicador]
 	if not arma.is_empty():
 		d["arma"] = [arma, chance_de_soltar_arma]
+	if not armadura.is_empty():
+		d["armadura"] = armadura.duplicate()
 	return d
 
 
@@ -573,6 +626,8 @@ func restaurar(d: Dictionary) -> void:
 		tornar_chefe(float(d["chefe"][0]), float(d["chefe"][1]) / maxf(antes, 0.001), float(d["chefe"][2]) if d["chefe"].size() > 2 else -1.0)
 	if d.has("arma"):
 		segurar_arma(str(d["arma"][0]), float(d["arma"][1]))
+	if d.has("armadura"):
+		vestir(Array(d["armadura"]))
 	vida = minf(float(d.get("vida", vida)), vida_max)
 	var f: Array = d.get("frente", [])
 	if f.size() == 3:

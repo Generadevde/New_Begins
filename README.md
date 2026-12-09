@@ -64,7 +64,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.21.1)
+## Catálogo do jogo (versão 0.22.0)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -74,10 +74,10 @@ Gerado sozinho a partir do código a cada versão publicada.
 
 <img src="docs/imagens/esqueleto.png" width="160" alt="Esqueleto">
 
-Caça o que estiver mais perto, o jogador ou um bicho manso. Bate com a espada. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.
+Caça o que estiver mais perto, o jogador ou um bicho manso. Bate com a mão ou com a arma; o de arco fica a uns 10 m e atira. 35% vestem couro. Na luz desmonta e fica só o crânio no chão (metade da vida, sem fazer nada, dá para quebrar); no escuro levanta com a vida cheia.
 
 - **Onde nasce:** No escuro, em bandos de 2 a 4: nas cavernas (a qualquer hora), de noite, ou de dia dentro da mata fechada; nunca perto de uma tocha.
-- **Deixa ao morrer:** Nada
+- **Deixa ao morrer:** A arma que segura (às vezes); de armadura, às vezes couro
 
 | Dado | Valor |
 | --- | --- |
@@ -292,7 +292,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Onde achar:** Cai da árvore derrubada (3 a 8 por árvore): bate até ela cair e continua batendo no tronco.
-- **Serve para criar:** Madeira refinada, Fogueira, Fogueira, Espinhos.
+- **Serve para criar:** Madeira refinada, Fogueira, Fogueira, Espinhos, Flecha de madeira, Arco de madeira.
 
 #### Pedra
 
@@ -300,7 +300,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Onde achar:** Espalhada pelo chão, mais nas planícies e montanhas: botão direito para pegar.
-- **Serve para criar:** Faca simples, Bancada de trabalho primitiva, Picareta de pedra, Pá de pedra, Muro de pedra, Fornalha de pedra, Faca de presa, Piso de pedra, Parede de pedra, Teto de pedra, Telhado de pedra, Machado de pedra, Lança.
+- **Serve para criar:** Faca simples, Bancada de trabalho primitiva, Picareta de pedra, Pá de pedra, Muro de pedra, Fornalha de pedra, Faca de presa, Piso de pedra, Parede de pedra, Teto de pedra, Telhado de pedra, Machado de pedra, Lança, Bancada de pedra.
 
 #### Madeira refinada
 
@@ -308,7 +308,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Criação:** 1 Tora de madeira → 2 Madeira refinada.
-- **Serve para criar:** Cabo de madeira, Bancada de trabalho primitiva, Piso de madeira, Parede de madeira, Teto de madeira, Telhado de madeira, Porta de madeira, Cerca de madeira, Porteira de madeira, Telhado de pedra.
+- **Serve para criar:** Cabo de madeira, Bancada de trabalho primitiva, Piso de madeira, Parede de madeira, Teto de madeira, Telhado de madeira, Porta de madeira, Cerca de madeira, Porteira de madeira, Telhado de pedra, Bancada de pedra.
 
 #### Cabo de madeira
 
@@ -316,7 +316,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Criação:** 1 Madeira refinada → 4 Cabo de madeira.
-- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Teto de madeira, Fogueira, Cerca de madeira, Porteira de madeira, Machado de pedra, Lança.
+- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Teto de madeira, Fogueira, Cerca de madeira, Porteira de madeira, Machado de pedra, Lança, Faca de ferro (cabo de madeira), Picareta de ferro (cabo de madeira), Pá de ferro (cabo de madeira), Machado de ferro (cabo de madeira), Lança de ferro (cabo de madeira), Espada de ferro (cabo de madeira).
 
 #### Muda de árvore
 
@@ -331,7 +331,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Onde achar:** Quebrando os arbustos (2 a 4 por arbusto).
-- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Telhado de madeira, Fogueira, Faca de presa, Porteira de madeira, Machado de pedra, Lança.
+- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Telhado de madeira, Fogueira, Faca de presa, Porteira de madeira, Machado de pedra, Lança, Faca de ferro (cabo de madeira), Faca de ferro (cabo de ferro), Picareta de ferro (cabo de madeira), Picareta de ferro (cabo de ferro), Pá de ferro (cabo de madeira), Pá de ferro (cabo de ferro), Machado de ferro (cabo de madeira), Machado de ferro (cabo de ferro), Lança de ferro (cabo de madeira), Lança de ferro (cabo de ferro).
 
 #### Faca simples
 
@@ -339,6 +339,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 1.
 - **Arma:** dano 8, um golpe a cada 0,8 s, alcance 1,9 m, fura para a frente.
+- **Durabilidade:** 88 golpes.
 - **Criação:** 1 Cabo de madeira + 1 Pedra + 1 Resina vegetal → 1 Faca simples.
 
 #### Machado de pedra
@@ -347,6 +348,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 1; usa as duas mãos.
 - **Arma:** dano 20, um golpe a cada 1,5 s, alcance 2,9 m, corta em diagonal, +30% em árvores e madeira.
+- **Durabilidade:** 88 golpes.
 - **Criação:** 2 Cabo de madeira + 4 Pedra + 4 Resina vegetal → 1 Machado de pedra (só na bancada).
 
 #### Lança
@@ -355,6 +357,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 1; usa as duas mãos.
 - **Arma:** dano 15, um golpe a cada 1,2 s, alcance 3,9 m, fura para a frente.
+- **Durabilidade:** 88 golpes.
 - **Criação:** 4 Cabo de madeira + 1 Pedra + 2 Resina vegetal → 1 Lança (só na bancada).
 
 #### Presa de javali
@@ -385,7 +388,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 40.
 - **Onde achar:** Em bolsões na terra, logo abaixo do chão.
-- **Serve para criar:** Fornalha de pedra, Piso de pedra, Teto de pedra, Telhado de pedra.
+- **Serve para criar:** Fornalha de pedra, Piso de pedra, Teto de pedra, Telhado de pedra, Bancada de pedra.
 
 #### Carvão
 
@@ -401,6 +404,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 1; usa as duas mãos.
 - **Arma:** dano 6, um golpe a cada 0,7 s, alcance 3,2 m, corta em diagonal.
+- **Durabilidade:** 88 golpes.
 - **Criação:** 3 Cabo de madeira + 2 Resina vegetal + 2 Pedra → 1 Pá de pedra (só na bancada).
 
 #### Picareta de pedra
@@ -409,6 +413,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 1; usa as duas mãos.
 - **Arma:** dano 12, um golpe a cada 0,9 s, alcance 3,2 m, corta em diagonal.
+- **Durabilidade:** 88 golpes.
 - **Criação:** 2 Cabo de madeira + 2 Resina vegetal + 4 Pedra → 1 Picareta de pedra (só na bancada).
 
 #### Tocha
@@ -522,6 +527,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 40.
 - **Onde achar:** Cai da aranha gigante quando ela morre (0 a 4).
+- **Serve para criar:** Linha.
 
 #### Espada enferrujada
 
@@ -529,6 +535,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 1.
 - **Arma:** dano 14, um golpe a cada 1 s, alcance 2,6 m, corta em diagonal.
+- **Durabilidade:** 120 golpes.
 - **Onde achar:** Às vezes cai do esqueleto que nasce com ela.
 
 #### Faca de presa
@@ -537,6 +544,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 1.
 - **Arma:** dano 16, um golpe a cada 0,8 s, alcance 1,9 m, fura para a frente.
+- **Durabilidade:** 88 golpes.
 - **Criação:** 2 Presa de javali + 4 Resina vegetal + 2 Pedra → 1 Faca de presa (só na bancada).
 
 #### Fogueira
@@ -581,6 +589,218 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 1; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
 - **Criação:** 4 Madeira refinada + 3 Pedra → 1 Bancada de trabalho primitiva.
+
+#### Linha
+
+<img src="arte/itens/linha.png" width="64" alt="Linha">
+
+- Empilha até 40.
+- **Onde achar:** Fiando teia de aranha (2 teias = 1 linha).
+- **Criação:** 2 Teia → 1 Linha.
+- **Serve para criar:** Arco de madeira.
+
+#### Arco de madeira
+
+<img src="arte/itens/arco.png" width="64" alt="Arco de madeira">
+
+- Empilha até 1; usa as duas mãos.
+- **Arco:** dano 6, mais o da flecha, vezes a puxada (segure o botão e solte; entre 70 e 80% da barra o dano vai a 1,5x).
+- **Durabilidade:** 56 golpes.
+- **Criação:** 2 Tora de madeira + 4 Linha → 1 Arco de madeira (só na bancada).
+
+#### Flecha de madeira
+
+<img src="arte/itens/flecha.png" width="64" alt="Flecha de madeira">
+
+- Empilha até 40.
+- **Flecha:** dano 2; atirada com o arco.
+- **Criação:** 1 Tora de madeira → 3 Flecha de madeira.
+
+#### Couro
+
+<img src="arte/itens/couro.png" width="64" alt="Couro">
+
+- Empilha até 40.
+- **Onde achar:** Cai das vacas e dos bois quando morrem (2 a 6); às vezes do esqueleto de armadura.
+- **Serve para criar:** Capuz de couro, Colete de couro, Calças de couro, Sapatos de couro.
+
+#### Minério de ferro
+
+<img src="arte/itens/minerio_ferro.png" width="64" alt="Minério de ferro">
+
+- Empilha até 40.
+- **Onde achar:** Veios de pedra com manchas de ferrugem, no fundo do chão e nas cavernas: quebre com a picareta.
+
+#### Lingote de ferro
+
+<img src="arte/itens/lingote_ferro.png" width="64" alt="Lingote de ferro">
+
+- Empilha até 40.
+- **Onde achar:** Derretendo minério de ferro na fornalha (a fogueira não esquenta o bastante).
+- **Serve para criar:** Cabo de ferro, Chapa de ferro.
+
+#### Cabo de ferro
+
+<img src="arte/itens/cabo_ferro.png" width="64" alt="Cabo de ferro">
+
+- Empilha até 20.
+- **Criação:** 6 Lingote de ferro → 1 Cabo de ferro (só na bancada de pedra).
+- **Serve para criar:** Faca de ferro (cabo de ferro), Picareta de ferro (cabo de ferro), Pá de ferro (cabo de ferro), Machado de ferro (cabo de ferro), Lança de ferro (cabo de ferro), Espada de ferro (cabo de ferro).
+
+#### Chapa de ferro
+
+<img src="arte/itens/chapa_ferro.png" width="64" alt="Chapa de ferro">
+
+- Empilha até 20.
+- **Criação:** 14 Lingote de ferro → 1 Chapa de ferro (só na bancada de pedra).
+- **Serve para criar:** Faca de ferro (cabo de madeira), Faca de ferro (cabo de ferro), Picareta de ferro (cabo de madeira), Picareta de ferro (cabo de ferro), Pá de ferro (cabo de madeira), Pá de ferro (cabo de ferro), Machado de ferro (cabo de madeira), Machado de ferro (cabo de ferro), Lança de ferro (cabo de madeira), Lança de ferro (cabo de ferro), Espada de ferro (cabo de madeira), Espada de ferro (cabo de ferro).
+
+#### Bancada de pedra
+
+<img src="arte/itens/bancada_pedra.png" width="64" alt="Bancada de pedra">
+
+- Empilha até 1; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Criação:** 12 Pedra + 4 Madeira refinada + 2 Argila → 1 Bancada de pedra (só na bancada).
+
+#### Capuz de couro
+
+<img src="arte/itens/capuz_couro.png" width="64" alt="Capuz de couro">
+
+- Empilha até 1.
+- **Armadura:** +5 de vida, 2% de resistência.
+- **Criação:** 6 Couro → 1 Capuz de couro (só na bancada).
+
+#### Colete de couro
+
+<img src="arte/itens/colete_couro.png" width="64" alt="Colete de couro">
+
+- Empilha até 1.
+- **Armadura:** +15 de vida, 4% de resistência.
+- **Criação:** 16 Couro → 1 Colete de couro (só na bancada).
+
+#### Calças de couro
+
+<img src="arte/itens/calcas_couro.png" width="64" alt="Calças de couro">
+
+- Empilha até 1.
+- **Armadura:** +10 de vida, 3% de resistência.
+- **Criação:** 10 Couro → 1 Calças de couro (só na bancada).
+
+#### Sapatos de couro
+
+<img src="arte/itens/sapatos_couro.png" width="64" alt="Sapatos de couro">
+
+- Empilha até 1.
+- **Armadura:** +2 de vida, 3% de resistência.
+- **Criação:** 4 Couro → 1 Sapatos de couro (só na bancada).
+
+#### Faca de ferro (cabo de madeira)
+
+<img src="arte/itens/faca_ferro.png" width="64" alt="Faca de ferro (cabo de madeira)">
+
+- Empilha até 1.
+- **Arma:** dano 12, um golpe a cada 0,75 s, alcance 1,9 m, fura para a frente.
+- **Durabilidade:** 184 golpes.
+- **Criação:** 1 Cabo de madeira + 1 Chapa de ferro + 1 Resina vegetal → 1 Faca de ferro (cabo de madeira) (só na bancada de pedra).
+
+#### Faca de ferro (cabo de ferro)
+
+<img src="arte/itens/faca_ferro.png" width="64" alt="Faca de ferro (cabo de ferro)">
+
+- Empilha até 1.
+- **Arma:** dano 12, um golpe a cada 0,75 s, alcance 1,9 m, fura para a frente.
+- **Durabilidade:** 312 golpes.
+- **Criação:** 1 Cabo de ferro + 1 Chapa de ferro + 1 Resina vegetal → 1 Faca de ferro (cabo de ferro) (só na bancada de pedra).
+
+#### Machado de ferro (cabo de madeira)
+
+<img src="arte/itens/machado_ferro.png" width="64" alt="Machado de ferro (cabo de madeira)">
+
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 30, um golpe a cada 1,4 s, alcance 2,9 m, corta em diagonal, +50% em árvores e madeira.
+- **Durabilidade:** 184 golpes.
+- **Criação:** 2 Cabo de madeira + 4 Chapa de ferro + 4 Resina vegetal → 1 Machado de ferro (cabo de madeira) (só na bancada de pedra).
+
+#### Machado de ferro (cabo de ferro)
+
+<img src="arte/itens/machado_ferro.png" width="64" alt="Machado de ferro (cabo de ferro)">
+
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 30, um golpe a cada 1,4 s, alcance 2,9 m, corta em diagonal, +50% em árvores e madeira.
+- **Durabilidade:** 312 golpes.
+- **Criação:** 2 Cabo de ferro + 4 Chapa de ferro + 4 Resina vegetal → 1 Machado de ferro (cabo de ferro) (só na bancada de pedra).
+
+#### Lança de ferro (cabo de madeira)
+
+<img src="arte/itens/lanca_ferro.png" width="64" alt="Lança de ferro (cabo de madeira)">
+
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 22, um golpe a cada 1,1 s, alcance 3,9 m, fura para a frente.
+- **Durabilidade:** 184 golpes.
+- **Criação:** 4 Cabo de madeira + 1 Chapa de ferro + 2 Resina vegetal → 1 Lança de ferro (cabo de madeira) (só na bancada de pedra).
+
+#### Lança de ferro (cabo de ferro)
+
+<img src="arte/itens/lanca_ferro.png" width="64" alt="Lança de ferro (cabo de ferro)">
+
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 22, um golpe a cada 1,1 s, alcance 3,9 m, fura para a frente.
+- **Durabilidade:** 312 golpes.
+- **Criação:** 4 Cabo de ferro + 1 Chapa de ferro + 2 Resina vegetal → 1 Lança de ferro (cabo de ferro) (só na bancada de pedra).
+
+#### Pá de ferro (cabo de madeira)
+
+<img src="arte/itens/pa_ferro.png" width="64" alt="Pá de ferro (cabo de madeira)">
+
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 9, um golpe a cada 0,55 s, alcance 3,2 m, corta em diagonal.
+- **Durabilidade:** 184 golpes.
+- **Criação:** 3 Cabo de madeira + 2 Resina vegetal + 2 Chapa de ferro → 1 Pá de ferro (cabo de madeira) (só na bancada de pedra).
+
+#### Pá de ferro (cabo de ferro)
+
+<img src="arte/itens/pa_ferro.png" width="64" alt="Pá de ferro (cabo de ferro)">
+
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 9, um golpe a cada 0,55 s, alcance 3,2 m, corta em diagonal.
+- **Durabilidade:** 312 golpes.
+- **Criação:** 3 Cabo de ferro + 2 Resina vegetal + 2 Chapa de ferro → 1 Pá de ferro (cabo de ferro) (só na bancada de pedra).
+
+#### Picareta de ferro (cabo de madeira)
+
+<img src="arte/itens/picareta_ferro.png" width="64" alt="Picareta de ferro (cabo de madeira)">
+
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 17, um golpe a cada 0,75 s, alcance 3,2 m, corta em diagonal.
+- **Durabilidade:** 184 golpes.
+- **Criação:** 2 Cabo de madeira + 2 Resina vegetal + 4 Chapa de ferro → 1 Picareta de ferro (cabo de madeira) (só na bancada de pedra).
+
+#### Picareta de ferro (cabo de ferro)
+
+<img src="arte/itens/picareta_ferro.png" width="64" alt="Picareta de ferro (cabo de ferro)">
+
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 17, um golpe a cada 0,75 s, alcance 3,2 m, corta em diagonal.
+- **Durabilidade:** 312 golpes.
+- **Criação:** 2 Cabo de ferro + 2 Resina vegetal + 4 Chapa de ferro → 1 Picareta de ferro (cabo de ferro) (só na bancada de pedra).
+
+#### Espada de ferro (cabo de madeira)
+
+<img src="arte/itens/espada_ferro.png" width="64" alt="Espada de ferro (cabo de madeira)">
+
+- Empilha até 1.
+- **Arma:** dano 22, um golpe a cada 0,9 s, alcance 2,7 m, corta em diagonal.
+- **Durabilidade:** 184 golpes.
+- **Criação:** 1 Cabo de madeira + 3 Chapa de ferro → 1 Espada de ferro (cabo de madeira) (só na bancada de pedra).
+
+#### Espada de ferro (cabo de ferro)
+
+<img src="arte/itens/espada_ferro.png" width="64" alt="Espada de ferro (cabo de ferro)">
+
+- Empilha até 1.
+- **Arma:** dano 22, um golpe a cada 0,9 s, alcance 2,7 m, corta em diagonal.
+- **Durabilidade:** 312 golpes.
+- **Criação:** 1 Cabo de ferro + 3 Chapa de ferro → 1 Espada de ferro (cabo de ferro) (só na bancada de pedra).
 
 
 <!-- fim do catalogo -->

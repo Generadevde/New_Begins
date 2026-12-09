@@ -3,7 +3,9 @@ extends RefCounted
 ## O que o jogador carrega: 30 espaços (os 10 primeiros são a barra de itens
 ## embaixo da tela, os outros 20 só aparecem no painel do inventário, no TAB)
 ## e os 6 lugares de equipamento. Cada espaço é vazio (null) ou
-## {"id": String, "quantidade": int}.
+## {"id": String, "quantidade": int}. Ferramentas, armas e armaduras com
+## durabilidade (campo "dura" em Itens) guardam também "uso": quanto já
+## gastaram (sem ele, estão novas).
 ##
 ## Um "lugar" é um número (espaço 0 a 29) ou o nome de um lugar de equipamento.
 
@@ -11,7 +13,7 @@ signal mudou
 
 const ESPACOS := 30
 const NA_BARRA := 10  ## os primeiros espaços, que ficam na barra de itens
-const EQUIPAMENTO := ["cabeca", "tronco", "pernas", "maos", "acessorio_1", "acessorio_2"]
+const EQUIPAMENTO := ["cabeca", "tronco", "pernas", "pes", "maos", "acessorio_1", "acessorio_2"]
 ## Os espaços de criação do painel ("bancada_0" a "bancada_3"; o 4º só vale
 ## perto de uma bancada construída): o que está neles volta para a bolsa
 ## quando o painel fecha.
@@ -32,8 +34,15 @@ func _init() -> void:
 
 ## Guarda itens: primeiro completa as pilhas do mesmo item, depois usa os
 ## espaços vazios (a barra antes da bolsa). Devolve quantos não couberam.
-func adicionar(id: String, quantidade: int) -> int:
+func adicionar(id: String, quantidade: int, uso := 0) -> int:
 	var pilha := _pilha(id)
+	if uso > 0:  # ferramenta gasta: vai sozinha num espaço vazio
+		for i in ESPACOS:
+			if espacos[i] == null:
+				espacos[i] = {"id": id, "quantidade": 1, "uso": uso}
+				mudou.emit()
+				return quantidade - 1
+		return quantidade
 	for i in ESPACOS:
 		if quantidade <= 0:
 			break
@@ -144,9 +153,15 @@ func juntar(lugar: Variant, pilha: Dictionary) -> Variant:
 	var atual: Variant = em(lugar)
 	if atual == null:
 		var cabe := mini(pilha["quantidade"], _limite(lugar, pilha["id"]))
-		por(lugar, {"id": pilha["id"], "quantidade": cabe})
+		var vai: Dictionary = pilha.duplicate()
+		vai["quantidade"] = cabe
+		por(lugar, vai)
 		var resto: int = pilha["quantidade"] - cabe
-		return null if resto <= 0 else {"id": pilha["id"], "quantidade": resto}
+		if resto <= 0:
+			return null
+		var fica: Dictionary = pilha.duplicate()
+		fica["quantidade"] = resto
+		return fica
 	if atual["id"] != pilha["id"]:
 		return pilha
 	var cabe2 := mini(_limite(lugar, pilha["id"]) - atual["quantidade"], pilha["quantidade"])
@@ -206,17 +221,48 @@ func carregar(salvo: Variant) -> void:
 	for i in mini(lista.size(), ESPACOS):
 		var e: Variant = lista[i]
 		if e is Dictionary and Itens.DADOS.has(e.get("id", "")):
-			espacos[i] = {"id": e["id"], "quantidade": int(e["quantidade"])}
+			espacos[i] = _ler(e)
 	if salvo is Dictionary:
 		var eq: Dictionary = salvo.get("equipamento", {})
 		for lugar in EQUIPAMENTO:
 			var e: Variant = eq.get(lugar)
 			if e is Dictionary and Itens.DADOS.has(e.get("id", "")):
-				equipamento[lugar] = {"id": e["id"], "quantidade": int(e["quantidade"])}
+				equipamento[lugar] = _ler(e)
 		for e: Variant in salvo.get("bancada", []):
 			if e is Dictionary and Itens.DADOS.has(e.get("id", "")):
-				adicionar(e["id"], int(e["quantidade"]))
+				adicionar(e["id"], int(e["quantidade"]), int(e.get("uso", 0)))
 	mudou.emit()
+
+
+func _ler(e: Dictionary) -> Dictionary:
+	var d := {"id": e["id"], "quantidade": int(e["quantidade"])}
+	if int(e.get("uso", 0)) > 0:
+		d["uso"] = int(e["uso"])
+	return d
+
+
+# --- durabilidade ----------------------------------------------------------
+
+## Quanto ainda aguenta o que está no lugar (-1 se não gasta).
+func resta(lugar: Variant) -> int:
+	var e: Variant = em(lugar)
+	if e == null:
+		return -1
+	var dura := Itens.dura(e["id"])
+	return -1 if dura <= 0 else dura - int(e.get("uso", 0))
+
+
+## Gasta o que está no lugar. Devolve true se quebrou (e some).
+func desgastar(lugar: Variant, quanto := 1) -> bool:
+	var e: Variant = em(lugar)
+	if e == null or Itens.dura(e["id"]) <= 0:
+		return false
+	e["uso"] = int(e.get("uso", 0)) + quanto
+	if e["uso"] >= Itens.dura(e["id"]):
+		por(lugar, null)
+		return true
+	mudou.emit()
+	return false
 
 
 ## Quanto cabe num lugar: a pilha do item nos espaços e na bancada; 1 no equipamento.

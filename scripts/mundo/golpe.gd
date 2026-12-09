@@ -126,8 +126,12 @@ func _process(delta: float) -> void:
 	quadro += 1
 	if quadro == int(dados["impacto"]) and not _pegou:
 		_pegou = true
-		if _acertar(dados):
+		var pegou := _acertar(dados)
+		if pegou:
 			_tempo -= PARADA_NO_IMPACTO
+			# a arma ou ferramenta gasta a cada golpe que pega
+			if dados.has("espaco") and jogador.inventario.item(int(dados["espaco"])) == String(dados.get("arma", "")):
+				jogador.gastar_ferramenta(int(dados["espaco"]))
 	if quadro >= dados["duracoes"].size():
 		ativo = false
 		quadro = 0
@@ -240,7 +244,7 @@ func _acertar(dados: Dictionary) -> bool:
 ## O som de cada material de bloco.
 static func som_do_mat(m: int) -> String:
 	match m:
-		Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO:
+		Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO, Subsolo.Mat.FERRO:
 			return "pedra"
 		Subsolo.Mat.AREIA:
 			return "areia"
@@ -267,7 +271,7 @@ func _cavar(dados: Dictionary, ponto: Vector3, normal: Vector3) -> void:
 	if v == Subsolo.NENHUM:
 		return
 	var m := subsolo.material_do_bloco(v)
-	var grupo := "pedra" if m in [Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO] else "solo"
+	var grupo := "pedra" if m in [Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO, Subsolo.Mat.FERRO] else "solo"
 	var forca := float((dados.get("cava", {}) as Dictionary).get(grupo, 0.0))
 	var cores := Lascas.cores_do_mat(m)
 	if forca <= 0.0:

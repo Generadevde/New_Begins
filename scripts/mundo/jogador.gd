@@ -29,6 +29,8 @@ const CAMADA_DOS_CORPOS := 2  ## jogador e bichos
 var planeta: Planeta
 var vida := 100.0
 var vida_max := 100.0
+const VIDA_BASE := 100.0
+var resistencia := 0.0  ## fração do dano que a armadura segura (0,1 = 10%)
 var folego := 100.0
 var folego_max := 100.0
 
@@ -63,10 +65,11 @@ signal subiu_de_nivel(nivel: int)
 var frente := Vector3.FORWARD  ## para onde o corpo está virado, rente ao chão
 var nadando := false
 var no_chao := true
-signal abrir_bancada  ## clicou com o botão direito numa bancada de trabalho
+signal abrir_bancada(de_pedra: bool)  ## clicou numa bancada de trabalho (a de pedra faz ferro)
 signal abrir_assador(construcao: Construcao)  ## clicou numa fogueira ou fornalha
 signal ferido(dano: float)
 signal morreu
+signal quebrou_ferramenta(id: String)
 
 var vivo := true
 var protegido := 0.0  ## segundos de invencibilidade que ainda restam
@@ -82,6 +85,7 @@ var espaco_direito := 1  ## espaço da mão direita
 var fauna: Fauna
 var golpe: Golpe  ## golpes da mão esquerda
 var golpe_direito: Golpe  ## golpes da mão direita
+var arco: Arco  ## puxar e soltar a corda, com o arco na mão
 var _volta := {}  ## mão -> espaço para onde volta quando o item de duas mãos sai
 ## Quem sabe construir (o mundo liga): recebe o tipo e devolve true se construiu.
 var construir: Callable
@@ -138,9 +142,14 @@ func _ready() -> void:
 	golpe_direito.name = "GolpeDireito"
 	golpe_direito.jogador = self
 	add_child(golpe_direito)
+	arco = Arco.new()
+	arco.name = "Arco"
+	arco.jogador = self
+	add_child(arco)
 	inventario.mudou.connect(func() -> void:
 		_puxar_outra_mao("esquerda")
-		_puxar_outra_mao("direita"))
+		_puxar_outra_mao("direita")
+		_vestir())
 
 
 ## Põe o jogador de pé num ponto do planeta. `direcao` aponta do centro para lá.
@@ -241,6 +250,8 @@ func segurar(mao: String) -> void:
 			golpe_da(mao).comecar("soco")
 		return
 	var id := item_na_mao(mao)
+	if not id.is_empty() and Itens.dados(id).has("arco"):
+		return  # o arco puxa no clique e atira ao soltar
 	var qual := golpe_da(mao)
 	if not id.is_empty() and Itens.dados(id).get("duas_maos", false):
 		qual = golpe
@@ -298,8 +309,9 @@ func _interagir() -> bool:
 	if tocha != null:
 		tocha.acender()
 		return true
-	if bancada_na_mira() != null:
-		abrir_bancada.emit()
+	var bancada := bancada_na_mira()
+	if bancada != null:
+		abrir_bancada.emit(bancada.is_in_group("bancada_pedra"))
 		return true
 	var porteira := Construcao.porteira_na_mira(self, _camera.global_position, -_camera.global_basis.z)
 	if porteira != null:
@@ -344,6 +356,12 @@ func bancada_na_mira() -> Node3D:
 	return null
 
 
+## Soltou o botão do mouse: com o arco puxado, atira.
+func soltar_botao(_mao: String) -> void:
+	if arco != null and arco.puxando:
+		arco.soltar()
+
+
 ## Mão vazia dá soco com aquele braço; com comida na mão, come.
 func golpear(mao := "esquerda") -> void:
 	if not vivo:
@@ -353,10 +371,15 @@ func golpear(mao := "esquerda") -> void:
 		golpe_da(mao).comecar("soco")
 		return
 	var dados := Itens.dados(id)
+	if dados.has("arco"):
+		arco.puxar(espaco_da(mao))
+		return
 	if dados.has("arma"):
 		# arma de duas mãos: os dois botões usam o mesmo golpe (o da esquerda)
 		var qual := golpe if dados.get("duas_maos", false) else golpe_da(mao)
-		qual.comecar(id, Golpe.dados_da_arma(id))
+		var arma := Golpe.dados_da_arma(id)
+		arma["espaco"] = espaco_da(mao)
+		qual.comecar(id, arma)
 		return
 	if dados.has("constroi"):
 		if construir != null and construir.call(dados["constroi"]):
@@ -513,10 +536,40 @@ func carregar_progresso(d: Dictionary) -> void:
 	recargas = d.get("recargas", {})
 
 
-## Dano vindo de monstros, quedas etc.
+## A armadura vestida: soma a vida e a resistência das peças.
+func _vestir() -> void:
+	var a_mais := 0.0
+	var segura := 0.0
+	for lugar: String in Inventario.EQUIPAMENTO:
+		var e: Variant = inventario.em(lugar)
+		if e != null:
+			var arm: Dictionary = Itens.dados(e["id"]).get("armadura", {})
+			a_mais += float(arm.get("vida", 0.0))
+			segura += float(arm.get("resistencia", 0.0))
+	var antes := vida_max
+	vida_max = VIDA_BASE + a_mais
+	resistencia = clampf(segura, 0.0, 0.8)
+	if vida_max > antes and vivo:
+		vida += vida_max - antes  # vestir dá a vida da peça
+	vida = minf(vida, vida_max)
+
+
+## Gasta a ferramenta ou arma de um espaço (um golpe que pegou, um tiro).
+func gastar_ferramenta(lugar: Variant, quanto := 1) -> void:
+	var id := ""
+	var e: Variant = inventario.em(lugar)
+	if e != null:
+		id = e["id"]
+	if inventario.desgastar(lugar, quanto):
+		Sons.tocar("quebrar_ferramenta", global_position + cima() * 1.4, -2.0)
+		quebrou_ferramenta.emit(id)
+
+
+## Dano vindo de monstros, quedas etc. A armadura segura uma parte.
 func receber_dano(dano: float, de_onde: Vector3) -> void:
 	if not vivo or protegido > 0.0:
 		return
+	dano *= 1.0 - resistencia
 	vida = maxf(vida - dano, 0.0)
 	if dano >= 1.0 and _camera != null:
 		# o número do dano que levou aparece na frente dos olhos, um pouco de lado
@@ -648,7 +701,7 @@ func _chao_sob_os_pes() -> String:
 			return "terra"
 		Subsolo.Mat.AREIA:
 			return "areia"
-		Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO:
+		Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO, Subsolo.Mat.FERRO:
 			return "pedra"
 	var clima := get_tree().get_first_node_in_group("clima") as Clima
 	if clima != null and clima.neve_no_chao > 0.4 and clima.neve_aqui:

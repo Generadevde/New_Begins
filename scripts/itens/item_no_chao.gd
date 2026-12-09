@@ -8,6 +8,7 @@ const ALCANCE_DE_PEGAR := 1.4
 
 var id := ""
 var quantidade := 1
+var uso := 0  ## desgaste de ferramenta (ver Inventario)
 var jogador: Jogador
 var planeta: Planeta
 
@@ -105,7 +106,7 @@ func _physics_process(delta: float) -> void:
 
 	if _no_chao and jogador.vivo and jogador.global_position.distance_to(global_position) < ALCANCE_DE_PEGAR:
 		var antes := quantidade
-		quantidade = jogador.inventario.adicionar(id, quantidade)
+		quantidade = jogador.inventario.adicionar(id, quantidade, uso)
 		if quantidade < antes:
 			Sons.tocar("pegar_item", global_position, -6.0, 0.15)
 		if quantidade <= 0:

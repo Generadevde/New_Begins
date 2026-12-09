@@ -639,12 +639,286 @@ def ovo_cozido():
     junta_e_cozinha("ovo_cozido", p)
 
 
+# ======================================================================= Cb 0.22.0
+
+# --- versão de ferro das ferramentas: troca as cores de pedra por ferro --------------
+_PEDRA_PARA_FERRO = {
+    "#3b3d42": "#5b5e62", "#45474c": "#64676c", "#4a4c51": "#5a5d62", "#5e6166": "#8d9196", "#6a6d72": "#979ba0",
+    "#5f6268": "#95999e", "#3e4045": "#5f6267", "#62656b": "#999da2", "#2f3135": "#5d6064", "#34363a": "#64676b",
+    "#3f3b38": "#6a6c70", "#45484d": "#7a7d81",
+}
+_mat_original = s.mat
+_brilho_original = s.brilho
+_FERRO = [False]
+
+
+def _mat_ferro(nome, cor, aspereza=0.92, metal=0.0):
+    if _FERRO[0] and cor.lower() in _PEDRA_PARA_FERRO:
+        return _mat_original(nome, _PEDRA_PARA_FERRO[cor.lower()], 0.45, 0.55)
+    return _mat_original(nome, cor, aspereza, metal)
+
+
+def _brilho_ferro(nome, cor, forca):
+    if _FERRO[0] and cor.lower() == "#4fd86a":  # a resina verde vira rebite escuro
+        return _mat_original(nome, "#3a3530", 0.7, 0.3)
+    return _brilho_original(nome, cor, forca)
+
+
+s.mat = _mat_ferro
+s.brilho = _brilho_ferro
+_NOME = [None]
+_cozinhar_original = cozinhar
+
+
+def cozinhar(ob, a, nome):  # noqa: F811
+    _cozinhar_original(ob, a, _NOME[0] or nome)
+
+
+def em_ferro(fazer, nome):
+    def f():
+        _FERRO[0] = True
+        _NOME[0] = nome
+        try:
+            fazer()
+        finally:
+            _FERRO[0] = False
+            _NOME[0] = None
+    return f
+
+
+def arco(corda=True, nome="arco"):
+    """Arco de madeira: pega na origem, pontas para cima e para baixo (Z),
+    a barriga para a frente (+Y). A corda vai de ponta a ponta em y = -0,1
+    (o jogo desenha a corda sozinho quando puxa: arco_sem_corda)."""
+    m.limpar()
+    madeira = s.mat("madeira", "#5a432f")
+    madeira2 = s.mat("madeira2", "#6b5038")
+    couro = s.mat("couro", "#3a2c22")
+    fio = s.mat("fio", "#cfc8b4")
+    p = []
+    pts = []
+    for k in range(9):
+        t = -1 + 2 * k / 8
+        pts.append(Vector((0, -0.1 * t * t, 0.6 * t)))  # a pega em y = 0; as pontas vão para trás (y = -0,1)
+    raios = [0.012, 0.016, 0.02, 0.024, 0.026, 0.024, 0.02, 0.016, 0.012]
+    p.append(m.objeto("vara", s.tubo(pts, raios, 6, 0.06, 71), madeira))
+    for k in (0, 8):
+        p.append(m.objeto("ponta", s.facetado(s.pedra(0.016, pts[k], (1, 1, 1.4), 72 + k, 0.1)), madeira2))
+    for z in (-0.06, -0.02, 0.02, 0.06):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=0.03, radius2=0.03, depth=0.04)
+        m.bm_transformar(bm, Matrix.Translation((0, 0, z)))
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.006)
+        p.append(m.objeto("pega", s.facetado(bm), couro))
+    if corda:
+        p.append(m.objeto("corda", s.tubo([pts[0], Vector((0, -0.1, 0)), pts[8]], [0.003, 0.003, 0.003], 4, 0, 79), fio))
+    junta_e_cozinha(nome, p)
+
+
+def flecha():
+    """Flecha: cabo em pé (Z), ponta em cima, penas embaixo. 0,7 m."""
+    m.limpar()
+    haste = s.mat("haste", "#7a6248")
+    ponta = s.mat("ponta", "#45474c", 0.8)
+    pena = [s.mat("pena0", "#d9d2c0"), s.mat("pena1", "#8a2f24")]
+    p = [m.objeto("haste", s.tubo([(0, 0, -0.35), (0, 0, 0.0), (0, 0, 0.33)], [0.006, 0.006, 0.006], 5, 0, 81), haste)]
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=4, radius1=0.014, radius2=0.0, depth=0.06)
+    m.bm_transformar(bm, Matrix.Translation((0, 0, 0.36)))
+    p.append(m.objeto("ponta", s.facetado(bm), ponta))
+    for k in range(3):
+        a = k * 2 * math.pi / 3
+        bm = bmesh.new()
+        dx, dy = math.cos(a), math.sin(a)
+        vs = [bm.verts.new((dx * 0.004, dy * 0.004, -0.33)), bm.verts.new((dx * 0.03, dy * 0.03, -0.3)),
+              bm.verts.new((dx * 0.025, dy * 0.025, -0.2)), bm.verts.new((dx * 0.004, dy * 0.004, -0.19))]
+        bm.faces.new(vs)
+        p.append(m.objeto("pena", s.facetado(bm), pena[k == 0]))
+    junta_e_cozinha("flecha", p)
+
+
+def linha():
+    """Meada de linha de teia: um carretelzinho de fios claros."""
+    m.limpar()
+    fio = [s.mat("l0", "#e6e1d3"), s.mat("l1", "#d2ccbb")]
+    madeira = s.mat("carretel", "#5a432f")
+    p = [m.objeto("eixo", s.tubo([(0, 0, -0.05), (0, 0, 0.05)], [0.012, 0.012], 6, 0, 91), madeira)]
+    for z in (-0.045, 0.045):
+        p.append(m.objeto("aba", s.tubo([(0, 0, z - 0.006), (0, 0, z + 0.006)], [0.04, 0.04], 8, 0, 92), madeira))
+    rnd = random.Random(93)
+    for k in range(9):
+        z = -0.035 + k * 0.009
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=False, segments=8, radius1=0.028 + rnd.uniform(0, 0.004), radius2=0.028, depth=0.009)
+        m.bm_transformar(bm, Matrix.Translation((0, 0, z)))
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.012)
+        p.append(m.objeto("fio", s.facetado(bm), fio[k % 2]))
+    junta_e_cozinha("linha", p)
+
+
+def couro():
+    """Couro: um pedaço dobrado de pele curtida."""
+    m.limpar()
+    tons = [s.mat("c0", "#6b4a32"), s.mat("c1", "#5a3d29"), s.mat("c2", "#7a5739")]
+    p = []
+    rnd = random.Random(101)
+    for k in range(3):
+        bm = bmesh.new()
+        bmesh.ops.create_grid(bm, x_segments=3, y_segments=3, size=0.11 - k * 0.012)
+        for v in bm.verts:
+            v.co.z += rnd.uniform(-0.008, 0.008) + k * 0.02
+            v.co.x += rnd.uniform(-0.012, 0.012)
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.01)
+        m.bm_transformar(bm, Matrix.Rotation(k * 0.4, 4, "Z"))
+        p.append(m.objeto("pele", s.facetado(bm), tons[k]))
+    junta_e_cozinha("couro", p)
+
+
+def minerio_ferro():
+    torrao("minerio_ferro", ["#5d5a58", "#6a6563", "#4f4c4a", "#8a5232", "#5a5654"], semente=130)
+
+
+def lingote_ferro():
+    m.limpar()
+    tons = [s.mat("f0", "#6e7176", 0.45, 0.6), s.mat("f1", "#55585c", 0.45, 0.6)]
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co.x *= 0.16 if v.co.z < 0 else 0.12
+        v.co.y *= 0.07 if v.co.z < 0 else 0.05
+        v.co.z = v.co.z * 0.07 + 0.035
+    p = [m.objeto("barra", s.facetado(bm), tons[0])]
+    p.append(m.objeto("marca", caixa((0.05, 0.004, 0.008), (0, -0.026, 0.035)), tons[1]))
+    junta_e_cozinha("lingote_ferro", p)
+
+
+def cabo_ferro():
+    m.limpar()
+    ferro = s.mat("ferro", "#64676c", 0.45, 0.6)
+    couro_m = s.mat("couro", "#3a2c22")
+    p = [m.objeto("barra", s.tubo([(0, 0, -0.2), (0, 0, 0.0), (0, 0, 0.22)], [0.014, 0.014, 0.013], 6, 0, 111), ferro)]
+    for z in (-0.05, -0.02, 0.01, 0.04):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=0.019, radius2=0.019, depth=0.028)
+        m.bm_transformar(bm, Matrix.Translation((0, 0, z)))
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.005)
+        p.append(m.objeto("pega", s.facetado(bm), couro_m))
+    junta_e_cozinha("cabo_ferro", p)
+
+
+def chapa_ferro():
+    m.limpar()
+    ferro = s.mat("ferro", "#6a6d72", 0.4, 0.6)
+    ferro2 = s.mat("ferro2", "#72757a", 0.5, 0.5)
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=2, y_segments=2, size=0.12)
+    rnd = random.Random(121)
+    for v in bm.verts:
+        v.co.z += rnd.uniform(-0.004, 0.004)
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.012)
+    p = [m.objeto("chapa", s.facetado(bm), ferro)]
+    for x in (-0.09, 0.09):
+        for y in (-0.09, 0.09):
+            p.append(m.objeto("rebite", s.facetado(s.pedra(0.008, (x, y, 0.008), (1, 1, 0.5), 122, 0)), ferro2))
+    junta_e_cozinha("chapa_ferro", p)
+
+
+def bancada_pedra():
+    """Bancada de pedra (de ferreiro): mesa de lajes, bigorna e fole."""
+    m.limpar()
+    lajes = [s.mat("p0", "#5f6064"), s.mat("p1", "#6c6d71"), s.mat("p2", "#55565a")]
+    ferro = s.mat("ferro", "#3e4045", 0.5, 0.6)
+    madeira = s.mat("madeira", "#4e3f31")
+    couro_m = s.mat("couro", "#4a3324")
+    brasa = s.brilho("brasa", "#ff7a2a", 2.0)
+    p = []
+    for x in (-0.45, 0.45):
+        p.append(m.objeto("pe", caixa((0.28, 0.55, 0.8), (x, 0, 0.4)), lajes[0 if x < 0 else 2]))
+    p.append(m.objeto("tampo", caixa((1.3, 0.68, 0.12), (0, 0, 0.86)), lajes[1]))
+    # bigorna
+    p.append(m.objeto("bigorna_pe", caixa((0.12, 0.1, 0.14), (0.25, 0.02, 0.99)), ferro))
+    bm = m.bm_perfil([(-0.16, 0.0), (0.12, 0.0), (0.22, 0.02), (0.12, 0.07), (-0.16, 0.07)], 0.12)
+    m.bm_transformar(bm, Matrix.Translation((0.22, 0.02, 1.06)))
+    p.append(m.objeto("bigorna", s.facetado(bm), ferro))
+    # martelo deitado, pinça e um lingote
+    p.append(m.objeto("cabo_m", s.tubo([(-0.2, -0.18, 0.94), (0.05, -0.2, 0.94)], [0.014, 0.014], 5, 0, 131), madeira))
+    p.append(m.objeto("cabeca_m", caixa((0.05, 0.1, 0.05), (0.06, -0.2, 0.94)), ferro))
+    # caixinha de brasa num canto
+    p.append(m.objeto("braseiro", caixa((0.26, 0.26, 0.1), (-0.42, 0.1, 0.97)), lajes[2]))
+    for k in range(5):
+        p.append(m.objeto("brasa", s.facetado(s.pedra(0.035, (-0.42 + (k - 2) * 0.04, 0.1 + (k % 2) * 0.04, 1.03), (1, 1, 0.6), 140 + k, 0.2)), brasa))
+    p.append(m.objeto("fole", s.facetado(s.pedra(0.09, (-0.55, -0.2, 1.0), (1.4, 1, 0.5), 150, 0.2)), couro_m))
+    junta_e_cozinha("bancada_pedra", p)
+
+
+def _peca_de_couro(nome, formas, costura_em=(0.0, -0.12, 0.05)):
+    m.limpar()
+    tons = [s.mat("c0", "#6b4a32"), s.mat("c1", "#5a3d29"), s.mat("c2", "#7a5739")]
+    costura = s.mat("costura", "#c9b48e")
+    p = []
+    for k, f in enumerate(formas):
+        p.append(m.objeto("parte", s.facetado(f), tons[k % 3]))
+    if costura_em:
+        x, y, z = costura_em
+        p.append(m.objeto("costura", s.tubo([(x - 0.05, y, z), (x + 0.05, y, z)], [0.004, 0.004], 3, 0, 160), costura))
+    junta_e_cozinha(nome, p)
+
+
+def capuz_couro():
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=6, radius=0.13)
+    for v in bm.verts:
+        if v.co.y < -0.05 and v.co.z > -0.06:
+            v.co.y = -0.05  # a abertura do rosto
+        v.co.z *= 1.15
+    m.bm_transformar(bm, Matrix.Translation((0, 0, 0.12)))
+    capa = s.pedra(0.12, (0, 0.03, 0.0), (1.3, 1.1, 0.4), 161, 0.15)
+    _peca_de_couro("capuz_couro", [bm, capa])
+
+
+def colete_couro():
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=False, segments=8, radius1=0.17, radius2=0.15, depth=0.34)
+    m.bm_transformar(bm, Matrix.Translation((0, 0, 0.17)))
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.02)
+    ombro = s.pedra(0.08, (0.13, 0, 0.34), (1, 1, 0.5), 162, 0.15)
+    ombro2 = s.pedra(0.08, (-0.13, 0, 0.34), (1, 1, 0.5), 163, 0.15)
+    _peca_de_couro("colete_couro", [bm, ombro, ombro2])
+
+
+def calcas_couro():
+    formas = []
+    for x in (-0.07, 0.07):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=0.055, radius2=0.065, depth=0.42)
+        m.bm_transformar(bm, Matrix.Translation((x, 0, 0.21)))
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.015)
+        formas.append(bm)
+    formas.append(caixa((0.27, 0.15, 0.08), (0, 0, 0.44)))
+    _peca_de_couro("calcas_couro", formas)
+
+
+def sapatos_couro():
+    formas = []
+    for x in (-0.07, 0.07):
+        formas.append(s.pedra(0.06, (x, -0.03, 0.04), (0.8, 1.7, 0.6), 165 + int(x > 0), 0.15))
+    _peca_de_couro("sapatos_couro", formas, None)
+
+
+
 PECAS = {"bracos": lambda: (braco(1), braco(-1)), "faca": faca, "machado": machado, "lanca": lanca, "linguica": linguica,
          "madeira": tora, "pedra": pedra_item, "madeira_refinada": tabua, "cabo": cabo, "resina": resina, "bancada": bancada, "tocha": tocha, "espada": espada, "tocha_apagada": tocha_apagada,
          "terra": terra, "areia": areia, "argila": argila, "carvao": carvao, "pa": pa, "picareta": picareta, "presa": presa,
           "carne_bovina": carne_bovina, "carne_frango": carne_frango, "ovo": ovo, "ninho": ninho,
          "faca_presa": faca_presa, "teia": teia, "carne_bovina_assada": carne_bovina_assada, "carne_frango_assada": carne_frango_assada,
-         "linguica_assada": linguica_assada, "ovo_cozido": ovo_cozido}
+         "linguica_assada": linguica_assada, "ovo_cozido": ovo_cozido,
+         "arco": arco, "arco_sem_corda": lambda: arco(False, "arco_sem_corda"), "flecha": flecha, "linha": linha, "couro": couro,
+         "minerio_ferro": minerio_ferro, "lingote_ferro": lingote_ferro, "cabo_ferro": cabo_ferro, "chapa_ferro": chapa_ferro,
+         "bancada_pedra": bancada_pedra, "capuz_couro": capuz_couro, "colete_couro": colete_couro, "calcas_couro": calcas_couro,
+         "sapatos_couro": sapatos_couro,
+         "faca_ferro": em_ferro(faca, "faca_ferro"), "machado_ferro": em_ferro(machado, "machado_ferro"),
+         "picareta_ferro": em_ferro(picareta, "picareta_ferro"), "pa_ferro": em_ferro(pa, "pa_ferro"),
+         "lanca_ferro": em_ferro(lanca, "lanca_ferro"), "espada_ferro": em_ferro(espada, "espada_ferro")}
 
 if __name__ == "__main__":
     for nome in sys.argv[2:] or list(PECAS):

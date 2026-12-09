@@ -392,6 +392,52 @@ func trazer_horda(especie: GDScript, quantos: int, nivel: int, distancia: Vector
 		ser.subir_para(nivel)
 
 
+## A onda da noite vermelha sai de portais (pedido dele): de 1 a 7, de 3 a 7 m,
+## no chão ou no ar, de 64 a 220 m do jogador para qualquer lado; os bichos
+## da onda se dividem entre eles e saem de 1 a 4 por segundo de cada um.
+## Sem aviso: nada de corneta.
+const PORTAIS := Vector2i(1, 7)
+const TAMANHO_DO_PORTAL := Vector2(3.0, 7.0)
+const DISTANCIA_DO_PORTAL := Vector2(64.0, 220.0)
+const SAIDA_DO_PORTAL := Vector2(1.0, 4.0)  ## bichos por segundo
+const CHANCE_NO_AR := 0.35
+const ALTURA_NO_AR := Vector2(4.0, 14.0)
+
+
+func abrir_portais(especie: GDScript, quantos: int, nivel: int) -> void:
+	var n := mini(randi_range(PORTAIS.x, PORTAIS.y), quantos)
+	# divide a onda entre os portais (cada um com pelo menos 1)
+	var partes := []
+	for k in n:
+		partes.append(1)
+	for k in quantos - n:
+		partes[randi() % n] += 1
+	var cima := jogador.cima()
+	for k in n:
+		var centro := Vector3.ZERO
+		for tentativa in 8:
+			var rumo := Planeta.base_local(cima).x.rotated(cima, randf() * TAU)
+			centro = (jogador.global_position + rumo * randf_range(DISTANCIA_DO_PORTAL.x, DISTANCIA_DO_PORTAL.y)).normalized()
+			if planeta.gerador.relevo_e_agua(centro).y == -INF and planeta.gerador.altitude(centro) > 0.5:
+				break
+		var chao := planeta.raio + Subsolo.topo_em_blocos(planeta.gerador.altitude(centro))
+		var no_ar := randf() < CHANCE_NO_AR
+		var pos := centro * (chao + (randf_range(ALTURA_NO_AR.x, ALTURA_NO_AR.y) if no_ar else 0.0))
+		var portal := Portal.new()
+		portal.fauna = self
+		portal.especie = especie
+		portal.restantes = partes[k]
+		portal.nivel = nivel
+		portal.por_segundo = randf_range(SAIDA_DO_PORTAL.x, SAIDA_DO_PORTAL.y)
+		get_parent().add_child(portal)
+		# virado para o jogador (a boca dá para ele)
+		var para := jogador.global_position - pos
+		para -= centro * para.dot(centro)
+		var z := para.normalized() if para.length() > 0.1 else Planeta.base_local(centro).z
+		portal.global_transform = Transform3D(Basis(centro.cross(z).normalized(), centro, z), pos)
+		portal.scale = Vector3.ONE * randf_range(TAMANHO_DO_PORTAL.x, TAMANHO_DO_PORTAL.y) / Portal.ALTURA
+
+
 ## Amanheceu: quem sobrou da horda vai embora (afunda e some), menos uma
 ## parte (`fica`, de 0 a 1), que continua por ali como bicho comum.
 func dispersar_horda(fica: float) -> void:

@@ -1,6 +1,6 @@
 # New Begins: bichos e itens
 
-## Catálogo do jogo (versão 0.26.1)
+## Catálogo do jogo (versão 0.27.0)
 
 Gerado sozinho a partir do código a cada versão publicada.
 

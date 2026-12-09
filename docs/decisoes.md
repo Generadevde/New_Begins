@@ -518,3 +518,21 @@ Escolhas minhas:
 ## Horda maior (Cb 0.26.1, 9/dez/2026)
 
 - Pedido dele: a noite vermelha bem hardcore. Cada onda agora tem de 11 a 44 bichos (antes 4 a 11). Na primeira noite vermelha (3 ondas) são de 33 a 132 bichos.
+
+## Portais da horda (Cb 0.27.0, 9/dez/2026)
+
+Regras dele:
+- A horda não nasce mais do nada: ela sai de portais.
+- O portal pode abrir no chão ou no ar, com tamanho de 3 a 7 m.
+- Não pode ser destruído.
+- Solta de 1 a 4 bichos por segundo.
+- Sem aviso sonoro.
+- Abre de 64 a 220 m do jogador, de qualquer direção.
+- De 1 a 7 portais por onda.
+
+Escolhas minhas:
+- Visual: um disco vermelho girando dentro de um anel de pedras escuras, com brasas subindo e uma luz vermelha em volta. Abre crescendo e fecha encolhendo quando o último bicho sai.
+- 35% de chance de abrir no ar, de 4 a 14 m acima do chão; os bichos que saem dele caem.
+- A onda é dividida entre os portais (cada um solta a sua parte) e cada portal sorteia o próprio ritmo de 1 a 4 por segundo.
+- O portal abre virado para o jogador e não abre em cima da água.
+- A corneta que avisava a horda não toca mais.

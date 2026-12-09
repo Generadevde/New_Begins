@@ -10,7 +10,7 @@ extends Node
 ##
 ## A cada DIAS_DA_NOITE_VERMELHA noites vem a noite vermelha: a lua fica
 ## vermelha, o vento para e chegam as hordas, de fora, atrás do jogador. As
-## hordas quebram blocos e construções (o que quebra cai no chão, como se o
+## hordas saem de portais (Fauna.abrir_portais) e quebram blocos e construções (o que quebra cai no chão, como se o
 ## jogador tivesse quebrado). As ondas se espalham pela noite: 3 na primeira
 ## noite vermelha e 1 ou 2 a mais em cada uma depois, cada onda com 11 a 44
 ## bichos da mesma espécie. Cada noite vermelha vem com bichos
@@ -178,7 +178,7 @@ func _process(delta: float) -> void:
 		if _ondas_feitas < total and _horas_da_noite() >= _hora_da_onda(_ondas_feitas, total):
 			_ondas_feitas += 1
 			var especie: GDScript = Aranha if randf() < CHANCE_ONDA_DE_ARANHAS else Esqueleto
-			fauna.trazer_horda(especie, randi_range(BICHOS_POR_ONDA.x, BICHOS_POR_ONDA.y), perigo_em(jogador.global_position) + nivel_da_horda(), ONDA_DISTANCIA)
+			fauna.abrir_portais(especie, randi_range(BICHOS_POR_ONDA.x, BICHOS_POR_ONDA.y), perigo_em(jogador.global_position) + nivel_da_horda())
 
 
 ## Quantas ondas tem a noite vermelha número k: 3 na primeira, e cada uma

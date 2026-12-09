@@ -84,6 +84,8 @@ func fechar() -> void:
 
 
 func _mostrar(sim: bool) -> void:
+	if sim != aberto:
+		Sons.tocar("ui_abrir" if sim else "ui_fechar")
 	aberto = sim
 	visible = sim
 	_de = ""
@@ -330,7 +332,9 @@ func _ligar(a: String, b: String) -> void:
 func _criar() -> void:
 	var r := _receita()
 	if r.is_empty() or not _tem_tudo(r):
+		Sons.tocar("ui_erro")
 		return
+	Sons.tocar("criar_item")
 	var entra: Dictionary = r["entra"]
 	for id: String in entra:
 		inventario.tirar(id, int(entra[id]))

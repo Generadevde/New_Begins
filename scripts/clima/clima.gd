@@ -381,7 +381,18 @@ func _mexer_caixa(_delta: float, vento: float) -> void:
 
 # --- raios ---------------------------------------------------------------------
 
+var _trovao_ao_longe := 8.0
+
+
 func _raios(delta: float) -> void:
+	# tempestade em outro lugar: trovão rolando ao longe
+	_trovao_ao_longe -= delta
+	if _trovao_ao_longe <= 0.0:
+		_trovao_ao_longe = randf_range(9.0, 25.0)
+		var b := Planeta.base_local(jogador.cima())
+		var lado := b.x.rotated(jogador.cima(), randf() * TAU)
+		if tempestade_em((jogador.global_position + lado * 1500.0).normalized()) > 0.3 and tempestade_aqui < 0.25:
+			Sons.tocar("trovao_longe", null, -10.0, 0.1)
 	if tempestade_aqui < 0.25 or neve_aqui:
 		return
 	_proximo_raio -= delta
@@ -412,6 +423,11 @@ func _raios(delta: float) -> void:
 ## põe fogo em árvore.
 func cair_raio(ponto: Vector3) -> void:
 	clarao = 1.0
+	# o estalo no lugar e o trovão que chega depois (o som anda 343 m/s)
+	var longe := ponto.distance_to(jogador.global_position)
+	Sons.tocar("raio_estalo", ponto, 6.0 - longe / 40.0, 0.05, 400.0)
+	get_tree().create_timer(longe / 343.0).timeout.connect(func() -> void:
+		Sons.tocar("trovao_perto" if longe < 120.0 else "trovao_longe", null, -longe / 60.0, 0.08))
 	if OS.has_environment("NB_CHUVA"):
 		print("RAIO ", int(ponto.distance_to(jogador.global_position)), " m")
 	var cima := ponto.normalized()

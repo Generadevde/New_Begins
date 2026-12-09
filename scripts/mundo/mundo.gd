@@ -84,6 +84,15 @@ func _ready() -> void:
 	add_child(clima)
 	clima.preparar(planeta.gerador, ceu, jogador, planeta)
 	ceu.clima = clima
+	var ambiente := Ambiente.new()
+	ambiente.name = "Ambiente"
+	ambiente.mundo = self
+	ambiente.jogador = jogador
+	ambiente.planeta = planeta
+	ambiente.clima = clima
+	ambiente.ceu = ceu
+	ambiente.perigo = perigo
+	add_child(ambiente)
 	var nevoa := NevoaRasteira.new()
 	nevoa.name = "NevoaRasteira"
 	nevoa.ceu = ceu
@@ -241,13 +250,20 @@ func _por_bloco(item: String) -> bool:
 	var id := onde_por_bloco()
 	if id == Subsolo.NENHUM:
 		return false
-	return planeta.subsolo.por_bloco(id, Subsolo.MAT_DO_ITEM[item])
+	var pos := planeta.subsolo.por_bloco(id, Subsolo.MAT_DO_ITEM[item])
+	if pos:
+		Sons.tocar("colocar_" + Golpe.som_do_mat(Subsolo.MAT_DO_ITEM[item]), planeta.subsolo.centro(id), -2.0)
+	return pos
 
 
 func _por_construcao(tipo: String, lugar: Transform3D, grade := Transform3D.IDENTITY, extra := {}) -> void:
 	var c := Construcao.new()
 	c.name = "Construcao"
 	c.fauna = fauna
+	if tipo == "fogueira" or tipo == "tocha" or tipo == "fornalha":
+		Sons.tocar("fogo_acender", lugar.origin, -3.0)
+	else:
+		Sons.tocar("colocar_pedra" if tipo in ["muro", "parede"] else ("colocar_terra" if tipo == "muda" else "colocar_madeira"), lugar.origin, -2.0)
 	construcoes.add_child(c)
 	c.preparar(tipo, lugar, grade, extra)
 

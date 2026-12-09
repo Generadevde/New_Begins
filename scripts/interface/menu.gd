@@ -18,6 +18,8 @@ var _botao_atualizar: TextureButton
 
 
 func _ready() -> void:
+	Sons.musica.no_menu = true
+	tree_exiting.connect(func() -> void: Sons.musica.no_menu = false)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -50,6 +52,8 @@ func _ready() -> void:
 	_opcoes = _coluna(placa)
 	_opcoes.visible = false
 	_botao(_opcoes, _texto_tela_cheia(), "icone_opcoes", _alternar_tela_cheia)
+	for par in [["Música", "Musica"], ["Efeitos", "Efeitos"], ["Ambiente", "Ambiente"], ["Interface", "Interface"]]:
+		_volume(par[0], par[1])
 	_botao(_opcoes, "Voltar", "icone_sair", _mostrar.bind("inicio"))
 
 	# antes de entrar no mundo: começar, ou ligar o modo dev primeiro
@@ -121,6 +125,8 @@ func _botao(coluna: VBoxContainer, texto: String, icone: String, acao: Callable)
 	botao.add_child(rotulo)
 
 	if acao.is_valid():
+		botao.pressed.connect(func() -> void: Sons.tocar("ui_clique"))
+		botao.mouse_entered.connect(func() -> void: Sons.tocar("ui_passar", null, -6.0, 0.05))
 		botao.pressed.connect(acao)
 	else:
 		# ainda não funciona: fica apagado e sem clique
@@ -160,6 +166,36 @@ func _carregar() -> void:
 
 ## Campo para digitar a semente do mundo, com a mesma cara de um botão.
 ## Vazio = o jogo sorteia.
+## Uma barra de volume (na placa de um botão): nome à esquerda, barra à direita.
+func _volume(texto: String, barramento: String) -> void:
+	var fundo := TextureRect.new()
+	fundo.texture = load(PASTA + "botao.png")
+	fundo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fundo.custom_minimum_size = TAMANHO_BOTAO * Vector2(1.0, 0.72)
+	_opcoes.add_child(fundo)
+	var rotulo := Label.new()
+	rotulo.text = texto
+	rotulo.add_theme_font_override("font", FONTE)
+	rotulo.add_theme_font_size_override("font_size", 20)
+	rotulo.add_theme_color_override("font_color", COR_TEXTO)
+	rotulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rotulo.position = Vector2(34, 0)
+	rotulo.size = Vector2(120, fundo.custom_minimum_size.y)
+	fundo.add_child(rotulo)
+	var barra := HSlider.new()
+	barra.min_value = 0.0
+	barra.max_value = 1.0
+	barra.step = 0.05
+	barra.value = float(Sons.volumes.get(barramento, 0.8))
+	barra.focus_mode = Control.FOCUS_NONE
+	barra.position = Vector2(160, fundo.custom_minimum_size.y * 0.5 - 12)
+	barra.size = Vector2(TAMANHO_BOTAO.x - 200, 24)
+	barra.value_changed.connect(func(v: float) -> void:
+		Sons.por_volume(barramento, v)
+		Sons.tocar("ui_passar" if barramento != "Musica" else "ui_clique", null, -4.0, 0.0))
+	fundo.add_child(barra)
+
+
 func _criar_campo_da_semente() -> void:
 	var fundo := TextureRect.new()
 	fundo.texture = load(PASTA + "botao.png")

@@ -85,6 +85,7 @@ func comecar(qual: String, dados_da_vez := {}) -> void:
 	jogador.folego = maxf(jogador.folego - float(dados["folego"]), 0.0)
 	nome = qual
 	ativo = true
+	Sons.tocar("balanco", jogador.global_position + jogador.cima() * 1.4, -8.0 + 2.0 * float(dados.get("dano", 5.0) > 8.0), 0.12)
 	quadro = 0
 	_tempo = 0.0
 	_pegou = false
@@ -165,8 +166,11 @@ func _acertar(dados: Dictionary) -> bool:
 	if melhor != null:
 		# árvore caída é madeira: o machado tira mais
 		if melhor is Ser:
+			Sons.tocar("acerto_osso" if melhor is Esqueleto else "acerto", melhor.global_position + cima * 0.8, -1.0)
+			Sons.musica.luta()
 			jogador.bater_em(melhor as Ser, dano)  # fúria e, se matou, experiência
 		else:
+			Sons.tocar("machado" if madeira > 1.0 else "bater_madeira", melhor.global_position, -2.0)
 			melhor.receber_golpe(dano * (madeira if melhor is ArvoreCaida else 1.0), jogador.global_position)
 		jogador.tremer(1.0)
 		acertou.emit("ser", melhor.global_position)
@@ -175,6 +179,7 @@ func _acertar(dados: Dictionary) -> bool:
 	# depois os arbustos (quebram e soltam resina)
 	var planta := jogador.planeta.quebravel_na_mira(origem, frente, alcance)
 	if not planta.is_empty():
+		Sons.tocar("bater_folha", planta["ponto"], -3.0)
 		jogador.planeta.bater_na_planta(planta["chave"], planta["tipo"], planta["ponto"], dano)
 		Lascas.soltar(jogador.planeta, planta["ponto"], -frente, Lascas.FOLHA, 7, 2.2, 0.05)
 		jogador.tremer(0.7)
@@ -215,12 +220,14 @@ func _acertar(dados: Dictionary) -> bool:
 	var construcao := Construcao.de(achou.get("collider")) if arvore.is_empty() and not achou.is_empty() else null
 	if construcao != null:
 		# construção apanha e, sem vida, desmonta e devolve o item
+		Sons.tocar("bater_madeira" if construcao.de_madeira() else "bater_pedra", ponto, -2.0)
 		construcao.receber_golpe(dano * (madeira if construcao.de_madeira() else 1.0))
 		Lascas.soltar(jogador.planeta, ponto, achou["normal"], Lascas.MADEIRA if construcao.de_madeira() else Lascas.PEDRA, 6)
 		jogador.tremer(0.8)
 		acertou.emit("construcao", ponto)
 		return true
 	if not arvore.is_empty():
+		Sons.tocar("machado" if madeira > 1.0 else "bater_madeira", ponto, -1.0)
 		jogador.planeta.bater_na_arvore(arvore[2], arvore[0], dano * madeira, jogador.global_position)
 		Lascas.soltar(jogador.planeta, ponto, -frente, Lascas.MADEIRA, 8, 3.0)
 	elif jogador.planeta.subsolo.is_ancestor_of(achou["collider"]):
@@ -228,6 +235,16 @@ func _acertar(dados: Dictionary) -> bool:
 	jogador.tremer(0.5 if o_que == "chao" else 1.0)
 	acertou.emit(o_que, ponto)
 	return true
+
+
+## O som de cada material de bloco.
+static func som_do_mat(m: int) -> String:
+	match m:
+		Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO:
+			return "pedra"
+		Subsolo.Mat.AREIA:
+			return "areia"
+	return "terra"
 
 
 ## O nó das rachaduras (criado na primeira vez, filho do planeta).
@@ -255,6 +272,7 @@ func _cavar(dados: Dictionary, ponto: Vector3, normal: Vector3) -> void:
 	var cores := Lascas.cores_do_mat(m)
 	if forca <= 0.0:
 		# não dá: pedra sem picareta (só faísca uma lasquinha)
+		Sons.tocar("bater_" + som_do_mat(m), ponto, -9.0)
 		Lascas.soltar(jogador.planeta, ponto, normal, cores, 2, 1.5, 0.04)
 		return
 	if v != _bloco_batido:
@@ -263,6 +281,7 @@ func _cavar(dados: Dictionary, ponto: Vector3, normal: Vector3) -> void:
 	_trabalho += forca
 	var dureza := float(DUREZA[grupo])
 	if _trabalho < dureza - 0.001:
+		Sons.tocar("bater_" + som_do_mat(m), ponto, -3.0)
 		Lascas.soltar(jogador.planeta, ponto, normal, cores, 5)
 		_rachaduras().mostrar(subsolo, v, _trabalho / dureza)
 		return
@@ -272,6 +291,7 @@ func _cavar(dados: Dictionary, ponto: Vector3, normal: Vector3) -> void:
 	var saiu := jogador.planeta.cavar_bloco(v)
 	if saiu < 0:
 		return
+	Sons.tocar("quebrar_" + som_do_mat(saiu if saiu != Subsolo.Mat.SUPERFICIE else m), subsolo.centro(v), -1.0)
 	# o bloco estoura em cubinhos da cor dele
 	Lascas.soltar(jogador.planeta, subsolo.centro(v) + normal * 0.35, normal, Lascas.cores_do_mat(saiu if saiu != Subsolo.Mat.SUPERFICIE else m), 16, 3.2, 0.11)
 	var item: String = Subsolo.ITEM_DO_MAT[saiu]

@@ -369,13 +369,17 @@ func golpear(mao := "esquerda") -> void:
 	var cura: float = dados.get("cura", 0.0)
 	if cura > 0.0 and vida < vida_max:
 		vida = minf(vida + cura, vida_max)
+		Sons.tocar("comer", global_position + cima() * 1.5, -4.0)
 		inventario.gastar(espaco_da(mao))
 
 
 # --- fúria, nível e habilidades ------------------------------------------
 
 func entrar_na_briga(furia_ganha: float) -> void:
+	var antes := furia
 	furia = minf(furia + furia_ganha, FURIA_MAX)
+	if antes < FURIA_MAX and furia >= FURIA_MAX:
+		Sons.tocar("furia_cheia", null, -4.0, 0.0)
 	_desde_a_briga = 0.0
 
 
@@ -398,6 +402,7 @@ func ganhar_experiencia(quanto: float) -> void:
 		experiencia -= experiencia_do_nivel(nivel)
 		nivel += 1
 		pontos += 1
+		Sons.tocar("subir_nivel")
 		subiu_de_nivel.emit(nivel)
 
 
@@ -425,6 +430,7 @@ func usar_atalho(k: int) -> void:
 		"investida_fatal":
 			_rumo_da_investida = frente
 			_investida = INVESTIDA_TEMPO
+			Sons.tocar("investida", global_position, 0.0)
 			tremer(0.6)
 			var t := create_tween()
 			t.tween_property(_camera, "fov", 88.0, 0.08)
@@ -510,6 +516,9 @@ func receber_dano(dano: float, de_onde: Vector3) -> void:
 	if not vivo or protegido > 0.0:
 		return
 	vida = maxf(vida - dano, 0.0)
+	if dano >= 1.0:
+		Sons.tocar("dor", global_position, -2.0)
+	Sons.musica.luta()
 	entrar_na_briga(FURIA_AO_APANHAR)
 	tremer(1.4)
 	# o golpe empurra um pouco para trás
@@ -520,6 +529,7 @@ func receber_dano(dano: float, de_onde: Vector3) -> void:
 	ferido.emit(dano)
 	if vida <= 0.0:
 		vivo = false
+		Sons.tocar("morte")
 		morreu.emit()
 
 
@@ -562,12 +572,91 @@ func _balancar(delta: float, estava_no_chao: bool) -> void:
 	if no_chao and not estava_no_chao and _ultima_queda < -4.0:
 		_pouso = clampf(-_ultima_queda * 0.012, 0.0, 0.12)
 	_pouso = lerpf(_pouso, 0.0, 1.0 - exp(-delta * 7.0))
+	_sons_do_corpo(estava_no_chao)
 	_camera.position.y = ALTURA_DOS_OLHOS - absf(cos(_passo)) * 0.045 * _balanco + 0.02 * _balanco - _pouso
 	_camera.position.x = sin(_passo) * 0.03 * _balanco
 	_camera.rotation.z = sin(_passo) * 0.006 * _balanco
 	_tremor = move_toward(_tremor, 0.0, delta * 6.0)
 	_camera.h_offset = randf_range(-1.0, 1.0) * 0.03 * _tremor
 	_camera.v_offset = randf_range(-1.0, 1.0) * 0.03 * _tremor
+
+
+var _ultimo_passo := 0
+var _estava_nadando := false
+var _remada := 0.0
+
+
+## Passos (no ritmo do balanço da câmera: cada pé que bate é um som, do chão
+## que está embaixo), pulo, pouso, entrar na água, nadar, ouvir abafado
+## debaixo d'água.
+func _sons_do_corpo(estava_no_chao: bool) -> void:
+	var pe := global_position
+	if nadando:
+		_remada += _velocidade.length() * get_physics_process_delta_time()
+		if _remada > 1.6:
+			_remada = 0.0
+			Sons.tocar("nadar", pe, -4.0)
+	elif no_chao:
+		var batida := int(floor((_passo - PI / 2.0) / PI))
+		if batida != _ultimo_passo and _velocidade.length() > 0.5:
+			Sons.tocar("passo_" + _chao_sob_os_pes(), pe, -7.0 + 3.0 * minf(_velocidade.length() / VEL_CORRER, 1.0), 0.1, 25.0)
+		_ultimo_passo = batida
+	if nadando and not _estava_nadando and _ultima_queda < -2.5:
+		Sons.tocar("respingo", pe, 0.0)
+	_estava_nadando = nadando
+	if no_chao and not estava_no_chao and not nadando:
+		if _ultima_queda < -6.0:
+			Sons.tocar("aterrissar", pe, -2.0 + minf(-_ultima_queda - 6.0, 6.0))
+		elif _ultima_queda < -2.0:
+			Sons.tocar("passo_" + _chao_sob_os_pes(), pe, -4.0)
+	if _pulou and not _som_do_pulo:
+		Sons.tocar("pulo", pe, -6.0)
+	_som_do_pulo = _pulou
+	# a cabeça debaixo d'água: tudo abafado
+	var olhos := _camera.global_position.length() - planeta.raio
+	Sons.abafar(1.0 if nivel_da_agua > -INF and olhos < nivel_da_agua else 0.0, _dentro_de_casa())
+
+
+var _som_do_pulo := false
+
+
+func _dentro_de_casa() -> float:
+	var clima := get_tree().get_first_node_in_group("clima") as Clima
+	return 0.6 if clima != null and clima.sob_teto else 0.0
+
+
+## O que tem embaixo do pé: grama, terra, areia, pedra, madeira, neve.
+func _chao_sob_os_pes() -> String:
+	var cima_aqui := cima()
+	var pergunta := PhysicsRayQueryParameters3D.create(global_position + cima_aqui * 0.3, global_position - cima_aqui * 0.8, CAMADA_DO_MUNDO)
+	pergunta.exclude = [get_rid()]
+	var achou := get_world_3d().direct_space_state.intersect_ray(pergunta)
+	if not achou.is_empty():
+		var c := Construcao.de(achou.get("collider"))
+		if c != null:
+			return "pedra" if c.tipo in ["muro", "parede", "fornalha"] else "madeira"
+	var sub := planeta.subsolo
+	var m := sub.material_do_bloco(sub.id_de(global_position - cima_aqui * 0.4))
+	match m:
+		Subsolo.Mat.TERRA, Subsolo.Mat.ARGILA:
+			return "terra"
+		Subsolo.Mat.AREIA:
+			return "areia"
+		Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO:
+			return "pedra"
+	var clima := get_tree().get_first_node_in_group("clima") as Clima
+	if clima != null and clima.neve_no_chao > 0.4 and clima.neve_aqui:
+		return "neve"
+	var alt := planeta.gerador.altitude(cima_aqui)
+	var bio := planeta.gerador.bioma(alt, planeta.gerador.temperatura(cima_aqui, alt), planeta.gerador.umidade(cima_aqui))
+	match bio:
+		GeradorDoPlaneta.Bioma.NEVE:
+			return "neve"
+		GeradorDoPlaneta.Bioma.DESERTO, GeradorDoPlaneta.Bioma.PRAIA:
+			return "areia"
+		GeradorDoPlaneta.Bioma.MONTANHA:
+			return "pedra"
+	return "grama"
 
 
 ## Rumo do jogador em radianos: 0 = norte, crescendo no sentido do relógio.

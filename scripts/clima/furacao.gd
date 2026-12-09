@@ -24,6 +24,7 @@ var _detritos: MultiMeshInstance3D
 var _dados_detritos: Array = []  ## [ângulo, raio, altura, velocidade]
 var _poeira: MeshInstance3D
 var _bater := 0.0
+var _som: AudioStreamPlayer3D
 static var _material: StandardMaterial3D
 static var _material_poeira: StandardMaterial3D
 
@@ -38,6 +39,7 @@ func preparar(o_planeta: Planeta, o_jogador: Jogador, o_clima: Clima, onde: Vect
 
 func _ready() -> void:
 	add_to_group("furacao")
+	_som = Sons.laco_em(self, "amb_furacao", 10.0, 420.0)
 	if _material == null:
 		_material = StandardMaterial3D.new()
 		_material.albedo_color = Color(0.36, 0.38, 0.42)
@@ -120,6 +122,8 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	scale = Vector3(1.0, forca, 1.0) * maxf(forca, 0.01)
+	if _som != null:
+		_som.volume_db = 10.0 + linear_to_db(maxf(forca, 0.001))
 	# anda (e desvia de leve, sinuoso)
 	var cima := global_position.normalized()
 	rumo = rumo.rotated(cima, sin(_tempo * 0.13) * 0.15 * delta)

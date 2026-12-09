@@ -138,6 +138,7 @@ func _process(delta: float) -> void:
 			var total := ondas_da_noite(vermelha_da_noite(noite_de_agora()))
 			while _ondas_feitas < total - 1 and _horas_da_noite() > _hora_da_onda(_ondas_feitas + 1, total):
 				_ondas_feitas += 1
+			Sons.tocar("noite_vermelha", null, 0.0, 0.0)
 			noite_vermelha_comecou.emit()
 		else:
 			noite_vermelha_acabou.emit()

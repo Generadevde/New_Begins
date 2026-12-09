@@ -268,6 +268,7 @@ func mudar_nivel(novo: Nivel) -> void:
 
 func _mover(rente: Vector3, delta: float) -> void:
 	andou = true
+	_vozear(delta)
 	if nivel != Nivel.PERTO:
 		_mover_simples(rente, delta)
 		return
@@ -357,6 +358,7 @@ func receber_golpe(dano: float, de_onde: Vector3) -> void:
 		return
 	vida -= dano
 	visual.clarao = 1.0
+	som("morte" if vida <= 0.0 and sons().has("morte") else "dor", 0.0)
 	if vida <= 0.0:
 		vida = 0.0
 		vivo = false
@@ -365,6 +367,41 @@ func receber_golpe(dano: float, de_onde: Vector3) -> void:
 		morreu.emit(self)
 	else:
 		_ao_levar_golpe(de_onde)
+
+
+## Os sons da espécie: {"voz": nome, "voz_a_cada": Vector2(s), "dor": nome,
+## "morte": nome, "ataque": nome, "tom": 1.0 (filhote mais agudo)}.
+func sons() -> Dictionary:
+	return {}
+
+
+var _proxima_voz := randf_range(3.0, 12.0)
+
+
+## Toca um dos sons da espécie de onde o bicho está.
+func som(qual: String, volume := 0.0) -> void:
+	var lista := sons()
+	if not lista.has(qual):
+		return
+	var p := Sons.tocar(str(lista[qual]), global_position + cima() * 0.8, volume, 0.1, 45.0)
+	if p != null and lista.has("tom"):
+		p.set("pitch_scale", float(p.get("pitch_scale")) * float(lista["tom"]))
+
+
+## A voz de vez em quando (só de quem está perto o bastante para ouvir).
+func _vozear(delta: float) -> void:
+	_proxima_voz -= delta
+	if _proxima_voz > 0.0:
+		return
+	var lista := sons()
+	var a_cada: Vector2 = lista.get("voz_a_cada", Vector2(6.0, 16.0))
+	_proxima_voz = randf_range(a_cada.x, a_cada.y)
+	if vivo and nivel != Nivel.LONGE:
+		var hora := float(Sons.musica.contexto.get("hora", 12.0))
+		if lista.has("canto") and hora > 4.8 and hora < 7.5 and randf() < 0.5:
+			som("canto", 2.0)  # o galo canta ao amanhecer
+		else:
+			som("voz", -4.0)
 
 
 ## Para as espécies: o que fazer ao levar golpe sem morrer.

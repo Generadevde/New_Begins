@@ -117,6 +117,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				if forcar_passagem(alvo.global_position, delta):
 					visual.tocar("atacar")
+					som("ataque", -1.0)
 				else:
 					visual.tocar("andar")
 					andar_para(alvo.global_position, VELOCIDADE, delta)
@@ -273,3 +274,7 @@ static func ficha() -> Dictionary:
 			["Teia", "de %s a %s m, recarga %s s, prende %s s" % [TEIA_DE, TEIA_ATE, RECARGA_DA_TEIA, PRESO]], ["Descanso entre mordidas", "%s s" % DESCANSO]],
 		"deixa": "0 a 4 teias",
 	}
+
+
+func sons() -> Dictionary:
+	return {"voz": "aranha_chiado", "voz_a_cada": Vector2(5.0, 11.0), "dor": "aranha_chiado", "morte": "aranha_morre", "ataque": "aranha_ataque", "passos": "aranha_passos"}

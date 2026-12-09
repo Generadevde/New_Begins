@@ -104,7 +104,10 @@ func _physics_process(delta: float) -> void:
 	_visual.visible = restante > 20.0 or fmod(restante, 0.5) > 0.2
 
 	if _no_chao and jogador.vivo and jogador.global_position.distance_to(global_position) < ALCANCE_DE_PEGAR:
+		var antes := quantidade
 		quantidade = jogador.inventario.adicionar(id, quantidade)
+		if quantidade < antes:
+			Sons.tocar("pegar_item", global_position, -6.0, 0.15)
 		if quantidade <= 0:
 			queue_free()
 

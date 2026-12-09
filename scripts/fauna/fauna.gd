@@ -379,6 +379,9 @@ func trazer_horda(especie: GDScript, quantos: int, nivel: int, distancia: Vector
 		rumo = rumo.rotated(cima, 1.0)
 		centro = (jogador.global_position + rumo * randf_range(distancia.x, distancia.y)).normalized()
 	var base := Planeta.base_local(centro)
+	# a corneta da horda: dá para ouvir de que lado ela vem
+	Sons.tocar("horda_chega", centro * (planeta.raio + planeta.gerador.altitude(centro) + 6.0), 8.0, 0.03, 500.0)
+	Sons.musica.luta()
 	for i in quantos:
 		var perto := (centro * planeta.raio + base.x * randf_range(-5, 5) + base.z * randf_range(-5, 5)).normalized()
 		var ser := nascer(especie, perto)

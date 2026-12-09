@@ -88,6 +88,8 @@ func _mostrar(sim: bool) -> void:
 				if sobra != null:
 					inventario.por(lugar, null)
 					soltar_no_chao.emit(sobra["id"], sobra["quantidade"])
+	if sim != aberto:
+		Sons.tocar("ui_abrir" if sim else "ui_fechar")
 	aberto = sim
 	visible = sim
 	if not sim:
@@ -217,6 +219,7 @@ func criar() -> bool:
 	var receita := _receita()
 	if receita.is_empty():
 		return false
+	Sons.tocar("criar_item")
 	var entra: Dictionary = receita["entra"]
 	for id: String in entra:
 		var falta: int = entra[id]
@@ -297,6 +300,7 @@ func _gui_input(evento: InputEvent) -> void:
 
 func _pegar(lugar: Variant, metade: bool) -> void:
 	var e: Dictionary = inventario.em(lugar)
+	Sons.tocar("ui_arrastar", null, -2.0, 0.12)
 	var quanto: int = e["quantidade"]
 	if metade and quanto > 1:
 		quanto = ceili(quanto / 2.0)
@@ -312,7 +316,9 @@ func _pegar(lugar: Variant, metade: bool) -> void:
 func _largar_tudo(destino: Variant) -> void:
 	var pilha: Dictionary = _segurando
 	if not inventario.aceita(destino, pilha["id"]):
+		Sons.tocar("ui_erro", null, -4.0)
 		return
+	Sons.tocar("ui_soltar", null, -2.0, 0.1)
 	var la: Variant = inventario.em(destino)
 	if la == null or la["id"] == pilha["id"]:
 		_segurando = inventario.juntar(destino, pilha)

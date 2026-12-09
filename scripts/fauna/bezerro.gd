@@ -36,3 +36,7 @@ static func ficha() -> Dictionary:
 		"dados": [["Vida", VIDA_BEZERRO], ["Velocidade andando", "%s m/s" % Leitao.VEL_ANDAR_LEITAO], ["Vira adulto em", "%d dias" % Porco.CRESCER]],
 		"deixa": "Carne bovina (1)",
 	}
+
+
+func sons() -> Dictionary:
+	return {"voz": "bezerro", "voz_a_cada": Vector2(8.0, 20.0), "dor": "bezerro"}

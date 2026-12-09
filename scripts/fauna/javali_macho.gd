@@ -117,6 +117,7 @@ func _outro_estado(delta: float) -> void:
 					estado = Estado.ATACANDO
 					_bateu = false
 					visual.tocar("atacar", true)
+					som("ataque", 0.0)
 				else:
 					visual.tocar("parado")
 			else:
@@ -187,3 +188,7 @@ static func ficha() -> Dictionary:
 			["Enxerga comida a", "%s m" % Porco.ALCANCE_DO_FARO], ["Território", "%s m" % TERRITORIO]],
 		"deixa": "Linguiça (%d a %d), presa (%d a %d)" % [LINGUICAS_MACHO.x, LINGUICAS_MACHO.y, PRESAS.x, PRESAS.y],
 	}
+
+
+func sons() -> Dictionary:
+	return {"voz": "javali_bufo", "voz_a_cada": Vector2(4.0, 11.0), "dor": "javali_dor", "ataque": "javali_investida"}

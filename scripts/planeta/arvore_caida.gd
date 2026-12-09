@@ -37,6 +37,8 @@ func preparar(o_planeta: Planeta, tipo: String, base: Vector3, a_vida: float, de
 	_tipo = tipo
 	vida = a_vida
 	_base = base
+	if lugar == Transform3D():
+		Sons.tocar("arvore_cai", base + base.normalized() * 3.0, 2.0, 0.06, 90.0)  # tomba agora (não é a que já estava no chão do save)
 	_cima = base.normalized()
 	_madeira_total = randi_range(Flora.ARVORE_MADEIRA.x, Flora.ARVORE_MADEIRA.y)
 	var dados: Dictionary = Flora.TIPOS[tipo]
@@ -143,6 +145,7 @@ func receber_golpe(dano: float, _de_onde: Vector3) -> void:
 		while _madeira_solta < devido:
 			_soltar_madeira()
 	if vida <= 0.0:
+		Sons.tocar("quebrar_madeira", _base, 0.0)
 		while _madeira_solta < _madeira_total:
 			_soltar_madeira()
 		# às vezes sai uma muda para plantar

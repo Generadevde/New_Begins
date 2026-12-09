@@ -161,3 +161,7 @@ static func ficha() -> Dictionary:
 			["Ovos para chocar", OVOS_PARA_CHOCAR], ["Chocando", "%d dias" % DIAS_CHOCANDO]],
 		"deixa": "Carne de frango (%d a %d); ovos no ninho" % [CARNE.x, CARNE.y],
 	}
+
+
+func sons() -> Dictionary:
+	return {"voz": "galinha", "voz_a_cada": Vector2(5.0, 15.0), "dor": "galinha"}

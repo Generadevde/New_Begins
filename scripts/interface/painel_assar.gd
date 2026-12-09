@@ -33,6 +33,8 @@ func fechar() -> void:
 
 
 func _mostrar(sim: bool) -> void:
+	if sim != aberto:
+		Sons.tocar("ui_abrir" if sim else "ui_fechar")
 	aberto = sim
 	visible = sim
 	mouse_filter = Control.MOUSE_FILTER_STOP if sim else Control.MOUSE_FILTER_IGNORE

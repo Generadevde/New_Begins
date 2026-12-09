@@ -402,3 +402,7 @@ static func ficha() -> Dictionary:
 			["Enxerga comida a", "%s m" % ALCANCE_DO_FARO], ["Foge por", "%s s" % TEMPO_DE_FUGA], ["Gestação", "%d a %d dias" % [GESTACAO.x, GESTACAO.y]]],
 		"deixa": "Linguiça (%d a %d)" % [LINGUICAS.x, LINGUICAS.y],
 	}
+
+
+func sons() -> Dictionary:
+	return {"voz": "porco", "voz_a_cada": Vector2(5.0, 14.0), "dor": "porco_dor"}

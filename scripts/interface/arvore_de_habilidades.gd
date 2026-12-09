@@ -49,6 +49,8 @@ func alternar() -> void:
 
 
 func _mostrar(sim: bool) -> void:
+	if sim != aberto:
+		Sons.tocar("ui_abrir" if sim else "ui_fechar")
 	aberto = sim
 	visible = sim
 	_levando = ""

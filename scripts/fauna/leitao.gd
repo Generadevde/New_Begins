@@ -96,3 +96,7 @@ static func ficha() -> Dictionary:
 			["Vira adulto em", "%d dias" % Porco.CRESCER]],
 		"deixa": "Linguiça (1)",
 	}
+
+
+func sons() -> Dictionary:
+	return {"voz": "porco", "voz_a_cada": Vector2(4.0, 10.0), "dor": "porco_dor", "tom": 1.45}

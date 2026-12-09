@@ -60,8 +60,16 @@ static func comecar(pai: Node, o_planeta: Planeta, o_jogador: Jogador) -> Tsunam
 	return t
 
 
+var _som_da_onda: Node3D
+
+
 func _ready() -> void:
 	add_to_group("tsunami")
+	Sons.tocar("amb_tremor", null, 2.0, 0.0)
+	# o rugido da onda vem de onde ela está
+	_som_da_onda = Node3D.new()
+	_som_da_onda.top_level = true
+	add_child(_som_da_onda)
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = preload("res://shaders/agua_lowpoly.gdshader")
@@ -89,6 +97,9 @@ func _process(delta: float) -> void:
 	if _tempo < TREMOR + ESPERA:
 		return
 	# 2) a onda anda; cresce chegando na costa e perde força na terra
+	if not _malha.visible:
+		Sons.laco_em(_som_da_onda, "amb_cachoeira", 14.0, 700.0)
+		Sons.laco_em(_som_da_onda, "amb_mar", 12.0, 700.0)
 	_malha.visible = true
 	var cima := centro.normalized()
 	centro = (centro + (rumo - cima * rumo.dot(cima)).normalized() * VELOCIDADE * delta).normalized() * planeta.raio
@@ -101,6 +112,7 @@ func _process(delta: float) -> void:
 	if chao >= 0.0:
 		_terra += VELOCIDADE * delta
 	_altura = move_toward(_altura, alvo, delta * 2.5)
+	_som_da_onda.global_position = centro + centro.normalized() * _altura * 0.5
 	_desenhar()
 	_varrer(delta)
 	if (_terra > 60.0 and _altura < 0.3) or _andou > 1400.0:

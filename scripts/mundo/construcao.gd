@@ -163,6 +163,8 @@ func preparar(o_tipo: String, lugar: Transform3D, a_grade := Transform3D.IDENTIT
 		luz.preparar(dados["luz"]["raio"], dados["luz"]["forca"])
 		luz.gravar_no_chao()
 		_luz_da_tocha = luz
+		# o fogo crepita (a tocha mais baixinho que a fogueira)
+		_som_do_fogo = Sons.laco_em(luz, "amb_fogo", -14.0 if tipo == "tocha" else -4.0, 9.0 if tipo == "tocha" else 18.0)
 		_por_faiscas(Vector3(0, float(dados["chama"]) + 0.08, 0), 3.0 if tipo == "tocha" else 7.0, 0.05 if tipo == "tocha" else 0.2)
 	global_transform = lugar
 	if tipo == "tocha" and bool(extra.get("apagada", false)):
@@ -180,6 +182,9 @@ func apagar() -> void:
 	if apagada or tipo != "tocha":
 		return
 	apagada = true
+	Sons.tocar("tocha_apagar", global_position + global_basis.y * 1.2, -3.0)
+	if _som_do_fogo != null:
+		_som_do_fogo.stop()
 	_trocar_visual("res://modelos/itens/tocha_apagada.glb")
 	if _luz_da_tocha != null:
 		_luz_da_tocha.visible = false
@@ -197,6 +202,9 @@ func acender() -> void:
 		return
 	apagada = false
 	_na_chuva = 0.0
+	Sons.tocar("fogo_acender", global_position + global_basis.y * 1.2, -6.0)
+	if _som_do_fogo != null:
+		_som_do_fogo.play()
 	_trocar_visual(TIPOS[tipo]["modelo"])
 	if _luz_da_tocha != null:
 		_luz_da_tocha.visible = true
@@ -241,6 +249,7 @@ func _chuva_no_fogo(delta: float) -> void:
 
 
 var _tempo_na_chuva := 0.0
+var _som_do_fogo: AudioStreamPlayer3D
 
 ## --- muda ---
 const HORAS_PARA_CRESCER := 72.0  ## horas do jogo com água até virar árvore
@@ -561,6 +570,7 @@ func abrir_ou_fechar(de_onde := Vector3.ZERO) -> void:
 	if _folha == null:
 		return
 	aberta = not aberta
+	Sons.tocar("porta_abrir" if aberta else "porta_fechar", global_position + global_basis.y, -3.0)
 	var alvo := 0.0
 	if aberta:
 		var lado := to_local(de_onde).z
@@ -619,6 +629,7 @@ func receber_golpe(dano: float, devolve := true) -> void:
 	vida -= dano
 	if vida > 0.0:
 		return
+	Sons.tocar("quebrar_madeira" if de_madeira() or tipo == "muda" else "quebrar_pedra", global_position + global_basis.y * 0.8, 0.0)
 	var item: String = TIPOS[tipo].get("item", "")
 	if tipo == "muda":
 		# árvore plantada dá madeira (e às vezes muda); muda seca não dá nada

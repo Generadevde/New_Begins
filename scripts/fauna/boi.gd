@@ -41,3 +41,7 @@ static func ficha() -> Dictionary:
 			["Velocidade correndo para atacar", "%s m/s" % JavaliMacho.VEL_ATAQUE], ["Território", "%s m" % JavaliMacho.TERRITORIO]],
 		"deixa": "Carne bovina (%d a %d)" % [CARNE.x, CARNE.y],
 	}
+
+
+func sons() -> Dictionary:
+	return {"voz": "vaca", "voz_a_cada": Vector2(12.0, 30.0), "dor": "vaca", "tom": 0.82}

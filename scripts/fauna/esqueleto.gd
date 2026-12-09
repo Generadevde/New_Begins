@@ -93,6 +93,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				if forcar_passagem(alvo.global_position, delta):
 					visual.tocar("atacar")
+					som("ataque", -1.0)
 				else:
 					visual.tocar("andar")
 					andar_para(alvo.global_position, VELOCIDADE, delta)
@@ -217,3 +218,7 @@ static func ficha() -> Dictionary:
 			["Alcance do golpe", "%s m" % ALCANCE_DO_GOLPE], ["Descanso entre golpes", "%s s" % DESCANSO]],
 		"deixa": "Nada",
 	}
+
+
+func sons() -> Dictionary:
+	return {"voz": "esqueleto_chacoalha", "voz_a_cada": Vector2(4.0, 9.0), "dor": "esqueleto_chacoalha", "morte": "esqueleto_morre", "ataque": "esqueleto_ataque"}

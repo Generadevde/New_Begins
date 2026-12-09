@@ -392,3 +392,13 @@ Pedido dele: chuva, tempestades, vento e fenômenos; clima por lugar; raio machu
 - Mudas: ao cortar árvore, às vezes sai uma muda. Planta-se na terra (grama ou terra). Ela cresce com água — chuva em cima ou rio/lago a 3 m — e em uns 3 dias vira árvore (que dá 3–5 madeiras e às vezes muda). Sem água por um dia e meio, seca.
 - Modo dev (F9): botões de tempo — Natural, Chuva, Tempestade, Neve, Furacão, Tsunami, Arco-íris.
 - Escolhas minhas: as chances do furacão e do tsunami, os tamanhos, os danos, os 3 dias da muda e o dia e meio para secar; a muda vira um carvalho.
+
+## Sons e músicas (Ex 0.20.0, 9/dez/2026)
+
+Pedido dele: natureza e clima, ações do jogador, bichos, interface e fogo; músicas que tocam de vez em quando, com variedade, e música de combate; "faz bem feito". Tudo criado do zero por código (ferramentas/sons: sintese.py, efeitos.py, musica.py → sons/efeitos e sons/musica, em .ogg).
+
+- Efeitos (79 sons, 190 arquivos com as variações): ambiente em laço (vento, ventania, chuva, chuva no teto, mar, rio, cachoeira, grilos, caverna, fogo, furacão, tremor); pássaros (6 cantos), coruja, trovão perto e longe, estalo do raio, folhas; passos por chão (grama, terra, pedra, areia, madeira, neve, água), pulo, pouso, bater/quebrar/colocar por material, machado, golpe no ar, acerto em carne e em osso, dor, comer, pegar item, criar item, subir de nível, investida, fúria cheia, morte, respingo, nadar, árvore caindo, acender fogo, tocha apagando, porta; esqueleto, aranha, porco/leitão, javali, vaca/boi/bezerro, galinha, galo (canta ao amanhecer), pintinho; corneta da horda, sino da noite vermelha; cliques e painéis da interface.
+- No jogo (autoload Sons): sons 3D (vêm do lado certo e somem com a distância), variações com um pouco de tom diferente, camadas de ambiente pelo lugar (perto do mar, do rio, da cachoeira, na mata, no alto, na caverna, debaixo de teto), tudo abafado debaixo d'água, o trovão chega depois do clarão (pela distância).
+- Músicas (9): amanhecer, campos, mata profunda, noite estrelada, neve, horizonte, caverna (calmas, 2,5–3,5 min); combate e noite vermelha (em laço). As calmas tocam de vez em quando (2,5 a 6 min de silêncio entre elas), escolhidas pelo momento (manhã, mata, noite, neve, caverna, alto), sem repetir as duas últimas. Na luta entra a de combate (sai 14 s depois do último golpe); na noite vermelha, a dela. No menu toca "horizonte".
+- Opções: volume de Música, Efeitos, Ambiente e Interface (fica salvo).
+- Escolhas minhas: os instrumentos e o clima de cada faixa, os tempos de silêncio, quais sons cada bicho faz, os volumes de cada coisa.

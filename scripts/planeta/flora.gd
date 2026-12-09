@@ -38,6 +38,9 @@ const PEGAVEIS := {"pedra": "pedra"}
 ## Plantas que quebram com golpe: vida e o que soltam (de x a y itens).
 const QUEBRAVEIS := {
 	"arbusto": {"vida": 10.0, "solta": "resina", "quantidade": Vector2i(2, 4)},
+	# a graminha quebra com um golpe e às vezes solta uma semente (Co 0.26.0)
+	"capim": {"vida": 1.0, "solta": "", "quantidade": Vector2i(0, 0),
+		"sementes": {"semente_milho": 0.05, "semente_trigo": 0.06, "semente_melancia": 0.04, "semente_abobora": 0.06}},
 }
 
 ## Árvores: vida, quando tombam, quando começam a soltar madeira e quanta.

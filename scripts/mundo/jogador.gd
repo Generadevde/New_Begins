@@ -764,7 +764,7 @@ func _chao_sob_os_pes() -> String:
 	var sub := planeta.subsolo
 	var m := sub.material_do_bloco(sub.id_de(global_position - cima_aqui * 0.4))
 	match m:
-		Subsolo.Mat.TERRA, Subsolo.Mat.ARGILA:
+		Subsolo.Mat.TERRA, Subsolo.Mat.ARGILA, Subsolo.Mat.ARADO:
 			return "terra"
 		Subsolo.Mat.AREIA:
 			return "areia"

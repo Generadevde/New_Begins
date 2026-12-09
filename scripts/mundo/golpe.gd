@@ -63,7 +63,7 @@ static func dados_da_arma(id: String) -> Dictionary:
 	return {"arma": id, "duracoes": duracoes, "impacto": IMPACTO_DA_ARMA, "dano": arma["dano"],
 		"alcance": arma["alcance"], "folego": FOLEGO_DA_ARMA, "avanco": AVANCO_DA_ARMA,
 		"estilo": arma.get("golpe", "estocada"), "bonus_madeira": arma.get("bonus_madeira", 1.0),
-		"cava": Itens.dados(id).get("cava", {})}
+		"cava": Itens.dados(id).get("cava", {}), "ara": Itens.dados(id).get("ara", false)}
 
 
 ## Animação do golpe com arma ("estocada" ou "diagonal").
@@ -279,6 +279,17 @@ func _cavar(dados: Dictionary, ponto: Vector3, normal: Vector3) -> void:
 	if v == Subsolo.NENHUM:
 		return
 	var m := subsolo.material_do_bloco(v)
+	# enxada: a terra (ou a grama) com ar em cima vira terra arada
+	if dados.get("ara", false):
+		var cima := subsolo.centro(v).normalized()
+		var livre := not subsolo.macico(subsolo.vizinho(v, Subsolo.LADOS[4]))
+		if m in [Subsolo.Mat.SUPERFICIE, Subsolo.Mat.TERRA] and livre and normal.dot(cima) > 0.5:
+			if subsolo.trocar_bloco(v, Subsolo.Mat.ARADO):
+				Sons.tocar("colocar_terra", ponto, -2.0, 0.15)
+				Lascas.soltar(jogador.planeta, ponto, normal, Lascas.cores_do_mat(Subsolo.Mat.TERRA), 10, 2.0, 0.06)
+			return
+		if m == Subsolo.Mat.ARADO:
+			return  # já está arada: a enxada não cava
 	var grupo := "pedra" if m in [Subsolo.Mat.PEDRA, Subsolo.Mat.CARVAO, Subsolo.Mat.FERRO] else "solo"
 	var forca := float((dados.get("cava", {}) as Dictionary).get(grupo, 0.0))
 	var cores := Lascas.cores_do_mat(m)

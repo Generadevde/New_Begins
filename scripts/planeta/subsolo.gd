@@ -55,14 +55,14 @@ const CANTOS_DA_FACE := [
 const UV_DA_FACE := [Vector2i(1, 2), Vector2i(1, 2), Vector2i(0, 2), Vector2i(0, 2), Vector2i(0, 1), Vector2i(0, 1)]
 
 ## Materiais de dentro do chão (cor e o item que sai ao cavar).
-enum Mat { SUPERFICIE, TERRA, AREIA, ARGILA, PEDRA, CARVAO, FERRO }
+enum Mat { SUPERFICIE, TERRA, AREIA, ARGILA, PEDRA, CARVAO, FERRO, ARADO }
 const CORES_MAT := {
 	Mat.TERRA: Color("6b533e"), Mat.AREIA: Color("b3a27a"), Mat.ARGILA: Color("9a6a52"),
-	Mat.PEDRA: Color("6c6d71"), Mat.CARVAO: Color("2a2a2e"), Mat.FERRO: Color("8a5e46"),
+	Mat.PEDRA: Color("6c6d71"), Mat.CARVAO: Color("2a2a2e"), Mat.FERRO: Color("8a5e46"), Mat.ARADO: Color("4a3324"),
 }
 const ITEM_DO_MAT := {
 	Mat.SUPERFICIE: "terra", Mat.TERRA: "terra", Mat.AREIA: "areia", Mat.ARGILA: "argila",
-	Mat.PEDRA: "pedra", Mat.CARVAO: "carvao", Mat.FERRO: "minerio_ferro",
+	Mat.PEDRA: "pedra", Mat.CARVAO: "carvao", Mat.FERRO: "minerio_ferro", Mat.ARADO: "terra",
 }
 
 ## O material do bloco que cada item põe (Itens: "bloco").
@@ -345,6 +345,14 @@ func cavar_bloco(id: Vector4i) -> int:
 	var m := material_do_bloco(id)
 	_mexer(id, 0)
 	return m
+
+
+## Troca o material de um bloco maciço (a enxada ara a terra: vira ARADO).
+func trocar_bloco(id: Vector4i, m: Mat) -> bool:
+	if not macico(id):
+		return false
+	_mexer(id, 2 + m)
+	return true
 
 
 ## Põe ou tira um bloco e refaz o que enxerga ele.

@@ -494,3 +494,23 @@ Escolhas minhas: as cores e forças de cada momento, a chance da neblina (35% fo
 ### Correção dele (Ex 0.25.1)
 
 - A noite vermelha estava escura demais. Agora ela é clara de vermelho: a lua vermelha ilumina quase o dobro, a luz em volta é vermelha e mais forte, o céu e a névoa ficaram num vermelho mais vivo, e a névoa da tensão baixa nessa noite (a horda tem que ser vista chegando). Medido: a noite vermelha ficou umas 2,5 vezes mais clara que uma noite comum.
+
+## Agricultura (Co 0.26.0, 9/dez/2026)
+
+Regras dele:
+- Enxada de madeira, de pedra e de ferro (receitas propostas por mim, para ele aprovar). A enxada ara a terra, igual no Minecraft.
+- A planta precisa de água: rio, lago ou represa a até 3 blocos, ou chuva (chovendo, não precisa de água perto).
+- 4 culturas: milho, abóbora, trigo e melancia. Milho, abóbora e melancia se comem crus; milho e abóbora também assam; 20 trigos fazem 1 pão cru, que assa e vira pão. Assam na fogueira e na fornalha.
+- Sementes: cortando as graminhas (agora quebram): 5% milho, 6% trigo, 4% melancia, 6% abóbora.
+- Colheita: 2 sementes e o fruto; o milho dá até 2.
+- Abóbora e melancia: rama, que solta o fruto num bloco do lado (igual Minecraft).
+- Tempo para crescer: 2 a 4 dias.
+
+Escolhas minhas:
+- Enxadas: madeira = 2 cabos + 2 madeiras refinadas (na mão, durabilidade 56); pedra = 2 cabos + 2 pedras + 1 resina (na bancada, 88); ferro = 2 cabos + 2 chapas + 1 resina (na bancada de pedra; 184, ou 312 com cabo de ferro). Ela ara só a terra ou a grama com ar em cima, mirando de cima; cada vez gasta 1 de durabilidade. Como arma é fraca (4, 6 e 8).
+- Tempos com água: trigo 2 dias, milho 3 dias, rama de abóbora e de melancia 3 dias; a rama madura solta um fruto por dia, um de cada vez, num bloco vizinho de terra, grama ou terra arada com ar em cima.
+- Sem água a planta para de crescer e murcha (encolhe e tomba), mas não morre; com água volta.
+- Colher verde devolve 1 semente. O fruto da rama dá o fruto e 2 sementes; a rama madura quebrada dá 2 sementes. Se a terra embaixo deixar de ser arada (cavaram), a planta solta a semente.
+- Comidas: milho 5 (assado 12), abóbora 6 (assada 16), melancia 10, pão 35. Tempos no fogo: milho 30 s, abóbora 50 s, pão 45 s. Pão cru e trigo não se comem.
+- A terra arada é um bloco marrom-escuro; dá terra ao cavar.
+- O livro de receitas ganhou a aba Lavoura.

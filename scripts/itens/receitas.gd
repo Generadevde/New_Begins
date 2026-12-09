@@ -54,13 +54,17 @@ static var lista: Array[Dictionary] = [
 	{"entra": {"couro": 4}, "sai": {"id": "sapatos_couro", "quantidade": 1}, "precisa_bancada": true},
 	{"entra": {"lingote_ferro": 6}, "sai": {"id": "cabo_ferro", "quantidade": 1}, "precisa_bancada": "pedra"},
 	{"entra": {"lingote_ferro": 14}, "sai": {"id": "chapa_ferro", "quantidade": 1}, "precisa_bancada": "pedra"},
+	# Co 0.26.0: lavoura (receitas das enxadas para ele aprovar)
+	{"entra": {"cabo": 2, "madeira_refinada": 2}, "sai": {"id": "enxada_madeira", "quantidade": 1}},
+	{"entra": {"cabo": 2, "pedra": 2, "resina": 1}, "sai": {"id": "enxada_pedra", "quantidade": 1}, "precisa_bancada": true},
+	{"entra": {"trigo": 20}, "sai": {"id": "pao_cru", "quantidade": 1}},
 ]
 
 
 ## As ferramentas de ferro: a receita da de pedra com chapa no lugar da pedra,
 ## com cabo de madeira ou de ferro. E a espada (1 cabo e 3 chapas).
 static func _de_ferro() -> void:
-	var pedra := {"faca": "faca_ferro", "picareta": "picareta_ferro", "pa": "pa_ferro", "machado_de_pedra": "machado_ferro", "lanca": "lanca_ferro"}
+	var pedra := {"faca": "faca_ferro", "picareta": "picareta_ferro", "pa": "pa_ferro", "machado_de_pedra": "machado_ferro", "lanca": "lanca_ferro", "enxada_pedra": "enxada_ferro"}
 	var novas: Array[Dictionary] = []
 	for r: Dictionary in lista:
 		var sai: String = r["sai"]["id"]

@@ -279,10 +279,20 @@ func bater_na_planta(chave: String, tipo: String, ponto: Vector3, dano: float) -
 	vida_das_plantas.erase(chave)
 	tirados[chave] = true
 	_mostrar_planta(chave, false)
+	if regra.has("sementes"):
+		comidas[chave] = true  # os bichos não vêm mais comer ela
 	if fauna != null:
 		var faixa: Vector2i = regra["quantidade"]
 		for _i in randi_range(faixa.x, faixa.y):
 			fauna.soltar_item(regra["solta"], ponto + onde_normal(ponto) * 0.4, 1)
+		# cada semente tem a sua chance (uma por graminha, no máximo)
+		var sementes: Dictionary = regra.get("sementes", {})
+		var sorte := randf()
+		for semente: String in sementes:
+			sorte -= float(sementes[semente])
+			if sorte < 0.0:
+				fauna.soltar_item(semente, ponto + onde_normal(ponto) * 0.3, 1)
+				break
 
 
 func onde_normal(ponto: Vector3) -> Vector3:

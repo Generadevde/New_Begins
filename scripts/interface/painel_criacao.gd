@@ -39,6 +39,7 @@ const TIPO_DO_ITEM := {
 	"madeira_refinada": "Feitos", "cabo": "Feitos",
 	"minerio_ferro": "Pedra e minério", "lingote_ferro": "Pedra e minério", "chapa_ferro": "Feitos", "cabo_ferro": "Feitos",
 	"couro": "Bicho", "linha": "Feitos",
+	"trigo": "Planta", "semente_milho": "Planta", "semente_trigo": "Planta", "semente_abobora": "Planta", "semente_melancia": "Planta",
 }
 
 var inventario: Inventario

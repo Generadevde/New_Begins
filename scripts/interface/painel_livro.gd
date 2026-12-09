@@ -30,6 +30,7 @@ const CATEGORIAS := [
 	["Ferro", Color("5f6a74")],
 	["Construção", Color("3f6a3a")],
 	["Materiais", Color("8a6a2a")],
+	["Lavoura", Color("6a8a2a")],
 	["Fogo", Color("b0561c")],
 ]
 
@@ -103,6 +104,8 @@ static func _categoria_de(r: Dictionary) -> String:
 	var d := Itens.dados(id)
 	if d.has("armadura"):
 		return "Armaduras"
+	if d.has("ara") or id == "pao_cru":
+		return "Lavoura"
 	var de_ferro := id.contains("ferro")
 	if de_ferro and not (d.has("arma") or d.has("cava")):
 		return "Ferro"  # cabo, chapa, lingote

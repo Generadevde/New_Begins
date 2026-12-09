@@ -64,7 +64,7 @@ para atualizar pelo terminal: `./NewBegins.x86_64 -- --atualizar`.
 
 <!-- catalogo: gerado por ferramentas/catalogo.gd, não editar à mão -->
 
-## Catálogo do jogo (versão 0.25.1)
+## Catálogo do jogo (versão 0.26.0)
 
 Gerado sozinho a partir do código a cada versão publicada.
 
@@ -300,7 +300,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Onde achar:** Espalhada pelo chão, mais nas planícies e montanhas: botão direito para pegar.
-- **Serve para criar:** Faca simples, Bancada de trabalho primitiva, Picareta de pedra, Pá de pedra, Muro de pedra, Fornalha de pedra, Faca de presa, Piso de pedra, Parede de pedra, Teto de pedra, Telhado de pedra, Machado de pedra, Lança, Bancada de pedra.
+- **Serve para criar:** Faca simples, Bancada de trabalho primitiva, Picareta de pedra, Pá de pedra, Muro de pedra, Fornalha de pedra, Faca de presa, Piso de pedra, Parede de pedra, Teto de pedra, Telhado de pedra, Machado de pedra, Lança, Bancada de pedra, Enxada de pedra.
 
 #### Madeira refinada
 
@@ -308,7 +308,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Criação:** 1 Tora de madeira → 2 Madeira refinada.
-- **Serve para criar:** Cabo de madeira, Bancada de trabalho primitiva, Piso de madeira, Parede de madeira, Teto de madeira, Telhado de madeira, Porta de madeira, Cerca de madeira, Porteira de madeira, Telhado de pedra, Bancada de pedra.
+- **Serve para criar:** Cabo de madeira, Bancada de trabalho primitiva, Piso de madeira, Parede de madeira, Teto de madeira, Telhado de madeira, Porta de madeira, Cerca de madeira, Porteira de madeira, Telhado de pedra, Bancada de pedra, Enxada de madeira.
 
 #### Cabo de madeira
 
@@ -316,7 +316,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Criação:** 1 Madeira refinada → 4 Cabo de madeira.
-- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Teto de madeira, Fogueira, Cerca de madeira, Porteira de madeira, Machado de pedra, Lança, Faca de ferro (cabo de madeira), Picareta de ferro (cabo de madeira), Pá de ferro (cabo de madeira), Machado de ferro (cabo de madeira), Lança de ferro (cabo de madeira), Espada de ferro (cabo de madeira).
+- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Teto de madeira, Fogueira, Cerca de madeira, Porteira de madeira, Machado de pedra, Lança, Enxada de madeira, Enxada de pedra, Faca de ferro (cabo de madeira), Picareta de ferro (cabo de madeira), Pá de ferro (cabo de madeira), Machado de ferro (cabo de madeira), Lança de ferro (cabo de madeira), Enxada de ferro (cabo de madeira), Espada de ferro (cabo de madeira).
 
 #### Muda de árvore
 
@@ -331,7 +331,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Onde achar:** Quebrando os arbustos (2 a 4 por arbusto).
-- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Telhado de madeira, Fogueira, Faca de presa, Porteira de madeira, Machado de pedra, Lança, Faca de ferro (cabo de madeira), Faca de ferro (cabo de ferro), Picareta de ferro (cabo de madeira), Picareta de ferro (cabo de ferro), Pá de ferro (cabo de madeira), Pá de ferro (cabo de ferro), Machado de ferro (cabo de madeira), Machado de ferro (cabo de ferro), Lança de ferro (cabo de madeira), Lança de ferro (cabo de ferro).
+- **Serve para criar:** Faca simples, Tocha, Picareta de pedra, Pá de pedra, Telhado de madeira, Fogueira, Faca de presa, Porteira de madeira, Machado de pedra, Lança, Enxada de pedra, Faca de ferro (cabo de madeira), Faca de ferro (cabo de ferro), Picareta de ferro (cabo de madeira), Picareta de ferro (cabo de ferro), Pá de ferro (cabo de madeira), Pá de ferro (cabo de ferro), Machado de ferro (cabo de madeira), Machado de ferro (cabo de ferro), Lança de ferro (cabo de madeira), Lança de ferro (cabo de ferro), Enxada de ferro (cabo de madeira), Enxada de ferro (cabo de ferro).
 
 #### Faca simples
 
@@ -645,7 +645,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Criação:** 6 Lingote de ferro → 1 Cabo de ferro (só na bancada de pedra).
-- **Serve para criar:** Faca de ferro (cabo de ferro), Picareta de ferro (cabo de ferro), Pá de ferro (cabo de ferro), Machado de ferro (cabo de ferro), Lança de ferro (cabo de ferro), Espada de ferro (cabo de ferro).
+- **Serve para criar:** Faca de ferro (cabo de ferro), Picareta de ferro (cabo de ferro), Pá de ferro (cabo de ferro), Machado de ferro (cabo de ferro), Lança de ferro (cabo de ferro), Enxada de ferro (cabo de ferro), Espada de ferro (cabo de ferro).
 
 #### Chapa de ferro
 
@@ -653,7 +653,7 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 
 - Empilha até 20.
 - **Criação:** 14 Lingote de ferro → 1 Chapa de ferro (só na bancada de pedra).
-- **Serve para criar:** Faca de ferro (cabo de madeira), Faca de ferro (cabo de ferro), Picareta de ferro (cabo de madeira), Picareta de ferro (cabo de ferro), Pá de ferro (cabo de madeira), Pá de ferro (cabo de ferro), Machado de ferro (cabo de madeira), Machado de ferro (cabo de ferro), Lança de ferro (cabo de madeira), Lança de ferro (cabo de ferro), Espada de ferro (cabo de madeira), Espada de ferro (cabo de ferro).
+- **Serve para criar:** Faca de ferro (cabo de madeira), Faca de ferro (cabo de ferro), Picareta de ferro (cabo de madeira), Picareta de ferro (cabo de ferro), Pá de ferro (cabo de madeira), Pá de ferro (cabo de ferro), Machado de ferro (cabo de madeira), Machado de ferro (cabo de ferro), Lança de ferro (cabo de madeira), Lança de ferro (cabo de ferro), Enxada de ferro (cabo de madeira), Enxada de ferro (cabo de ferro), Espada de ferro (cabo de madeira), Espada de ferro (cabo de ferro).
 
 #### Bancada de pedra
 
@@ -801,6 +801,127 @@ Filhote dos galináceos: anda perto da mãe, come e foge como ela. Em 7 dias vir
 - **Arma:** dano 22, um golpe a cada 0,9 s, alcance 2,7 m, corta em diagonal.
 - **Durabilidade:** 312 golpes.
 - **Criação:** 1 Cabo de ferro + 3 Chapa de ferro → 1 Espada de ferro (cabo de ferro) (só na bancada de pedra).
+
+#### Enxada de madeira
+
+<img src="arte/itens/enxada_madeira.png" width="64" alt="Enxada de madeira">
+
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 4, um golpe a cada 0,6 s, alcance 3,2 m, corta em diagonal.
+- **Durabilidade:** 56 golpes.
+- **Criação:** 2 Cabo de madeira + 2 Madeira refinada → 1 Enxada de madeira.
+
+#### Enxada de pedra
+
+<img src="arte/itens/enxada_pedra.png" width="64" alt="Enxada de pedra">
+
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 6, um golpe a cada 0,55 s, alcance 3,2 m, corta em diagonal.
+- **Durabilidade:** 88 golpes.
+- **Criação:** 2 Cabo de madeira + 2 Pedra + 1 Resina vegetal → 1 Enxada de pedra (só na bancada).
+
+#### Enxada de ferro (cabo de madeira)
+
+<img src="arte/itens/enxada_ferro.png" width="64" alt="Enxada de ferro (cabo de madeira)">
+
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 8, um golpe a cada 0,5 s, alcance 3,2 m, corta em diagonal.
+- **Durabilidade:** 184 golpes.
+- **Criação:** 2 Cabo de madeira + 2 Chapa de ferro + 1 Resina vegetal → 1 Enxada de ferro (cabo de madeira) (só na bancada de pedra).
+
+#### Enxada de ferro (cabo de ferro)
+
+<img src="arte/itens/enxada_ferro.png" width="64" alt="Enxada de ferro (cabo de ferro)">
+
+- Empilha até 1; usa as duas mãos.
+- **Arma:** dano 8, um golpe a cada 0,5 s, alcance 3,2 m, corta em diagonal.
+- **Durabilidade:** 312 golpes.
+- **Criação:** 2 Cabo de ferro + 2 Chapa de ferro + 1 Resina vegetal → 1 Enxada de ferro (cabo de ferro) (só na bancada de pedra).
+
+#### Semente de milho
+
+<img src="arte/itens/semente_milho.png" width="64" alt="Semente de milho">
+
+- Empilha até 40; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Onde achar:** Às vezes cai das graminhas cortadas; a colheita devolve 2.
+
+#### Semente de trigo
+
+<img src="arte/itens/semente_trigo.png" width="64" alt="Semente de trigo">
+
+- Empilha até 40; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Onde achar:** Às vezes cai das graminhas cortadas; a colheita devolve 2.
+
+#### Semente de abóbora
+
+<img src="arte/itens/semente_abobora.png" width="64" alt="Semente de abóbora">
+
+- Empilha até 40; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Onde achar:** Às vezes cai das graminhas cortadas; a colheita devolve 2.
+
+#### Semente de melancia
+
+<img src="arte/itens/semente_melancia.png" width="64" alt="Semente de melancia">
+
+- Empilha até 40; segurando e clicando no chão, constrói (botão direito nela abre a criação de 4 espaços).
+- **Onde achar:** Às vezes cai das graminhas cortadas; a colheita devolve 2.
+
+#### Milho
+
+<img src="arte/itens/milho.png" width="64" alt="Milho">
+
+- Empilha até 40; comer cura 5 de vida.
+- **Onde achar:** Colhendo o milho maduro (1 a 2).
+
+#### Milho assado
+
+<img src="arte/itens/milho_assado.png" width="64" alt="Milho assado">
+
+- Empilha até 40; comer cura 12 de vida.
+- **Onde achar:** Assando milho na fogueira ou na fornalha.
+
+#### Trigo
+
+<img src="arte/itens/trigo.png" width="64" alt="Trigo">
+
+- Empilha até 40.
+- **Onde achar:** Colhendo o trigo maduro.
+- **Serve para criar:** Pão cru.
+
+#### Pão cru
+
+<img src="arte/itens/pao_cru.png" width="64" alt="Pão cru">
+
+- Empilha até 40.
+- **Criação:** 20 Trigo → 1 Pão cru.
+
+#### Pão
+
+<img src="arte/itens/pao.png" width="64" alt="Pão">
+
+- Empilha até 40; comer cura 35 de vida.
+- **Onde achar:** Assando pão cru na fogueira ou na fornalha.
+
+#### Abóbora
+
+<img src="arte/itens/abobora.png" width="64" alt="Abóbora">
+
+- Empilha até 40; comer cura 6 de vida.
+- **Onde achar:** A rama madura de abóbora solta abóboras do lado.
+
+#### Abóbora assada
+
+<img src="arte/itens/abobora_assada.png" width="64" alt="Abóbora assada">
+
+- Empilha até 40; comer cura 16 de vida.
+- **Onde achar:** Assando abóbora na fogueira ou na fornalha.
+
+#### Melancia
+
+<img src="arte/itens/melancia.png" width="64" alt="Melancia">
+
+- Empilha até 40; comer cura 10 de vida.
+- **Onde achar:** A rama madura de melancia solta melancias do lado.
 
 
 <!-- fim do catalogo -->

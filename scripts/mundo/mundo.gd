@@ -263,7 +263,7 @@ func _por_construcao(tipo: String, lugar: Transform3D, grade := Transform3D.IDEN
 	if tipo == "fogueira" or tipo == "tocha" or tipo == "fornalha":
 		Sons.tocar("fogo_acender", lugar.origin, -3.0)
 	else:
-		Sons.tocar("colocar_pedra" if tipo in ["muro", "parede"] else ("colocar_terra" if tipo == "muda" else "colocar_madeira"), lugar.origin, -2.0)
+		Sons.tocar("colocar_pedra" if tipo in ["muro", "parede"] else ("colocar_terra" if tipo == "muda" or Construcao.TIPOS[tipo].has("cultura") or Construcao.TIPOS[tipo].has("fruto") else "colocar_madeira"), lugar.origin, -2.0)
 	construcoes.add_child(c)
 	c.preparar(tipo, lugar, grade, extra)
 

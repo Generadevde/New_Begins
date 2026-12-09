@@ -55,6 +55,26 @@ const TIPOS := {
 	# fornalha: um bloco de pedra que assa (25% mais rápido) queimando combustível
 	"fornalha": {"modelo": "res://modelos/pecas/fornalha.glb", "grupo": "peca_bloco", "item": "fornalha", "vida": 150.0, "encaixe": "bloco",
 		"fogo": "res://modelos/pecas/fornalha_fogo.glb", "assa": {"velocidade": 1.0 / 0.75, "combustivel": true}},
+	# --- lavoura (Co 0.26.0): plantadas na terra arada; crescem com água (rio,
+	# lago ou represa a até 3 blocos, ou chuva). Madura, colher dá o fruto e 2
+	# sementes. Abóbora e melancia são rama: madura, solta o fruto num bloco
+	# vizinho, um de cada vez.
+	"milho": {"modelo": "res://modelos/flora/milho_0.glb", "grupo": "cultura", "item": "semente_milho", "vida": 1.0, "fina": true, "precisa_arado": true,
+		"caixa": [Vector3(0.5, 1.4, 0.5), Vector3(0, 0.7, 0)],
+		"cultura": {"horas": 72.0, "estagios": ["res://modelos/flora/milho_0.glb", "res://modelos/flora/milho_1.glb", "res://modelos/flora/milho_2.glb", "res://modelos/flora/milho_3.glb"], "colhe": "milho", "quantos": Vector2i(1, 2), "semente": "semente_milho"}},
+	"trigo": {"modelo": "res://modelos/flora/trigo_0.glb", "grupo": "cultura", "item": "semente_trigo", "vida": 1.0, "fina": true, "precisa_arado": true,
+		"caixa": [Vector3(0.6, 0.8, 0.6), Vector3(0, 0.4, 0)],
+		"cultura": {"horas": 48.0, "estagios": ["res://modelos/flora/trigo_0.glb", "res://modelos/flora/trigo_1.glb", "res://modelos/flora/trigo_2.glb", "res://modelos/flora/trigo_3.glb"], "colhe": "trigo", "quantos": Vector2i(1, 1), "semente": "semente_trigo"}},
+	"abobora": {"modelo": "res://modelos/flora/rama_abobora_0.glb", "grupo": "cultura", "item": "semente_abobora", "vida": 1.0, "fina": true, "precisa_arado": true,
+		"caixa": [Vector3(0.7, 0.5, 0.7), Vector3(0, 0.25, 0)],
+		"cultura": {"horas": 72.0, "estagios": ["res://modelos/flora/rama_abobora_0.glb", "res://modelos/flora/rama_abobora_1.glb", "res://modelos/flora/rama_abobora_2.glb", "res://modelos/flora/rama_abobora_3.glb"], "rama": "abobora_fruto", "semente": "semente_abobora"}},
+	"melancia": {"modelo": "res://modelos/flora/rama_melancia_0.glb", "grupo": "cultura", "item": "semente_melancia", "vida": 1.0, "fina": true, "precisa_arado": true,
+		"caixa": [Vector3(0.7, 0.5, 0.7), Vector3(0, 0.25, 0)],
+		"cultura": {"horas": 72.0, "estagios": ["res://modelos/flora/rama_melancia_0.glb", "res://modelos/flora/rama_melancia_1.glb", "res://modelos/flora/rama_melancia_2.glb", "res://modelos/flora/rama_melancia_3.glb"], "rama": "melancia_fruto", "semente": "semente_melancia"}},
+	"abobora_fruto": {"modelo": "res://modelos/flora/abobora_fruto.glb", "grupo": "fruto", "item": "", "vida": 3.0, "fina": true,
+		"caixa": [Vector3(0.8, 0.6, 0.8), Vector3(0, 0.3, 0)], "fruto": {"solta": "abobora", "semente": "semente_abobora"}},
+	"melancia_fruto": {"modelo": "res://modelos/flora/melancia_fruto.glb", "grupo": "fruto", "item": "", "vida": 3.0, "fina": true,
+		"caixa": [Vector3(0.8, 0.55, 0.8), Vector3(0, 0.28, 0)], "fruto": {"solta": "melancia", "semente": "semente_melancia"}},
 	# muda: plantada na terra; com água (chuva ou rio/lago perto) cresce até
 	# virar árvore em uns 3 dias; sem água por um dia e meio, seca
 	"muda": {"modelo": "res://modelos/flora/muda.glb", "grupo": "muda", "item": "muda", "vida": 3.0, "fina": true,
@@ -174,6 +194,12 @@ func preparar(o_tipo: String, lugar: Transform3D, a_grade := Transform3D.IDENTIT
 	global_transform = lugar
 	if tipo == "tocha" and bool(extra.get("apagada", false)):
 		apagar.call_deferred()
+	if dados.has("cultura"):
+		var cu: Array = extra.get("cultura", [0.0, 1.0, 0.0])
+		crescimento = float(cu[0])
+		agua = float(cu[1])
+		_ate_o_fruto = float(cu[2])
+		_mostrar_cultura.call_deferred()
 	if tipo == "muda":
 		var mu: Array = extra.get("muda", [0.0, 1.0, false])
 		crescimento = float(mu[0])
@@ -292,6 +318,122 @@ func _crescer(delta: float) -> void:
 	else:
 		seca = true
 	_mostrar_muda()
+
+
+# --- lavoura ---
+const AGUA_A_BLOCOS := 3  ## água a até tantos blocos molha a terra arada
+const HORAS_ENTRE_FRUTOS := 24.0  ## a rama madura solta um fruto a cada tanto
+var _ate_o_fruto := 0.0
+
+
+## Tem água para a planta agora? Chuva, ou água (rio, lago, represa) a até 3
+## blocos dela, na altura do chão.
+func _tem_agua() -> bool:
+	var clima := get_tree().get_first_node_in_group("clima") as Clima
+	if clima != null and clima.chovendo_em(global_position + global_basis.y * 0.5) > 0.1:
+		return true
+	# a água por perto muda pouco: confere de novo só a cada 20 s
+	_agua_perto_em -= 2.0
+	if _agua_perto_em > 0.0:
+		return _agua_perto
+	_agua_perto_em = 20.0
+	_agua_perto = _procurar_agua()
+	return _agua_perto
+
+
+var _agua_perto := false
+var _agua_perto_em := 0.0
+
+
+func _procurar_agua() -> bool:
+	var planeta := get_tree().get_first_node_in_group("planeta") as Planeta
+	if planeta == null:
+		return false
+	var base := global_position - global_basis.y * 0.5
+	for dx in range(-AGUA_A_BLOCOS, AGUA_A_BLOCOS + 1):
+		for dz in range(-AGUA_A_BLOCOS, AGUA_A_BLOCOS + 1):
+			if dx == 0 and dz == 0:
+				continue
+			var p := base + global_basis.x * dx * Subsolo.LADO + global_basis.z * dz * Subsolo.LADO
+			var nivel := planeta.agua_em(p)
+			if nivel > -INF and absf(nivel - (p.length() - planeta.raio)) < 1.6:
+				return true
+	return false
+
+
+## A planta: com água cresce até madura; sem água para e amarela. A rama
+## madura solta frutos.
+func _cultivar(delta: float) -> void:
+	_conferir_muda -= delta
+	if _conferir_muda > 0.0:
+		return
+	_conferir_muda = 2.0
+	var cu: Dictionary = TIPOS[tipo]["cultura"]
+	# a terra embaixo deixou de ser arada (cavaram ou puseram bloco): solta a semente
+	var sub := get_tree().get_first_node_in_group("subsolo") as Subsolo
+	if sub != null:
+		var chao := sub.id_de(global_position - global_basis.y * 0.3)
+		if not sub.macico(chao) or sub.material_do_bloco(chao) != Subsolo.Mat.ARADO:
+			receber_golpe(999.0)
+			return
+	var horas := 2.0 * 24.0 / Ceu.DURACAO_DO_DIA
+	agua = 1.0 if _tem_agua() else 0.0
+	if agua > 0.0 and crescimento < 1.0:
+		crescimento = minf(crescimento + horas / float(cu["horas"]), 1.0)
+	if crescimento >= 1.0 and cu.has("rama") and agua > 0.0:
+		_ate_o_fruto -= horas
+		if _ate_o_fruto <= 0.0:
+			_ate_o_fruto = HORAS_ENTRE_FRUTOS
+			_soltar_fruto(String(cu["rama"]), sub)
+	_mostrar_cultura()
+
+
+## A rama madura põe o fruto num bloco do lado (chão de terra, grama ou arado,
+## com ar em cima e sem nada lá). Um fruto de cada vez por rama.
+func _soltar_fruto(qual: String, sub: Subsolo) -> void:
+	if sub == null:
+		return
+	for f: Node3D in get_tree().get_nodes_in_group("fruto"):
+		if f.global_position.distance_to(global_position) < 1.6:
+			return  # já tem um fruto dela do lado
+	var chao := sub.id_de(global_position - global_basis.y * 0.3)
+	var lados := [0, 1, 2, 3]
+	lados.shuffle()
+	for k: int in lados:
+		var viz := sub.vizinho(chao, Subsolo.LADOS[k])
+		var acima := sub.vizinho(viz, Subsolo.LADOS[4])
+		if not sub.macico(viz) or sub.macico(acima):
+			continue
+		if not sub.material_do_bloco(viz) in [Subsolo.Mat.SUPERFICIE, Subsolo.Mat.TERRA, Subsolo.Mat.ARADO]:
+			continue
+		var onde := sub.centro(viz) + sub.centro(viz).normalized() * Subsolo.LADO * 0.5
+		var ocupado := false
+		for c: Node3D in get_tree().get_nodes_in_group("construcao"):
+			if c.global_position.distance_to(onde) < 0.6:
+				ocupado = true
+				break
+		if ocupado:
+			continue
+		var cima := onde.normalized()
+		var lugar := Transform3D(Planeta.base_local(cima).rotated(cima, randf() * TAU), onde)
+		var mundo := get_parent().get_parent() as Mundo
+		if mundo != null:
+			mundo.call("_por_construcao", qual, lugar)
+		return
+
+
+## O visual pela idade: broto, pequena, crescendo, madura. Sem água, amarela.
+func _mostrar_cultura() -> void:
+	var cu: Dictionary = TIPOS[tipo]["cultura"]
+	var estagio := 0 if crescimento < 0.25 else (1 if crescimento < 0.6 else (2 if crescimento < 1.0 else 3))
+	if estagio != _estagio:
+		_estagio = estagio
+		_trocar_visual(String(cu["estagios"][estagio]))
+	# sem água: murcha (encolhe e tomba um pouco); com água volta
+	var murcha := agua <= 0.0 and crescimento < 1.0
+	if _visual != null:
+		_visual.scale = Vector3.ONE * (0.85 if murcha else 1.0)
+		_visual.rotation.x = 0.22 if murcha else 0.0
 
 
 ## O visual da muda pelo tamanho: muda, muda grande, arvorezinha, árvore.
@@ -457,8 +599,10 @@ func _process(_delta: float) -> void:
 		_chuva_no_fogo(_delta)
 	if tipo == "muda":
 		_crescer(_delta)
+	if TIPOS[tipo].has("cultura"):
+		_cultivar(_delta)
 	if assador == null:
-		if tipo != "tocha" and tipo != "muda":
+		if tipo != "tocha" and tipo != "muda" and not TIPOS[tipo].has("cultura"):
 			set_process(false)
 		return
 	var aceso := assador.aceso()
@@ -636,6 +780,10 @@ func receber_golpe(dano: float, devolve := true) -> void:
 		return
 	Sons.tocar("quebrar_madeira" if de_madeira() or tipo == "muda" else "quebrar_pedra", global_position + global_basis.y * 0.8, 0.0)
 	var item: String = TIPOS[tipo].get("item", "")
+	if TIPOS[tipo].has("cultura") or TIPOS[tipo].has("fruto"):
+		_colher()
+		queue_free()
+		return
 	if tipo == "muda":
 		# árvore plantada dá madeira (e às vezes muda); muda seca não dá nada
 		if fauna != null and not seca:
@@ -653,6 +801,29 @@ func receber_golpe(dano: float, devolve := true) -> void:
 		for coisa: Dictionary in assador.conteudo():
 			fauna.soltar_item(coisa["id"], global_position + global_basis.y * 0.6, int(coisa["quantidade"]))
 	queue_free()
+
+
+## Colheita: planta madura dá o fruto (milho: 1 a 2) e 2 sementes; verde
+## devolve a semente. O fruto da rama dá o fruto e 2 sementes. A rama madura
+## devolve 2 sementes.
+func _colher() -> void:
+	if fauna == null:
+		return
+	var onde := global_position + global_basis.y * 0.5
+	var dados: Dictionary = TIPOS[tipo]
+	if dados.has("fruto"):
+		var fr: Dictionary = dados["fruto"]
+		fauna.soltar_item(fr["solta"], onde, 1)
+		fauna.soltar_item(fr["semente"], onde, 2)
+		return
+	var cu: Dictionary = dados["cultura"]
+	if crescimento < 1.0:
+		fauna.soltar_item(cu["semente"], onde, 1)
+		return
+	if cu.has("colhe"):
+		var q: Vector2i = cu["quantos"]
+		fauna.soltar_item(cu["colhe"], onde, randi_range(q.x, q.y))
+	fauna.soltar_item(cu["semente"], onde, 2)
 
 
 func de_madeira() -> bool:
@@ -674,6 +845,8 @@ func para_salvar() -> Dictionary:
 		d["apagada"] = true
 	if tipo == "muda":
 		d["muda"] = [crescimento, agua, seca]
+	if TIPOS[tipo].has("cultura"):
+		d["cultura"] = [crescimento, agua, _ate_o_fruto]
 	return d
 
 
@@ -720,6 +893,20 @@ static func lugar(o_tipo: String, arvore: SceneTree, ponto: Vector3, normal: Vec
 		var de_frente := -rente
 		var t := Transform3D(Basis(cima.cross(de_frente).normalized(), cima, de_frente), ponto)
 		var valido := normal.dot(cima) > 0.5
+		if valido and dados.get("precisa_arado", false):
+			# semente: só na terra arada, no meio do bloco, um pé por bloco
+			var sub2 := arvore.get_first_node_in_group("subsolo") as Subsolo
+			valido = false
+			if sub2 != null:
+				var chao := sub2.id_de(ponto - cima * 0.3)
+				if sub2.macico(chao) and sub2.material_do_bloco(chao) == Subsolo.Mat.ARADO and not sub2.macico(sub2.vizinho(chao, Subsolo.LADOS[4])):
+					var meio := sub2.centro(chao) + sub2.centro(chao).normalized() * Subsolo.LADO * 0.5
+					t = Transform3D(Basis(meio.normalized().cross(de_frente).normalized(), meio.normalized(), de_frente).orthonormalized(), meio)
+					valido = true
+					for c: Node3D in arvore.get_nodes_in_group("construcao"):
+						if c.global_position.distance_to(meio) < 0.5:
+							valido = false
+							break
 		if valido and dados.get("precisa_terra", false):
 			# muda: só pega na terra (grama ou terra)
 			var sub := arvore.get_first_node_in_group("subsolo") as Subsolo
